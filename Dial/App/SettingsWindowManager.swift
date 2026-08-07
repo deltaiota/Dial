@@ -24,7 +24,7 @@ final class SettingsWindowManager {
         if controller == nil {
             let window = LuminareWindow {
                 SettingsContentView(manager: self)
-                    .frame(width: 1_070, height: 640)
+                    .frame(width: 1070, height: 640)
             }
             window.backgroundColor = .white.withAlphaComponent(0.001)
             controller = NSWindowController(window: window)

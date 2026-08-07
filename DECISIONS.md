@@ -56,3 +56,10 @@
 - Swift owns SMPTE and drop-frame conversion. Python is limited to connecting to Resolve and calling documented timeline methods.
 - Timeline frames and seconds use `GetCurrentTimecode` and `SetCurrentTimecode`; edit points, play/pause, and shuttle return bounded host key actions.
 - The installed Resolve instance currently rejects external scripting despite running with a timeline open, so live timecode mutation cannot be accepted on this machine until Resolve scripting is available.
+
+## 2026-08-07 — Failure boundaries
+
+- XPC and Resolve bridge requests fail after three seconds rather than holding the dial pipeline indefinitely.
+- Accessibility permission is requested only from an explicit user action. Diagnostics expose permission, device, frontmost application, report, and adapter state.
+- SkyLight background blur is optional, resolved with `dlopen` and `dlsym`, and has no role in device or action behavior.
+- External adapters require approval through the system `EXAppExtensionBrowserViewController`; Dial does not emulate extension enablement.

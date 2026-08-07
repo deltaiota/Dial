@@ -22,3 +22,9 @@
 - NNN-Studio/Dial and MacDial are MIT-licensed protocol references.
 - Luminare is consumed as a BSD-3-Clause package.
 - Loop is GPLv3 and is used only as an architectural and visual reference; its implementation is not copied.
+
+## 2026-08-07 — HID ownership
+
+- The host opens only Surface Dial vendor/product `0x045E/0x091B` through `IOHIDManager` with `kIOHIDOptionsTypeSeizeDevice`.
+- Matching, removal, timestamped report delivery, feature reports, and cancellation share one serial dispatch queue. There is no reconnect polling thread.
+- Input parsing accepts both compact and extended rotation layouts until reports are captured from the physical device. Fixture tests preserve both known layouts.

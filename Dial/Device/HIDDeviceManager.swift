@@ -1,0 +1,232 @@
+import Foundation
+import IOKit.hid
+
+final class HIDDeviceManager: @unchecked Sendable {
+    enum Event {
+        case connected(DeviceIdentity)
+        case disconnected
+        case report(SurfaceDialReport)
+        case failure(HIDFailure)
+    }
+
+    struct DeviceIdentity: Equatable {
+        let manufacturer: String
+        let product: String
+        let serialNumber: String?
+    }
+
+    struct HIDFailure: Error, Equatable {
+        enum Operation: String {
+            case createManager
+            case openManager
+            case featureReport
+            case outputReport
+            case inputReport
+        }
+
+        let operation: Operation
+        let code: IOReturn
+    }
+
+    static let vendorID = 0x045E
+    static let productID = 0x091B
+
+    var eventHandler: (@Sendable (Event) -> Void)?
+
+    private let queue = DispatchQueue(label: "d.iota.Dial.hid", qos: .userInteractive)
+    private let parser = SurfaceDialReportParser()
+    private var manager: IOHIDManager?
+    private var device: IOHIDDevice?
+    private var isRunning = false
+
+    func start() {
+        queue.async { [weak self] in
+            self?.startOnQueue()
+        }
+    }
+
+    func stop() {
+        queue.async { [weak self] in
+            self?.stopOnQueue()
+        }
+    }
+
+    func configureDetents(automaticHaptics: Bool) {
+        queue.async { [weak self] in
+            self?.configureDetentsOnQueue(automaticHaptics: automaticHaptics)
+        }
+    }
+
+    func buzz(repetitions: UInt8 = 1) {
+        guard repetitions > 0 else { return }
+        queue.async { [weak self] in
+            self?.buzzOnQueue(repetitions: repetitions)
+        }
+    }
+
+    private func startOnQueue() {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard !isRunning else { return }
+
+        let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(0))
+        self.manager = manager
+        isRunning = true
+
+        let matching: [String: Any] = [
+            kIOHIDVendorIDKey: Self.vendorID,
+            kIOHIDProductIDKey: Self.productID
+        ]
+        let context = Unmanaged.passUnretained(self).toOpaque()
+
+        IOHIDManagerSetDeviceMatching(manager, matching as CFDictionary)
+        IOHIDManagerRegisterDeviceMatchingCallback(manager, deviceMatchedCallback, context)
+        IOHIDManagerRegisterDeviceRemovalCallback(manager, deviceRemovedCallback, context)
+        IOHIDManagerRegisterInputReportWithTimeStampCallback(manager, inputReportCallback, context)
+        IOHIDManagerSetDispatchQueue(manager, queue)
+        IOHIDManagerSetCancelHandler(manager) { [weak self] in
+            guard let self else { return }
+            device = nil
+            self.manager = nil
+            eventHandler?(.disconnected)
+        }
+
+        let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
+        guard result == kIOReturnSuccess else {
+            eventHandler?(.failure(.init(operation: .openManager, code: result)))
+            IOHIDManagerCancel(manager)
+            isRunning = false
+            return
+        }
+
+        IOHIDManagerActivate(manager)
+    }
+
+    private func stopOnQueue() {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard isRunning, let manager else { return }
+
+        isRunning = false
+        configureDetentsOnQueue(automaticHaptics: false)
+        IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
+        IOHIDManagerCancel(manager)
+    }
+
+    fileprivate func didMatch(_ device: IOHIDDevice, result: IOReturn) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard result == kIOReturnSuccess else {
+            eventHandler?(.failure(.init(operation: .openManager, code: result)))
+            return
+        }
+
+        self.device = device
+        configureDetentsOnQueue(automaticHaptics: false)
+        eventHandler?(.connected(identity(for: device)))
+    }
+
+    fileprivate func didRemove(_ device: IOHIDDevice) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard let currentDevice = self.device, CFEqual(currentDevice, device) else { return }
+
+        self.device = nil
+        eventHandler?(.disconnected)
+    }
+
+    fileprivate func didReceiveReport(
+        result: IOReturn,
+        report: UnsafeMutablePointer<UInt8>,
+        length: CFIndex,
+        timestamp: UInt64
+    ) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard result == kIOReturnSuccess else {
+            eventHandler?(.failure(.init(operation: .inputReport, code: result)))
+            return
+        }
+        guard length > 0 else { return }
+
+        let data = Data(bytes: report, count: length)
+        do {
+            try eventHandler?(.report(parser.parse(data, timestamp: timestamp)))
+        } catch {
+            eventHandler?(.failure(.init(operation: .inputReport, code: kIOReturnBadArgument)))
+        }
+    }
+
+    private func identity(for device: IOHIDDevice) -> DeviceIdentity {
+        DeviceIdentity(
+            manufacturer: stringProperty(kIOHIDManufacturerKey, on: device) ?? "Microsoft",
+            product: stringProperty(kIOHIDProductKey, on: device) ?? "Surface Dial",
+            serialNumber: stringProperty(kIOHIDSerialNumberKey, on: device)
+        )
+    }
+
+    private func stringProperty(_ key: String, on device: IOHIDDevice) -> String? {
+        IOHIDDeviceGetProperty(device, key as CFString) as? String
+    }
+
+    private func configureDetentsOnQueue(automaticHaptics: Bool) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        let steps = UInt16(360)
+        let report: [UInt8] = [
+            0x01,
+            UInt8(truncatingIfNeeded: steps),
+            UInt8(truncatingIfNeeded: steps >> 8),
+            0x00,
+            automaticHaptics ? 0x03 : 0x02,
+            0x00,
+            0x00,
+            0x00
+        ]
+        send(report, type: kIOHIDReportTypeFeature, operation: .featureReport)
+    }
+
+    private func buzzOnQueue(repetitions: UInt8) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        let report: [UInt8] = [0x01, repetitions - 1, 0x03, 0x00, 0x00]
+        send(report, type: kIOHIDReportTypeOutput, operation: .outputReport)
+    }
+
+    private func send(_ report: [UInt8], type: IOHIDReportType, operation: HIDFailure.Operation) {
+        guard let device else { return }
+        let result = report.withUnsafeBytes { bytes in
+            IOHIDDeviceSetReport(
+                device,
+                type,
+                0x01,
+                bytes.bindMemory(to: UInt8.self).baseAddress!,
+                report.count
+            )
+        }
+        if result != kIOReturnSuccess {
+            eventHandler?(.failure(.init(operation: operation, code: result)))
+        }
+    }
+}
+
+private let deviceMatchedCallback: IOHIDDeviceCallback = { context, result, _, device in
+    guard let context else { return }
+    Unmanaged<HIDDeviceManager>.fromOpaque(context).takeUnretainedValue().didMatch(device, result: result)
+}
+
+private let deviceRemovedCallback: IOHIDDeviceCallback = { context, _, _, device in
+    guard let context else { return }
+    Unmanaged<HIDDeviceManager>.fromOpaque(context).takeUnretainedValue().didRemove(device)
+}
+
+private let inputReportCallback: IOHIDReportWithTimeStampCallback = {
+    context,
+    result,
+    _,
+    _,
+    _,
+    report,
+    length,
+    timestamp in
+    guard let context else { return }
+    Unmanaged<HIDDeviceManager>.fromOpaque(context).takeUnretainedValue().didReceiveReport(
+        result: result,
+        report: report,
+        length: length,
+        timestamp: timestamp
+    )
+}

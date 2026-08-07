@@ -1,0 +1,66 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class SurfaceDialDevice {
+    enum ConnectionState: Equatable {
+        case stopped
+        case discovering
+        case connected(HIDDeviceManager.DeviceIdentity)
+        case failed(HIDDeviceManager.HIDFailure)
+    }
+
+    static let shared = SurfaceDialDevice()
+
+    private(set) var connectionState: ConnectionState = .stopped
+    private(set) var lastReport: SurfaceDialReport?
+
+    var onReport: (@MainActor (SurfaceDialReport) -> Void)?
+
+    private let manager: HIDDeviceManager
+
+    private init(manager: HIDDeviceManager = .init()) {
+        self.manager = manager
+        manager.eventHandler = { [weak self] event in
+            Task { @MainActor [weak self] in
+                self?.handle(event)
+            }
+        }
+    }
+
+    func start() {
+        guard connectionState == .stopped else { return }
+        connectionState = .discovering
+        manager.start()
+    }
+
+    func stop() {
+        manager.stop()
+        connectionState = .stopped
+    }
+
+    func buzz(repetitions: UInt8 = 1) {
+        manager.buzz(repetitions: repetitions)
+    }
+
+    func configureDetents(automaticHaptics: Bool) {
+        manager.configureDetents(automaticHaptics: automaticHaptics)
+    }
+
+    private func handle(_ event: HIDDeviceManager.Event) {
+        switch event {
+        case let .connected(identity):
+            connectionState = .connected(identity)
+        case .disconnected:
+            if connectionState != .stopped {
+                connectionState = .discovering
+            }
+        case let .report(report):
+            lastReport = report
+            onReport?(report)
+        case let .failure(failure):
+            connectionState = .failed(failure)
+        }
+    }
+}

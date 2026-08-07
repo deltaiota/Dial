@@ -1,0 +1,100 @@
+import Defaults
+import Luminare
+import SwiftUI
+
+struct DeviceSettingsView: View {
+    @State private var device = SurfaceDialDevice.shared
+
+    @Default(.globalDirectionReversed) private var directionReversed
+    @Default(.globalSensitivity) private var sensitivity
+    @Default(.globalHapticsEnabled) private var hapticsEnabled
+
+    var body: some View {
+        LuminareForm {
+            LuminareSection("Surface Dial") {
+                LuminareButton {
+                    HStack {
+                        Image(systemName: connectionSymbol)
+                            .foregroundStyle(connectionColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(connectionTitle)
+                            Text(connectionDetail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } content: {
+                    Text("Reconnect")
+                } action: {
+                    device.stop()
+                    device.start()
+                }
+
+                LuminareButtonRow {
+                    Button("Test haptic") {
+                        device.buzz()
+                    }
+                    .disabled(!isConnected)
+                }
+            }
+
+            LuminareSection("Input") {
+                LuminareToggle("Reverse direction", isOn: $directionReversed)
+                LuminareSlider(
+                    "Sensitivity",
+                    value: $sensitivity,
+                    in: 1 ... 45,
+                    format: .number.precision(.fractionLength(0))
+                )
+                LuminareToggle("Haptic feedback", isOn: $hapticsEnabled)
+            }
+
+            if let report = device.lastReport {
+                LuminareSection("Latest report") {
+                    LabeledContent("Button", value: report.buttonState == .pressed ? "Pressed" : "Released")
+                    LabeledContent("Rotation", value: report.rotationDelta.formatted())
+                    LabeledContent("Bytes", value: report.bytes.map { String(format: "%02X", $0) }.joined(separator: " "))
+                        .fontDesign(.monospaced)
+                }
+            }
+        }
+    }
+
+    private var isConnected: Bool {
+        if case .connected = device.connectionState { true } else { false }
+    }
+
+    private var connectionTitle: String {
+        switch device.connectionState {
+        case .stopped: "Stopped"
+        case .discovering: "Looking for Surface Dial"
+        case .connected: "Surface Dial connected"
+        case .failed: "Connection failed"
+        }
+    }
+
+    private var connectionDetail: String {
+        switch device.connectionState {
+        case .stopped: "The device service is not running."
+        case .discovering: "Pair the dial in Bluetooth settings."
+        case let .connected(identity): identity.serialNumber ?? identity.product
+        case let .failed(failure): "\(failure.operation.rawValue): IOKit \(failure.code)"
+        }
+    }
+
+    private var connectionSymbol: String {
+        switch device.connectionState {
+        case .connected: "checkmark.circle.fill"
+        case .failed: "exclamationmark.triangle.fill"
+        default: "circle.dotted"
+        }
+    }
+
+    private var connectionColor: Color {
+        switch device.connectionState {
+        case .connected: .green
+        case .failed: .red
+        default: .secondary
+        }
+    }
+}

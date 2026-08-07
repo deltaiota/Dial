@@ -6,17 +6,7 @@ struct DialApp: App {
 
     var body: some Scene {
         MenuBarExtra("Dial", systemImage: "dial.medium") {
-            Button("Settings…") {
-                SettingsWindowManager.shared.show()
-            }
-            .keyboardShortcut(",", modifiers: .command)
-
-            Divider()
-
-            Button("Quit Dial") {
-                NSApp.terminate(nil)
-            }
-            .keyboardShortcut("q", modifiers: .command)
+            MenuBarContent()
         }
         .menuBarExtraStyle(.menu)
     }

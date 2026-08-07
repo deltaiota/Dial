@@ -35,3 +35,9 @@
 - Rotation while pressed cancels long-press menu activation. Holding without rotation opens the menu; release commits its selection.
 - Defaults stores stable action IDs and typed action values. Frontmost application assignments resolve to those IDs and fall back to the global action order.
 - Only the host synthesizes system input. Future adapters request bounded host actions rather than receiving Accessibility or raw HID access.
+
+## 2026-08-07 — Settings and dial menu
+
+- The settings window is an explicit `LuminareWindow` with a divided sidebar, settings pane, and live inspector. It is not a SwiftUI `Settings` scene.
+- The inspector and floating panel render the same `DialMenuView` against the same `ActionRouter`; preview behavior is a presentation flag, not a separate mock model.
+- The production menu uses a nonactivating, click-through `NSPanel` on all Spaces. Public AppKit controls focus, positioning, and visibility; optional private visual effects remain isolated for a later pass.

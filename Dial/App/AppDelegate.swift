@@ -4,6 +4,7 @@ import LaunchAtLogin
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         DialController.shared.start()
+        DialMenuController.shared.start()
         if LaunchAtLogin.wasLaunchedAtLogin {
             SettingsWindowManager.shared.close()
         } else {
@@ -23,5 +24,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_: Notification) {
         DialController.shared.stop()
+        DialMenuController.shared.stop()
     }
 }

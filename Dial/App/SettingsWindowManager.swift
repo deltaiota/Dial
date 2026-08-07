@@ -1,10 +1,20 @@
 import AppKit
+import Defaults
 import Luminare
+import Observation
 import SwiftUI
 
 @MainActor
+@Observable
 final class SettingsWindowManager {
     static let shared = SettingsWindowManager()
+
+    var selectedTab: SettingsTab = .device
+    var showsInspector: Bool = Defaults[.showSettingsInspector] {
+        didSet {
+            Defaults[.showSettingsInspector] = showsInspector
+        }
+    }
 
     private var controller: NSWindowController?
 
@@ -13,10 +23,10 @@ final class SettingsWindowManager {
     func show() {
         if controller == nil {
             let window = LuminareWindow {
-                Text("Dial")
-                    .font(.largeTitle)
-                    .frame(width: 900, height: 600)
+                SettingsContentView(manager: self)
+                    .frame(height: 640)
             }
+            window.backgroundColor = .white.withAlphaComponent(0.001)
             controller = NSWindowController(window: window)
         }
 

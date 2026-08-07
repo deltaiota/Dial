@@ -1,0 +1,24 @@
+# Dial Decisions
+
+## 2026-08-07 — Application foundation
+
+- Dial is a macOS 15+ menu-bar application built with Swift 6.2 and SwiftUI.
+- The settings window uses Luminare through an explicit AppKit window manager, following the application shape used by Loop.
+- Typed preferences use Defaults. Login-item behavior uses LaunchAtLogin-Modern. SF Symbols use SFSafeSymbols.
+- Surface Dial access stays in the host app and uses native IOKit HID APIs. App extensions never receive raw device access.
+- Application-specific integrations use a non-UI ExtensionFoundation extension point and out-of-process XPC communication.
+- Resolve is the first external adapter. Krita follows after the adapter protocol is proven.
+- Private APIs are limited to optional window presentation. They are dynamically resolved and always have public fallbacks.
+- Source is organized by feature. SwiftFormat is required before validation and commits.
+
+## 2026-08-07 — Compatibility
+
+- The minimum deployment is macOS 15.0 so development builds run on the current workstation.
+- macOS 26 APIs are adopted behind availability checks. The adapter host uses legacy ExtensionFoundation discovery before macOS 26 and AppExtensionPoint monitoring on macOS 26 and later.
+- Luminare tracks its main branch during active development and will be pinned to a tested revision for release builds.
+
+## 2026-08-07 — Licensing boundary
+
+- NNN-Studio/Dial and MacDial are MIT-licensed protocol references.
+- Luminare is consumed as a BSD-3-Clause package.
+- Loop is GPLv3 and is used only as an architectural and visual reference; its implementation is not copied.

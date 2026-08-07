@@ -1,0 +1,548 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0933C85A79E17F07900FBF1B /* DialApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF66F88FE805ADA3D6F3BD6 /* DialApp.swift */; };
+		2F79F38588FED79302805FC6 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6773879CC387C09E72FECB /* AppDelegate.swift */; };
+		2FF130B2F8E57633BE94FDC4 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 95014DB7C14D480936F5EFD6 /* DialAdapterKit */; };
+		30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 8B239E328E2E101E6F0DE018 /* Luminare */; };
+		3AE53AF531D0C0452EEB125E /* DialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9DA47A7ED077C9ECDDC531 /* DialTests.swift */; };
+		648AAB1F9FAF7C8485111E28 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = 3385781DD5862009470A61AA /* Defaults */; };
+		6DFC65CFC276E1BC15E5B012 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = 70E1E66291C92A7F9C386889 /* SFSafeSymbols */; };
+		796F35F24AD9B0C128A23C1A /* SettingsWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E1D1713C8ED5C23C98AF5E /* SettingsWindowManager.swift */; };
+		B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */; };
+		D605951571FA8E9A324855A5 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 227DE15CB72E9789BE891AF2 /* DialAdapterKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		480F51AE70944F08B20D38E8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 576B2F9E07E132D9D1C1CFD6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1281736F855920DC3B887CEC;
+			remoteInfo = Dial;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		23E1D1713C8ED5C23C98AF5E /* SettingsWindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowManager.swift; sourceTree = "<group>"; };
+		286CEFAAD7964E3B97964C67 /* Dial.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dial.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D9DA47A7ED077C9ECDDC531 /* DialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialTests.swift; sourceTree = "<group>"; };
+		5E6773879CC387C09E72FECB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		8643DC2991E4CF856EC2257E /* Dial.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Dial.entitlements; sourceTree = "<group>"; };
+		A3CA38887B5435BF24193337 /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
+		CDB304D3DE82BED733C7BA06 /* DialTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DialTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FFF66F88FE805ADA3D6F3BD6 /* DialApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		16F9908ACC0574915C596AFF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				648AAB1F9FAF7C8485111E28 /* Defaults in Frameworks */,
+				B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */,
+				30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */,
+				6DFC65CFC276E1BC15E5B012 /* SFSafeSymbols in Frameworks */,
+				D605951571FA8E9A324855A5 /* DialAdapterKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9A374B8AD610BC3F4DF48FE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2FF130B2F8E57633BE94FDC4 /* DialAdapterKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2F203D3D3F0ABD680DCD2E77 /* DialTests */ = {
+			isa = PBXGroup;
+			children = (
+				4D9DA47A7ED077C9ECDDC531 /* DialTests.swift */,
+			);
+			path = DialTests;
+			sourceTree = "<group>";
+		};
+		63993E8C430E789992270E36 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				286CEFAAD7964E3B97964C67 /* Dial.app */,
+				CDB304D3DE82BED733C7BA06 /* DialTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D442BB05BEF2152A6E35CCE9 /* Dial */ = {
+			isa = PBXGroup;
+			children = (
+				E3AA9875381F282C0E3888B4 /* App */,
+				8643DC2991E4CF856EC2257E /* Dial.entitlements */,
+			);
+			path = Dial;
+			sourceTree = "<group>";
+		};
+		DB8A80B7EEF1CBFA48D3B081 = {
+			isa = PBXGroup;
+			children = (
+				D442BB05BEF2152A6E35CCE9 /* Dial */,
+				2F203D3D3F0ABD680DCD2E77 /* DialTests */,
+				EBAEF863CECC4208CAE7F1D8 /* Packages */,
+				63993E8C430E789992270E36 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E3AA9875381F282C0E3888B4 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				5E6773879CC387C09E72FECB /* AppDelegate.swift */,
+				FFF66F88FE805ADA3D6F3BD6 /* DialApp.swift */,
+				23E1D1713C8ED5C23C98AF5E /* SettingsWindowManager.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		EBAEF863CECC4208CAE7F1D8 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				A3CA38887B5435BF24193337 /* DialAdapterKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1281736F855920DC3B887CEC /* Dial */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1725F4955EBCB8FF4A21D8D2 /* Build configuration list for PBXNativeTarget "Dial" */;
+			buildPhases = (
+				0D33E3659B2D6EBC3728BF9B /* Sources */,
+				16F9908ACC0574915C596AFF /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Dial;
+			packageProductDependencies = (
+				3385781DD5862009470A61AA /* Defaults */,
+				BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */,
+				8B239E328E2E101E6F0DE018 /* Luminare */,
+				70E1E66291C92A7F9C386889 /* SFSafeSymbols */,
+				227DE15CB72E9789BE891AF2 /* DialAdapterKit */,
+			);
+			productName = Dial;
+			productReference = 286CEFAAD7964E3B97964C67 /* Dial.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DEA948228B21C2864F649F36 /* DialTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 943DEFD4844B3101EA8045D7 /* Build configuration list for PBXNativeTarget "DialTests" */;
+			buildPhases = (
+				696912D3D872B05DF510132B /* Sources */,
+				F9A374B8AD610BC3F4DF48FE /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				26CA6515E9005A2CD706AE31 /* PBXTargetDependency */,
+			);
+			name = DialTests;
+			packageProductDependencies = (
+				95014DB7C14D480936F5EFD6 /* DialAdapterKit */,
+			);
+			productName = DialTests;
+			productReference = CDB304D3DE82BED733C7BA06 /* DialTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		576B2F9E07E132D9D1C1CFD6 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 94212438E4D0739CFDF52D92 /* Build configuration list for PBXProject "Dial" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = DB8A80B7EEF1CBFA48D3B081;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				45EAEB82AE7A390A094FFDF8 /* XCRemoteSwiftPackageReference "Defaults" */,
+				25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */,
+				D532AAFABABA7625983974D1 /* XCRemoteSwiftPackageReference "Luminare" */,
+				1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */,
+				4C8F71D6C67049AD88110853 /* XCLocalSwiftPackageReference "Packages/DialAdapterKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 63993E8C430E789992270E36 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1281736F855920DC3B887CEC /* Dial */,
+				DEA948228B21C2864F649F36 /* DialTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0D33E3659B2D6EBC3728BF9B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F79F38588FED79302805FC6 /* AppDelegate.swift in Sources */,
+				0933C85A79E17F07900FBF1B /* DialApp.swift in Sources */,
+				796F35F24AD9B0C128A23C1A /* SettingsWindowManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		696912D3D872B05DF510132B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3AE53AF531D0C0452EEB125E /* DialTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		26CA6515E9005A2CD706AE31 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1281736F855920DC3B887CEC /* Dial */;
+			targetProxy = 480F51AE70944F08B20D38E8 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		291B9F59D96ED59473DC543A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Dial/Dial.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Dial;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial;
+				PRODUCT_NAME = Dial;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		2E54C3BCBCEF5E55B2405264 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		5F99FDED8FCD5B8191421722 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.DialTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dial.app/Contents/MacOS/Dial";
+			};
+			name = Debug;
+		};
+		7D47C3C0135E5231CD69D6E2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.DialTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dial.app/Contents/MacOS/Dial";
+			};
+			name = Release;
+		};
+		9BC05402DEC9FECBF0D54B54 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Dial/Dial.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Dial;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial;
+				PRODUCT_NAME = Dial;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		E796642CD8EF8E9229A949A9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1725F4955EBCB8FF4A21D8D2 /* Build configuration list for PBXNativeTarget "Dial" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				291B9F59D96ED59473DC543A /* Debug */,
+				9BC05402DEC9FECBF0D54B54 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		94212438E4D0739CFDF52D92 /* Build configuration list for PBXProject "Dial" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2E54C3BCBCEF5E55B2405264 /* Debug */,
+				E796642CD8EF8E9229A949A9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		943DEFD4844B3101EA8045D7 /* Build configuration list for PBXNativeTarget "DialTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5F99FDED8FCD5B8191421722 /* Debug */,
+				7D47C3C0135E5231CD69D6E2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4C8F71D6C67049AD88110853 /* XCLocalSwiftPackageReference "Packages/DialAdapterKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/DialAdapterKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SFSafeSymbols/SFSafeSymbols";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+		25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/LaunchAtLogin-Modern";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.0;
+			};
+		};
+		45EAEB82AE7A390A094FFDF8 /* XCRemoteSwiftPackageReference "Defaults" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/Defaults";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.0.9;
+			};
+		};
+		D532AAFABABA7625983974D1 /* XCRemoteSwiftPackageReference "Luminare" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/MrKai77/Luminare";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		227DE15CB72E9789BE891AF2 /* DialAdapterKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DialAdapterKit;
+		};
+		3385781DD5862009470A61AA /* Defaults */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 45EAEB82AE7A390A094FFDF8 /* XCRemoteSwiftPackageReference "Defaults" */;
+			productName = Defaults;
+		};
+		70E1E66291C92A7F9C386889 /* SFSafeSymbols */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */;
+			productName = SFSafeSymbols;
+		};
+		8B239E328E2E101E6F0DE018 /* Luminare */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D532AAFABABA7625983974D1 /* XCRemoteSwiftPackageReference "Luminare" */;
+			productName = Luminare;
+		};
+		95014DB7C14D480936F5EFD6 /* DialAdapterKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DialAdapterKit;
+		};
+		BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */;
+			productName = LaunchAtLogin;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 576B2F9E07E132D9D1C1CFD6 /* Project object */;
+}

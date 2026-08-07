@@ -40,11 +40,16 @@ final class XPCAdapterTransport: AdapterTransport {
         let data = try codec.encode(request)
 
         return try await withCheckedThrowingContinuation { continuation in
+            let gate = AdapterResponseGate(continuation)
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                gate.resume(.failure(AdapterHostError.timedOut))
+            }
             remote.send(data) { [codec] responseData in
                 do {
-                    try continuation.resume(returning: codec.decodeResponse(responseData))
+                    try gate.resume(.success(codec.decodeResponse(responseData)))
                 } catch {
-                    continuation.resume(throwing: error)
+                    gate.resume(.failure(error))
                 }
             }
         }
@@ -56,5 +61,22 @@ final class XPCAdapterTransport: AdapterTransport {
         connection = nil
         process?.invalidate()
         process = nil
+    }
+}
+
+private final class AdapterResponseGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<DialAdapterResponse, Error>?
+
+    init(_ continuation: CheckedContinuation<DialAdapterResponse, Error>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ result: Result<DialAdapterResponse, Error>) {
+        let continuation = lock.withLock {
+            defer { self.continuation = nil }
+            return self.continuation
+        }
+        continuation?.resume(with: result)
     }
 }

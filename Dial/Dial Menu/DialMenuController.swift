@@ -44,6 +44,7 @@ final class DialMenuController {
         let panel = controller?.window ?? makePanel()
         position(panel)
         panel.orderFrontRegardless()
+        WindowEffects.setBackgroundBlur(16, on: panel)
     }
 
     private func close() {

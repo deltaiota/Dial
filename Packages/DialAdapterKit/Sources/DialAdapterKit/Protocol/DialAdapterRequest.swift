@@ -30,7 +30,7 @@ public struct DialAdapterSession: Codable, Equatable, Sendable {
     }
 }
 
-public enum DialAdapterConfigurationValue: Codable, Equatable, Sendable {
+public enum DialAdapterConfigurationValue: Codable, Equatable, Hashable, Sendable {
     case bool(Bool)
     case number(Double)
     case string(String)

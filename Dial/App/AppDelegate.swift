@@ -5,6 +5,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         DialController.shared.start()
         DialMenuController.shared.start()
+        AdapterRegistry.shared.didUpdate = {
+            ActionRouter.shared.reloadActions()
+        }
         AdapterRegistry.shared.start()
         if LaunchAtLogin.wasLaunchedAtLogin {
             SettingsWindowManager.shared.close()

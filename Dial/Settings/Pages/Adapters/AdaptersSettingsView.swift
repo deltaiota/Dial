@@ -32,6 +32,11 @@ struct AdaptersSettingsView: View {
                     }
                 }
             }
+
+            LuminareSection("Manage adapters") {
+                ExtensionBrowserView()
+                    .frame(height: 240)
+            }
         }
     }
 

@@ -38,9 +38,15 @@ struct DialMenuView: View {
                 Image(systemName: router.currentAction?.symbolName ?? "dial.medium")
                     .font(.system(size: 28, weight: .semibold))
                     .contentTransition(.symbolEffect(.replace))
-                Text(router.currentAction?.name ?? "No Action")
-                    .font(.caption.weight(.medium))
+                Text(router.adapterDisplayValue ?? router.currentAction?.name ?? "No Action")
+                    .font(router.adapterDisplayValue == nil ? .caption.weight(.medium) : .system(.callout, design: .monospaced, weight: .semibold))
                     .lineLimit(1)
+                if let subtitle = router.adapterDisplaySubtitle {
+                    Text(subtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             .padding(.horizontal, 28)
         }

@@ -11,6 +11,7 @@ final class AdapterRegistry {
 
     private(set) var adapters: [AdapterClient] = []
     private(set) var unavailableAdapterCount = 0
+    var didUpdate: (() -> Void)?
 
     private var legacyTask: Task<Void, Never>?
     private var monitorTask: Task<Void, Never>?
@@ -101,5 +102,6 @@ final class AdapterRegistry {
             await adapter.connect()
             logger.info("Adapter \(adapter.id, privacy: .public) state: \(String(describing: adapter.state), privacy: .public)")
         }
+        didUpdate?()
     }
 }

@@ -1,0 +1,186 @@
+import DialAdapterKit
+import Foundation
+import ResolveAdapterCore
+
+actor ResolveAdapterHandler {
+    private let bridge: ResolveBridge
+    private var session: DialAdapterSession?
+    private var timelineState: ResolveTimelineState?
+    private var currentFrame: Int?
+
+    init(scriptURL: URL) {
+        self.bridge = ResolveBridge(scriptURL: scriptURL)
+    }
+
+    func handle(_ request: DialAdapterRequest) async -> DialAdapterResponse {
+        do {
+            switch request {
+            case .metadata:
+                return .metadata(Self.metadata)
+            case let .beginSession(session):
+                try await begin(session)
+                return .acknowledged
+            case let .handle(event):
+                return try await .handled(handleEvent(event))
+            case .endSession:
+                session = nil
+                timelineState = nil
+                currentFrame = nil
+                return .acknowledged
+            case .ping:
+                return .pong
+            }
+        } catch {
+            return .failure(
+                .init(
+                    code: "resolve-error",
+                    message: error.localizedDescription,
+                    isRecoverable: true
+                )
+            )
+        }
+    }
+
+    private func begin(_ session: DialAdapterSession) async throws {
+        let state = try await bridge.timelineState()
+        guard Self.supportedPages.contains(state.page) else {
+            throw DialAdapterFailure(
+                code: "unsupported-page",
+                message: "Timeline control is unavailable on Resolve's \(state.page) page.",
+                isRecoverable: true
+            )
+        }
+        guard Self.metadata.actions.contains(where: { $0.id == session.actionID }) else {
+            throw DialAdapterFailure(
+                code: "unknown-action",
+                message: "The requested Resolve action is unavailable.",
+                isRecoverable: false
+            )
+        }
+
+        self.session = session
+        timelineState = state
+        currentFrame = ResolveTimecode(state.timecode)?.frameNumber(frameRate: state.frameRate)
+    }
+
+    private func handleEvent(_ event: DialAdapterEvent) async throws -> DialAdapterOutput {
+        guard let session else {
+            throw DialAdapterFailure(
+                code: "no-session",
+                message: "The Resolve adapter session has not started.",
+                isRecoverable: true
+            )
+        }
+
+        if event.kind == .press {
+            return .init(hostAction: .keyChord(keyCode: 0x31, modifiers: 0))
+        }
+
+        switch session.actionID {
+        case "timeline.frames":
+            return try await stepTimeline(event, unit: framesPerDetent(in: session))
+        case "timeline.seconds":
+            guard let timelineState else { throw DialAdapterFailure.missingTimeline }
+            let step = max(1, Int(timelineState.frameRate.rounded())) * secondsPerDetent(in: session)
+            return try await stepTimeline(event, unit: step)
+        case "timeline.edits":
+            guard event.kind == .changed, event.delta != 0 else { return .init() }
+            return .init(
+                haptic: .detent,
+                hostAction: .keyChord(keyCode: event.delta > 0 ? 0x7D : 0x7E, modifiers: 0)
+            )
+        case "playback.shuttle":
+            return shuttle(event)
+        default:
+            throw DialAdapterFailure(
+                code: "unknown-action",
+                message: "The requested Resolve action is unavailable.",
+                isRecoverable: false
+            )
+        }
+    }
+
+    private func stepTimeline(_ event: DialAdapterEvent, unit: Int) async throws -> DialAdapterOutput {
+        guard event.kind == .changed, event.delta != 0 else { return .init() }
+        guard let timelineState,
+              let frameRange = timelineState.frameRange,
+              let currentFrame
+        else {
+            throw DialAdapterFailure.missingTimeline
+        }
+
+        let targetFrame = min(max(currentFrame + event.delta * unit, frameRange.lowerBound), frameRange.upperBound)
+        let sourceTimecode = ResolveTimecode(timelineState.timecode)
+        let target = ResolveTimecode(
+            frameNumber: targetFrame,
+            frameRate: timelineState.frameRate,
+            dropFrame: sourceTimecode?.isDropFrame == true
+        )
+        let result = try await bridge.setTimecode(target.stringValue)
+        self.currentFrame = ResolveTimecode(result.timecode)?.frameNumber(frameRate: timelineState.frameRate) ?? targetFrame
+
+        return .init(
+            displayValue: result.timecode,
+            displaySubtitle: "DaVinci Resolve",
+            haptic: .detent
+        )
+    }
+
+    private func shuttle(_ event: DialAdapterEvent) -> DialAdapterOutput {
+        switch event.kind {
+        case .changed where event.delta > 0:
+            .init(hostAction: .keyChord(keyCode: 0x25, modifiers: 0))
+        case .changed where event.delta < 0:
+            .init(hostAction: .keyChord(keyCode: 0x26, modifiers: 0))
+        case .ended, .cancelled:
+            .init(hostAction: .keyChord(keyCode: 0x28, modifiers: 0))
+        default:
+            .init()
+        }
+    }
+
+    private func framesPerDetent(in session: DialAdapterSession) -> Int {
+        guard case let .number(value) = session.configuration["framesPerDetent"] else { return 1 }
+        return max(1, Int(value.rounded()))
+    }
+
+    private func secondsPerDetent(in session: DialAdapterSession) -> Int {
+        guard case let .number(value) = session.configuration["secondsPerDetent"] else { return 1 }
+        return max(1, Int(value.rounded()))
+    }
+
+    private static let supportedPages = ["cut", "edit", "color", "fairlight", "deliver"]
+
+    private static let metadata = DialAdapterMetadata(
+        identifier: "d.iota.Dial.ResolveAdapter",
+        name: "DaVinci Resolve",
+        version: "0.1.0",
+        supportedBundleIdentifiers: ["com.blackmagic-design.DaVinciResolve"],
+        actions: [
+            .init(id: "timeline.frames", name: "Timeline Frames", symbolName: "film.stack"),
+            .init(id: "timeline.seconds", name: "Timeline Seconds", symbolName: "goforward.10"),
+            .init(id: "timeline.edits", name: "Edit Points", symbolName: "timeline.selection"),
+            .init(id: "playback.shuttle", name: "Shuttle", symbolName: "forward.end.alt.fill")
+        ],
+        configuration: [
+            .init(
+                id: "framesPerDetent",
+                name: "Frames per detent",
+                kind: .number(defaultValue: 1, range: 1 ... 30, step: 1)
+            ),
+            .init(
+                id: "secondsPerDetent",
+                name: "Seconds per detent",
+                kind: .number(defaultValue: 1, range: 1 ... 10, step: 1)
+            )
+        ]
+    )
+}
+
+private extension DialAdapterFailure {
+    static let missingTimeline = DialAdapterFailure(
+        code: "missing-timeline",
+        message: "No Resolve timeline is available.",
+        isRecoverable: true
+    )
+}

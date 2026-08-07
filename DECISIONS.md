@@ -48,3 +48,11 @@
 - The host defines the external `d.iota.Dial.adapter` extension point and discovers adapters with the macOS 15 identity sequence or the macOS 26 monitor.
 - Extensions run sandboxed and exchange versioned binary property-list messages through one `NSXPCConnection` interface from `DialAdapterKit`.
 - The host owns process lifetime and invalidation. Extension metadata and actions are negotiated before a session begins.
+
+## 2026-08-07 — DaVinci Resolve adapter
+
+- The Resolve integration is a standalone containing app with a sandboxed ExtensionKit extension. It is not linked into Dial.
+- The extension owns a persistent Python subprocess because Blackmagic exposes its supported scripting API through Python or Lua, not Swift.
+- Swift owns SMPTE and drop-frame conversion. Python is limited to connecting to Resolve and calling documented timeline methods.
+- Timeline frames and seconds use `GetCurrentTimecode` and `SetCurrentTimecode`; edit points, play/pause, and shuttle return bounded host key actions.
+- The installed Resolve instance currently rejects external scripting despite running with a timeline open, so live timecode mutation cannot be accepted on this machine until Resolve scripting is available.

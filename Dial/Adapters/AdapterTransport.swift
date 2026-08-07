@@ -11,5 +11,6 @@ protocol AdapterTransport: AnyObject {
 enum AdapterHostError: Error, Equatable {
     case unavailable
     case invalidResponse
+    case timedOut
     case remote(String)
 }

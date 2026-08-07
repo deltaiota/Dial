@@ -54,24 +54,6 @@ targets:
       - package: Luminare
       - package: SFSafeSymbols
       - package: DialAdapterKit
-      - target: DialTestAdapter
-        embed: true
-  DialTestAdapter:
-    type: com.apple.product-type.extensionkit-extension
-    platform: macOS
-    sources:
-      - path: TestAdapterExtension
-    info:
-      path: TestAdapterExtension/Info.plist
-    settings:
-      base:
-        CODE_SIGN_ENTITLEMENTS: TestAdapterExtension/TestAdapterExtension.entitlements
-        EX_ENABLE_EXTENSION_POINT_GENERATION: YES
-        PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.TestAdapter
-        PRODUCT_NAME: DialTestAdapter
-        SKIP_INSTALL: YES
-    dependencies:
-      - package: DialAdapterKit
   DialTests:
     type: bundle.unit-test
     platform: macOS

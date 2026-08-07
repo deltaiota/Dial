@@ -1,4 +1,5 @@
 import Defaults
+import DialAdapterKit
 import Foundation
 
 nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identifiable {
@@ -9,6 +10,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case media
         case missionControl
         case keyboard(KeyboardConfiguration)
+        case adapter(AdapterConfiguration)
         case none
     }
 
@@ -29,6 +31,13 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         var doublePress: KeyChord?
         var pressClockwise: KeyChord?
         var pressCounterclockwise: KeyChord?
+    }
+
+    struct AdapterConfiguration: Codable, Hashable {
+        var extensionBundleIdentifier: String
+        var adapterIdentifier: String
+        var actionID: String
+        var configuration: [String: DialAdapterConfigurationValue] = [:]
     }
 
     let id: UUID

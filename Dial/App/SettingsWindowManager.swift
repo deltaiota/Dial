@@ -24,7 +24,7 @@ final class SettingsWindowManager {
         if controller == nil {
             let window = LuminareWindow {
                 SettingsContentView(manager: self)
-                    .frame(height: 640)
+                    .frame(width: 1_070, height: 640)
             }
             window.backgroundColor = .white.withAlphaComponent(0.001)
             controller = NSWindowController(window: window)
@@ -33,6 +33,9 @@ final class SettingsWindowManager {
         NSApp.setActivationPolicy(.regular)
         controller?.showWindow(self)
         controller?.window?.orderFrontRegardless()
+        if let window = controller?.window {
+            WindowEffects.setBackgroundBlur(20, on: window)
+        }
         NSApp.activate()
     }
 

@@ -1,4 +1,5 @@
 import AppKit
+import DialAdapterKit
 import Foundation
 
 @MainActor
@@ -17,12 +18,26 @@ final class SystemActionExecutor {
             performMissionControl(gesture)
         case let .keyboard(configuration):
             performKeyboard(gesture, configuration: configuration)
+        case .adapter:
+            break
         case .none:
             break
         }
     }
 
     func cancelAll() {}
+
+    func perform(_ hostAction: DialAdapterHostAction) {
+        switch hostAction {
+        case let .keyChord(keyCode, modifiers):
+            postKey(
+                CGKeyCode(keyCode),
+                flags: KeyChord.Modifiers(rawValue: modifiers).cgEventFlags
+            )
+        case let .auxiliaryKey(key):
+            postAuxiliaryKey(key)
+        }
+    }
 
     private func performScroll(
         _ gesture: DialGesture,
@@ -141,7 +156,7 @@ final class SystemActionExecutor {
     }
 
     private func postMouseClick(_ button: CGMouseButton) {
-        let position = NSEvent.mouseLocation.applying(.init(scaleX: 1, y: -1))
+        let position = CGEvent(source: nil)?.location ?? .zero
         let downType: CGEventType = button == .center ? .otherMouseDown : .leftMouseDown
         let upType: CGEventType = button == .center ? .otherMouseUp : .leftMouseUp
         CGEvent(

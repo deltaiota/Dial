@@ -8,6 +8,7 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
     case dialMenu
     case adapters
     case general
+    case diagnostics
     case about
 
     var id: Self {
@@ -21,6 +22,7 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
         case .dialMenu: "Dial Menu"
         case .adapters: "Adapters"
         case .general: "General"
+        case .diagnostics: "Diagnostics"
         case .about: "About"
         }
     }
@@ -32,6 +34,7 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
         case .dialMenu: .cyan
         case .adapters: .purple
         case .general: .green
+        case .diagnostics: .pink
         case .about: .gray
         }
     }
@@ -43,6 +46,7 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
         case .dialMenu: Image(systemName: "circle.circle")
         case .adapters: Image(systemName: "puzzlepiece.extension.fill")
         case .general: Image(systemName: "gearshape.fill")
+        case .diagnostics: Image(systemName: "stethoscope")
         case .about: Image(systemName: "info.circle.fill")
         }
     }
@@ -70,11 +74,12 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
         case .dialMenu: DialMenuSettingsView()
         case .adapters: AdaptersSettingsView()
         case .general: GeneralSettingsView()
+        case .diagnostics: DiagnosticsSettingsView()
         case .about: AboutSettingsView()
         }
     }
 
     static let dialTabs: [Self] = [.device, .actions, .dialMenu]
     static let extensionTabs: [Self] = [.adapters]
-    static let applicationTabs: [Self] = [.general, .about]
+    static let applicationTabs: [Self] = [.general, .diagnostics, .about]
 }

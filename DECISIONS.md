@@ -28,3 +28,10 @@
 - The host opens only Surface Dial vendor/product `0x045E/0x091B` through `IOHIDManager` with `kIOHIDOptionsTypeSeizeDevice`.
 - Matching, removal, timestamped report delivery, feature reports, and cancellation share one serial dispatch queue. There is no reconnect polling thread.
 - Input parsing accepts both compact and extended rotation layouts until reports are captured from the physical device. Fixture tests preserve both known layouts.
+
+## 2026-08-07 — Gestures and system actions
+
+- A short press is deferred until the double-press interval expires. A second press cancels the pending single action instead of executing and undoing it.
+- Rotation while pressed cancels long-press menu activation. Holding without rotation opens the menu; release commits its selection.
+- Defaults stores stable action IDs and typed action values. Frontmost application assignments resolve to those IDs and fall back to the global action order.
+- Only the host synthesizes system input. Future adapters request bounded host actions rather than receiving Accessibility or raw HID access.

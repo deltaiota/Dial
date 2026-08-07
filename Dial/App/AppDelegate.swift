@@ -3,7 +3,7 @@ import LaunchAtLogin
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
-        SurfaceDialDevice.shared.start()
+        DialController.shared.start()
         if LaunchAtLogin.wasLaunchedAtLogin {
             SettingsWindowManager.shared.close()
         } else {
@@ -22,6 +22,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_: Notification) {
-        SurfaceDialDevice.shared.stop()
+        DialController.shared.stop()
     }
 }

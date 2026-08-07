@@ -1,0 +1,123 @@
+import Foundation
+
+@MainActor
+final class DialGestureRecognizer {
+    struct Configuration {
+        var longPressDelay: Duration = .milliseconds(450)
+        var doublePressInterval: Duration = .milliseconds(300)
+    }
+
+    var handler: ((DialGesture) -> Void)?
+
+    private let configuration: Configuration
+    private let clock = ContinuousClock()
+    private var buttonState: SurfaceDialReport.ButtonState = .released
+    private var longPressTask: Task<Void, Never>?
+    private var singlePressTask: Task<Void, Never>?
+    private var menuIsActive = false
+    private var rotatedWhilePressed = false
+    private var previousRotationTime: ContinuousClock.Instant?
+
+    init(configuration: Configuration = .init()) {
+        self.configuration = configuration
+    }
+
+    func process(_ report: SurfaceDialReport) {
+        if report.buttonState != buttonState {
+            buttonState = report.buttonState
+            handleButtonState(report.buttonState)
+        }
+
+        if report.rotationDelta != 0 {
+            handleRotation(report.rotationDelta)
+        }
+    }
+
+    func cancel() {
+        longPressTask?.cancel()
+        singlePressTask?.cancel()
+        longPressTask = nil
+        singlePressTask = nil
+        buttonState = .released
+        menuIsActive = false
+        rotatedWhilePressed = false
+        previousRotationTime = nil
+        handler?(.cancelled)
+    }
+
+    private func handleButtonState(_ state: SurfaceDialReport.ButtonState) {
+        switch state {
+        case .pressed:
+            rotatedWhilePressed = false
+            scheduleLongPress()
+        case .released:
+            longPressTask?.cancel()
+            longPressTask = nil
+
+            if menuIsActive {
+                menuIsActive = false
+                handler?(.menuCommitted)
+            } else if rotatedWhilePressed {
+                rotatedWhilePressed = false
+                handler?(.interactionEnded)
+            } else {
+                registerClick()
+            }
+        }
+    }
+
+    private func handleRotation(_ delta: Int) {
+        let velocity = rotationVelocity(delta: delta)
+
+        if buttonState == .pressed {
+            if menuIsActive {
+                handler?(.menuChanged(delta: delta))
+            } else {
+                longPressTask?.cancel()
+                longPressTask = nil
+                rotatedWhilePressed = true
+                handler?(.pressAndRotate(delta: delta, velocity: velocity))
+            }
+        } else {
+            handler?(.rotate(delta: delta, velocity: velocity))
+        }
+    }
+
+    private func scheduleLongPress() {
+        longPressTask?.cancel()
+        longPressTask = Task { [weak self, configuration] in
+            try? await Task.sleep(for: configuration.longPressDelay)
+            guard !Task.isCancelled, let self, buttonState == .pressed, !rotatedWhilePressed else { return }
+
+            menuIsActive = true
+            handler?(.menuBegan)
+        }
+    }
+
+    private func registerClick() {
+        if singlePressTask != nil {
+            singlePressTask?.cancel()
+            singlePressTask = nil
+            handler?(.doublePress)
+            return
+        }
+
+        singlePressTask = Task { [weak self, configuration] in
+            try? await Task.sleep(for: configuration.doublePressInterval)
+            guard !Task.isCancelled, let self else { return }
+
+            singlePressTask = nil
+            handler?(.press)
+        }
+    }
+
+    private func rotationVelocity(delta: Int) -> Double {
+        let now = clock.now
+        defer { previousRotationTime = now }
+        guard let previousRotationTime else { return 0 }
+
+        let components = previousRotationTime.duration(to: now).components
+        let interval = Double(components.seconds) + Double(components.attoseconds) / 1e18
+        return Double(delta) / max(interval, 0.001)
+    }
+}

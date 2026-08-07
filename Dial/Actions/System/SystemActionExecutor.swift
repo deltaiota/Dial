@@ -1,0 +1,183 @@
+import AppKit
+import Foundation
+
+@MainActor
+final class SystemActionExecutor {
+    func perform(_ gesture: DialGesture, for action: DialAction) {
+        switch action.kind {
+        case let .scroll(configuration):
+            performScroll(gesture, configuration: configuration)
+        case .volume:
+            performVolume(gesture)
+        case .brightness:
+            performBrightness(gesture)
+        case .media:
+            performMedia(gesture)
+        case .missionControl:
+            performMissionControl(gesture)
+        case let .keyboard(configuration):
+            performKeyboard(gesture, configuration: configuration)
+        case .none:
+            break
+        }
+    }
+
+    func cancelAll() {}
+
+    private func performScroll(
+        _ gesture: DialGesture,
+        configuration: DialAction.ScrollConfiguration
+    ) {
+        guard let delta = gesture.rotationDelta else {
+            if gesture == .press {
+                postMouseClick(.center)
+            }
+            return
+        }
+
+        let value = Int32(delta * configuration.pointsPerStep)
+        let vertical = configuration.axis == .vertical ? -value : 0
+        let horizontal = configuration.axis == .horizontal ? value : 0
+        let event = CGEvent(
+            scrollWheelEvent2Source: nil,
+            units: .pixel,
+            wheelCount: 2,
+            wheel1: vertical,
+            wheel2: horizontal,
+            wheel3: 0
+        )
+        event?.post(tap: .cghidEventTap)
+    }
+
+    private func performVolume(_ gesture: DialGesture) {
+        if let delta = gesture.rotationDelta {
+            postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_SOUND_UP : NX_KEYTYPE_SOUND_DOWN)
+        } else if gesture == .press {
+            postAuxiliaryKey(NX_KEYTYPE_MUTE)
+        }
+    }
+
+    private func performBrightness(_ gesture: DialGesture) {
+        if let delta = gesture.rotationDelta {
+            postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_BRIGHTNESS_UP : NX_KEYTYPE_BRIGHTNESS_DOWN)
+        } else if gesture == .press {
+            postAuxiliaryKey(NX_KEYTYPE_ILLUMINATION_TOGGLE)
+        }
+    }
+
+    private func performMedia(_ gesture: DialGesture) {
+        if let delta = gesture.rotationDelta {
+            postKey(delta > 0 ? 0x7C : 0x7B)
+        } else if gesture == .press {
+            postAuxiliaryKey(NX_KEYTYPE_PLAY)
+        } else if gesture == .doublePress {
+            postAuxiliaryKey(NX_KEYTYPE_NEXT)
+        }
+    }
+
+    private func performMissionControl(_ gesture: DialGesture) {
+        if let delta = gesture.rotationDelta {
+            postKey(0x30, flags: delta > 0 ? .maskCommand : [.maskCommand, .maskShift])
+        } else if gesture == .press {
+            postKey(0x24)
+        }
+    }
+
+    private func performKeyboard(
+        _ gesture: DialGesture,
+        configuration: DialAction.KeyboardConfiguration
+    ) {
+        let chord: KeyChord? = switch gesture {
+        case let .rotate(delta, _):
+            delta > 0 ? configuration.clockwise : configuration.counterclockwise
+        case let .pressAndRotate(delta, _):
+            delta > 0 ? configuration.pressClockwise : configuration.pressCounterclockwise
+        case .press:
+            configuration.press
+        case .doublePress:
+            configuration.doublePress
+        default:
+            nil
+        }
+
+        if let chord {
+            postKey(CGKeyCode(chord.keyCode), flags: chord.modifiers.cgEventFlags)
+        }
+    }
+
+    private func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
+        guard let source = CGEventSource(stateID: .hidSystemState),
+              let down = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
+        else {
+            return
+        }
+
+        down.flags = flags
+        up.flags = flags
+        down.post(tap: .cghidEventTap)
+        up.post(tap: .cghidEventTap)
+    }
+
+    private func postAuxiliaryKey(_ key: Int32) {
+        func post(isDown: Bool) {
+            let flags = NSEvent.ModifierFlags(rawValue: UInt(isDown ? 0xA00 : 0xB00))
+            let data = Int((key << 16) | (isDown ? 0xA00 : 0xB00))
+            NSEvent.otherEvent(
+                with: .systemDefined,
+                location: .zero,
+                modifierFlags: flags,
+                timestamp: 0,
+                windowNumber: 0,
+                context: nil,
+                subtype: 8,
+                data1: data,
+                data2: -1
+            )?.cgEvent?.post(tap: .cghidEventTap)
+        }
+
+        post(isDown: true)
+        post(isDown: false)
+    }
+
+    private func postMouseClick(_ button: CGMouseButton) {
+        let position = NSEvent.mouseLocation.applying(.init(scaleX: 1, y: -1))
+        let downType: CGEventType = button == .center ? .otherMouseDown : .leftMouseDown
+        let upType: CGEventType = button == .center ? .otherMouseUp : .leftMouseUp
+        CGEvent(
+            mouseEventSource: nil,
+            mouseType: downType,
+            mouseCursorPosition: position,
+            mouseButton: button
+        )?.post(tap: .cghidEventTap)
+        CGEvent(
+            mouseEventSource: nil,
+            mouseType: upType,
+            mouseCursorPosition: position,
+            mouseButton: button
+        )?.post(tap: .cghidEventTap)
+    }
+}
+
+private extension DialGesture {
+    var rotationDelta: Int? {
+        switch self {
+        case let .rotate(delta, _), let .pressAndRotate(delta, _):
+            delta
+        default:
+            nil
+        }
+    }
+}
+
+private extension KeyChord.Modifiers {
+    var cgEventFlags: CGEventFlags {
+        var flags: CGEventFlags = []
+        if contains(.command) { flags.insert(.maskCommand) }
+        if contains(.control) { flags.insert(.maskControl) }
+        if contains(.option) { flags.insert(.maskAlternate) }
+        if contains(.shift) { flags.insert(.maskShift) }
+        if contains(.function) { flags.insert(.maskSecondaryFn) }
+        return flags
+    }
+}

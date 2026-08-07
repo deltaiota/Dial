@@ -41,3 +41,10 @@
 - The settings window is an explicit `LuminareWindow` with a divided sidebar, settings pane, and live inspector. It is not a SwiftUI `Settings` scene.
 - The inspector and floating panel render the same `DialMenuView` against the same `ActionRouter`; preview behavior is a presentation flag, not a separate mock model.
 - The production menu uses a nonactivating, click-through `NSPanel` on all Spaces. Public AppKit controls focus, positioning, and visibility; optional private visual effects remain isolated for a later pass.
+
+## 2026-08-07 — Adapter extension contract
+
+- Adapters are ExtensionKit generic non-UI extensions using product type `com.apple.product-type.extensionkit-extension`; legacy app-extension targets are not compatible with ExtensionFoundation discovery.
+- The host defines the external `d.iota.Dial.adapter` extension point and discovers adapters with the macOS 15 identity sequence or the macOS 26 monitor.
+- Extensions run sandboxed and exchange versioned binary property-list messages through one `NSXPCConnection` interface from `DialAdapterKit`.
+- The host owns process lifetime and invalidation. Extension metadata and actions are negotiated before a session begins.

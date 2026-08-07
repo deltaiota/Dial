@@ -1,0 +1,45 @@
+@testable import DialAdapterKit
+import Foundation
+import Testing
+
+struct DialAdapterProtocolTests {
+    private let codec = DialAdapterCodec()
+
+    @Test func metadataRequestRoundTrips() throws {
+        let request = DialAdapterRequest.metadata(protocolVersion: DialAdapterKit.protocolVersion)
+        #expect(try codec.decodeRequest(codec.encode(request)) == request)
+    }
+
+    @Test func outputRoundTripsHostAction() throws {
+        let response = DialAdapterResponse.handled(
+            .init(
+                displayValue: "01:00:00:12",
+                displaySubtitle: "Timeline",
+                haptic: .detent,
+                hostAction: .keyChord(keyCode: 0x31, modifiers: 0)
+            )
+        )
+
+        #expect(try codec.decodeResponse(codec.encode(response)) == response)
+    }
+
+    @Test func metadataRetainsConfigurationSchema() throws {
+        let metadata = DialAdapterMetadata(
+            identifier: "example.adapter",
+            name: "Example",
+            version: "1.0",
+            supportedBundleIdentifiers: ["com.example.Editor"],
+            actions: [.init(id: "timeline", name: "Timeline", symbolName: "film.stack")],
+            configuration: [
+                .init(
+                    id: "step",
+                    name: "Frames per detent",
+                    kind: .number(defaultValue: 1, range: 1 ... 30, step: 1)
+                )
+            ]
+        )
+        let response = DialAdapterResponse.metadata(metadata)
+
+        #expect(try codec.decodeResponse(codec.encode(response)) == response)
+    }
+}

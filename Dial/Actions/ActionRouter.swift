@@ -51,25 +51,30 @@ final class ActionRouter {
     func handle(_ gesture: DialGesture) {
         switch gesture {
         case .menuBegan:
+            device.configureRotationFeedback(.none)
             menuIsPresented = true
         case let .menuChanged(delta):
             selectRelative(delta)
         case .menuCommitted:
             menuIsPresented = false
+            synchronizeRotationFeedback()
         case .cancelled:
             menuIsPresented = false
+            synchronizeRotationFeedback()
             systemExecutor.cancelAll()
             adapterExecutor.cancel()
         default:
             guard let currentAction else { return }
+            let feedback = effectiveRotationFeedback(for: currentAction)
+            device.configureRotationFeedback(feedback)
+            if feedback == .continuous, gesture.hasRotation {
+                device.playContinuousFeedback()
+            }
             switch currentAction.kind {
             case let .adapter(configuration):
                 adapterExecutor.perform(gesture, configuration: configuration)
             default:
                 systemExecutor.perform(gesture, for: currentAction)
-                if currentAction.hapticsEnabled, currentAction.emitsRotationHaptics, Defaults[.globalHapticsEnabled], gesture.hasRotation {
-                    device.buzz()
-                }
             }
         }
     }
@@ -84,6 +89,7 @@ final class ActionRouter {
         selectionPosition += abs(forward) <= abs(backward) ? forward : backward
         selectedIndex = index
         Defaults[.currentActionID] = id
+        synchronizeRotationFeedback()
     }
 
     func reloadActions() {
@@ -112,6 +118,7 @@ final class ActionRouter {
             Defaults[.currentActionID] = actions.first?.id
         }
         selectionPosition = selectedIndex
+        synchronizeRotationFeedback()
     }
 
     private func selectRelative(_ delta: Int) {
@@ -122,8 +129,24 @@ final class ActionRouter {
         selectedIndex = (selectedIndex + steps % actions.count + actions.count) % actions.count
         Defaults[.currentActionID] = actions[selectedIndex].id
         if Defaults[.globalHapticsEnabled] {
-            device.buzz()
+            device.playSteppedHaptic()
         }
+    }
+
+    private func effectiveRotationFeedback(for action: DialAction) -> DialRotationFeedback {
+        Defaults[.globalHapticsEnabled] ? action.rotationFeedback : .none
+    }
+
+    private func synchronizeRotationFeedback() {
+        if menuIsPresented {
+            device.configureRotationFeedback(.none)
+            return
+        }
+        guard let currentAction else {
+            device.configureRotationFeedback(.none)
+            return
+        }
+        device.configureRotationFeedback(effectiveRotationFeedback(for: currentAction))
     }
 
     private func actions(from client: AdapterClient) -> [DialAction] {

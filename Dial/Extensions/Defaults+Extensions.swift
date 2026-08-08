@@ -18,6 +18,7 @@ extension Defaults.Keys {
     static let dialMenuSensitivity = Key<Double>("dialMenuSensitivity", default: 2)
     static let dialMenuThickness = Key<Double>("dialMenuThicknessV2", default: 44)
     static let dialMenuCornerRadius = Key<Double>("dialMenuCornerRadius", default: 50)
+    static let dialMenuRotationMode = Key<DialMenuRotationMode>("dialMenuRotationMode", default: .selectionFan)
     static let themeColorMode = Key<ThemeColorMode>("themeColorMode", default: .system)
     static let customThemeColorPrimary = Key<Color>("customThemeColorPrimary", default: .blue)
     static let lastUsedThemeColorPrimary = Key<Color>("lastUsedThemeColorPrimary", default: .accentColor)

@@ -1,6 +1,20 @@
 import Foundation
 import IOKit.hid
 
+struct HapticPlaybackGate {
+    private(set) var isPlaying = false
+
+    mutating func begin() -> Bool {
+        guard !isPlaying else { return false }
+        isPlaying = true
+        return true
+    }
+
+    mutating func end() {
+        isPlaying = false
+    }
+}
+
 final class HIDDeviceManager: @unchecked Sendable {
     enum Event {
         case connected(DeviceIdentity)
@@ -39,6 +53,9 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var device: IOHIDDevice?
     private var isRunning = false
     private var restartAfterCancellation = false
+    private var rotationFeedback: DialRotationFeedback = .none
+    private var steppedHapticGate = HapticPlaybackGate()
+    private var steppedHapticRelease: DispatchWorkItem?
 
     func start() {
         queue.async { [weak self] in
@@ -70,16 +87,22 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
     }
 
-    func configureDetents(automaticHaptics: Bool) {
+    func configureRotationFeedback(_ feedback: DialRotationFeedback) {
         queue.async { [weak self] in
-            self?.configureDetentsOnQueue(automaticHaptics: automaticHaptics)
+            self?.configureRotationFeedbackOnQueue(feedback)
         }
     }
 
-    func buzz(repetitions: UInt8 = 1) {
+    func playSteppedHaptic(repetitions: UInt8 = 1) {
         guard repetitions > 0 else { return }
         queue.async { [weak self] in
-            self?.buzzOnQueue(repetitions: repetitions)
+            self?.playSteppedHapticOnQueue(repetitions: repetitions)
+        }
+    }
+
+    func playContinuousFeedback() {
+        queue.async { [weak self] in
+            self?.playContinuousFeedbackOnQueue()
         }
     }
 
@@ -111,6 +134,7 @@ final class HIDDeviceManager: @unchecked Sendable {
                 return
             }
             device = nil
+            resetSteppedHapticPlayback()
             self.manager = nil
             eventHandler?(.disconnected)
             if restartAfterCancellation {
@@ -120,6 +144,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
 
         let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
+        resetSteppedHapticPlayback()
         guard result == kIOReturnSuccess else {
             eventHandler?(.failure(.init(operation: .openManager, code: result)))
             IOHIDManagerCancel(manager)
@@ -135,7 +160,12 @@ final class HIDDeviceManager: @unchecked Sendable {
         guard isRunning, let manager else { return }
 
         isRunning = false
-        configureDetentsOnQueue(automaticHaptics: false)
+        resetSteppedHapticPlayback()
+        send(
+            Self.detentReport(for: .none),
+            type: kIOHIDReportTypeFeature,
+            operation: .featureReport
+        )
         IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
         IOHIDManagerCancel(manager)
     }
@@ -148,7 +178,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
 
         self.device = device
-        configureDetentsOnQueue(automaticHaptics: false)
+        configureRotationFeedbackOnQueue(rotationFeedback, force: true)
         eventHandler?(.connected(identity(for: device)))
     }
 
@@ -157,6 +187,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         guard let currentDevice = self.device, CFEqual(currentDevice, device) else { return }
 
         self.device = nil
+        resetSteppedHapticPlayback()
         eventHandler?(.disconnected)
     }
 
@@ -200,26 +231,78 @@ final class HIDDeviceManager: @unchecked Sendable {
         IOHIDDeviceGetProperty(device, key as CFString) as? String
     }
 
-    private func configureDetentsOnQueue(automaticHaptics: Bool) {
+    private func configureRotationFeedbackOnQueue(
+        _ feedback: DialRotationFeedback,
+        force: Bool = false
+    ) {
         dispatchPrecondition(condition: .onQueue(queue))
+        guard force || feedback != rotationFeedback else { return }
+        rotationFeedback = feedback
+        send(
+            Self.detentReport(for: feedback),
+            type: kIOHIDReportTypeFeature,
+            operation: .featureReport
+        )
+    }
+
+    private func playSteppedHapticOnQueue(repetitions: UInt8) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard steppedHapticGate.begin() else { return }
+        send(
+            Self.outputReport(mode: .buzz, repetitions: repetitions),
+            type: kIOHIDReportTypeOutput,
+            operation: .outputReport
+        )
+        let release = DispatchWorkItem { [weak self] in
+            self?.steppedHapticGate.end()
+            self?.steppedHapticRelease = nil
+        }
+        steppedHapticRelease = release
+        queue.asyncAfter(
+            deadline: .now() + .milliseconds(45 * Int(repetitions)),
+            execute: release
+        )
+    }
+
+    private func resetSteppedHapticPlayback() {
+        dispatchPrecondition(condition: .onQueue(queue))
+        steppedHapticRelease?.cancel()
+        steppedHapticRelease = nil
+        steppedHapticGate.end()
+    }
+
+    private func playContinuousFeedbackOnQueue() {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard rotationFeedback == .continuous else { return }
+        send(
+            Self.outputReport(mode: .continuous, repetitions: 1),
+            type: kIOHIDReportTypeOutput,
+            operation: .outputReport
+        )
+    }
+
+    enum HapticsMode: UInt8 {
+        case none = 0x02
+        case buzz = 0x03
+        case continuous = 0x04
+    }
+
+    static func detentReport(for feedback: DialRotationFeedback) -> [UInt8] {
         let steps = UInt16(360)
-        let report: [UInt8] = [
+        return [
             0x01,
             UInt8(truncatingIfNeeded: steps),
             UInt8(truncatingIfNeeded: steps >> 8),
             0x00,
-            automaticHaptics ? 0x03 : 0x02,
+            feedback == .stepped ? HapticsMode.buzz.rawValue : HapticsMode.none.rawValue,
             0x00,
             0x00,
             0x00
         ]
-        send(report, type: kIOHIDReportTypeFeature, operation: .featureReport)
     }
 
-    private func buzzOnQueue(repetitions: UInt8) {
-        dispatchPrecondition(condition: .onQueue(queue))
-        let report: [UInt8] = [0x01, repetitions - 1, 0x03, 0x00, 0x00]
-        send(report, type: kIOHIDReportTypeOutput, operation: .outputReport)
+    static func outputReport(mode: HapticsMode, repetitions: UInt8) -> [UInt8] {
+        [0x01, repetitions - 1, mode.rawValue, 0x00, 0x00]
     }
 
     private func send(_ report: [UInt8], type: IOHIDReportType, operation: HIDFailure.Operation) {

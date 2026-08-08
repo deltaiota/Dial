@@ -32,7 +32,7 @@ struct DeviceSettingsView: View {
 
                 LuminareButtonRow {
                     Button("Test haptic") {
-                        device.buzz()
+                        device.playSteppedHaptic()
                     }
                     .disabled(!isConnected)
                 }
@@ -57,6 +57,12 @@ struct DeviceSettingsView: View {
                         .fontDesign(.monospaced)
                 }
             }
+        }
+        .onChange(of: hapticsEnabled) {
+            let feedback = hapticsEnabled
+                ? ActionRouter.shared.currentAction?.rotationFeedback ?? .none
+                : .none
+            device.configureRotationFeedback(feedback)
         }
     }
 

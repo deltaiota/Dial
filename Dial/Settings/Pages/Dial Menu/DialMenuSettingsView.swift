@@ -5,6 +5,7 @@ import SwiftUI
 struct DialMenuSettingsView: View {
     @Default(.dialMenuAtCursor) private var appearsAtCursor
     @Default(.dialMenuThickness) private var thickness
+    @Default(.dialMenuRotationMode) private var rotationMode
 
     var body: some View {
         LuminareForm {
@@ -19,6 +20,13 @@ struct DialMenuSettingsView: View {
                     in: 36 ... 56,
                     format: .number.precision(.fractionLength(0))
                 )
+                LuminarePicker(
+                    elements: DialMenuRotationMode.allCases,
+                    selection: $rotationMode,
+                    columns: 2
+                ) { mode in
+                    Text(mode == .selectionFan ? "Selection Fan" : "Dial Pan")
+                }
             }
         }
     }

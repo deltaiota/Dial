@@ -9,8 +9,10 @@ final class DialMenuController {
 
     private var controller: NSWindowController?
     private var isObserving = false
-    private var cursorMonitors: [Any] = []
-    private var cursorIsHidden = false
+    private let cursorHider = CursorHidingOverlayController()
+    #if DEBUG
+        private var testPresentationPoint: CGPoint?
+    #endif
 
     private init() {}
 
@@ -24,6 +26,19 @@ final class DialMenuController {
         isObserving = false
         close()
     }
+
+    #if DEBUG
+        func setTestPresentationPoint(_ point: CGPoint?) {
+            testPresentationPoint = point
+            if let panel = controller?.window, panel.isVisible {
+                position(panel)
+            }
+        }
+
+        var isCursorHidingForTesting: Bool {
+            cursorHider.isVisibleForTesting
+        }
+    #endif
 
     private func observeVisibility() {
         guard isObserving else { return }
@@ -46,12 +61,12 @@ final class DialMenuController {
         let panel = controller?.window ?? makePanel()
         position(panel)
         panel.orderFrontRegardless()
+        cursorHider.start(tracking: panel)
         WindowEffects.setBackgroundBlur(16, on: panel)
-        startCursorTracking(for: panel)
     }
 
     private func close() {
-        stopCursorTracking()
+        cursorHider.stop()
         controller?.window?.orderOut(nil)
     }
 
@@ -79,11 +94,7 @@ final class DialMenuController {
 
     private func position(_ panel: NSWindow) {
         let size = panel.frame.size
-        let targetPoint: CGPoint = if Defaults[.dialMenuAtCursor] {
-            NSEvent.mouseLocation
-        } else {
-            NSScreen.main.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) } ?? NSEvent.mouseLocation
-        }
+        let targetPoint = targetPoint()
 
         let screen = NSScreen.screens.first(where: { $0.frame.contains(targetPoint) }) ?? NSScreen.main
         let visibleFrame = screen?.visibleFrame ?? .zero
@@ -95,51 +106,16 @@ final class DialMenuController {
         panel.setFrameOrigin(origin)
     }
 
-    private func startCursorTracking(for panel: NSWindow) {
-        stopCursorTracking()
-        updateCursorVisibility(for: panel)
-
-        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
-        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self, weak panel] _ in
-            Task { @MainActor [weak self, weak panel] in
-                guard let self, let panel else { return }
-                updateCursorVisibility(for: panel)
+    private func targetPoint() -> CGPoint {
+        #if DEBUG
+            if let testPresentationPoint {
+                return testPresentationPoint
             }
-        } {
-            cursorMonitors.append(monitor)
+        #endif
+        if Defaults[.dialMenuAtCursor] {
+            return NSEvent.mouseLocation
         }
-        if let monitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self, weak panel] event in
-            Task { @MainActor [weak self, weak panel] in
-                guard let self, let panel else { return }
-                updateCursorVisibility(for: panel)
-            }
-            return event
-        } {
-            cursorMonitors.append(monitor)
-        }
-    }
-
-    private func stopCursorTracking() {
-        cursorMonitors.forEach(NSEvent.removeMonitor)
-        cursorMonitors.removeAll()
-        setCursorHidden(false)
-    }
-
-    private func updateCursorVisibility(for panel: NSWindow) {
-        let point = NSEvent.mouseLocation
-        let frame = panel.frame
-        let radius = min(frame.width, frame.height) / 2
-        let distance = hypot(point.x - frame.midX, point.y - frame.midY)
-        setCursorHidden(distance <= radius)
-    }
-
-    private func setCursorHidden(_ shouldHide: Bool) {
-        guard shouldHide != cursorIsHidden else { return }
-        cursorIsHidden = shouldHide
-        if shouldHide {
-            NSCursor.hide()
-        } else {
-            NSCursor.unhide()
-        }
+        return NSScreen.main.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
+            ?? NSEvent.mouseLocation
     }
 }

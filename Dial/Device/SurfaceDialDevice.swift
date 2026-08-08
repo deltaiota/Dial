@@ -1,6 +1,12 @@
 import Foundation
 import Observation
 
+nonisolated enum DialRotationFeedback: Equatable {
+    case none
+    case stepped
+    case continuous
+}
+
 @MainActor
 @Observable
 final class SurfaceDialDevice {
@@ -45,12 +51,16 @@ final class SurfaceDialDevice {
         manager.restart()
     }
 
-    func buzz(repetitions: UInt8 = 1) {
-        manager.buzz(repetitions: repetitions)
+    func playSteppedHaptic(repetitions: UInt8 = 1) {
+        manager.playSteppedHaptic(repetitions: repetitions)
     }
 
-    func configureDetents(automaticHaptics: Bool) {
-        manager.configureDetents(automaticHaptics: automaticHaptics)
+    func playContinuousFeedback() {
+        manager.playContinuousFeedback()
+    }
+
+    func configureRotationFeedback(_ feedback: DialRotationFeedback) {
+        manager.configureRotationFeedback(feedback)
     }
 
     private func handle(_ event: HIDDeviceManager.Event) {

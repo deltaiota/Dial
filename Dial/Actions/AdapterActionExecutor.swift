@@ -73,7 +73,7 @@ final class AdapterActionExecutor {
                     haptic: .error
                 )
             )
-            device.buzz(repetitions: 2)
+            device.playSteppedHaptic(repetitions: 2)
         }
     }
 
@@ -136,9 +136,9 @@ final class AdapterActionExecutor {
         case .none:
             break
         case .detent, .confirmation:
-            device.buzz()
+            device.playSteppedHaptic()
         case .error:
-            device.buzz(repetitions: 2)
+            device.playSteppedHaptic(repetitions: 2)
         }
     }
 }

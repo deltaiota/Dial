@@ -96,12 +96,15 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.hapticsEnabled = hapticsEnabled
     }
 
-    var emitsRotationHaptics: Bool {
-        switch kind {
+    var rotationFeedback: DialRotationFeedback {
+        guard hapticsEnabled else { return .none }
+        return switch kind {
         case let .scroll(configuration):
-            configuration.mode == .stepped
-        default:
-            true
+            configuration.mode == .continuous ? .continuous : .stepped
+        case .volume, .brightness, .media, .missionControl, .keyboard:
+            .stepped
+        case .adapter, .none:
+            .none
         }
     }
 }

@@ -1,4 +1,5 @@
-import CoreFoundation
+import AppKit
+import CoreGraphics
 @testable import Dial
 import Testing
 
@@ -30,6 +31,98 @@ struct DialMenuGeometryTests {
         #expect(abs(right.height) < 0.0001)
         #expect(abs(bottom.width) < 0.0001)
         #expect(abs(bottom.height - 50) < 0.0001)
+    }
+
+    @Test func dialPanPlacesNextActionOnLeftAndRotatesItToTop() {
+        let nextIcon = DialMenuGeometry.iconAngle(index: 1, actionCount: 4, mode: .dialPan)
+        let oneStepClockwise = DialMenuGeometry.panAngle(
+            selectionPosition: 1,
+            actionCount: 4,
+            mode: .dialPan
+        )
+
+        #expect(nextIcon == -180)
+        #expect(nextIcon + oneStepClockwise == -90)
+        #expect(DialMenuGeometry.fanAngle(selectionPosition: 3, actionCount: 4, mode: .dialPan) == -90)
+    }
+
+    @Test func topAlignmentUsesShortestDirection() {
+        #expect(DialMenuGeometry.nearestEquivalentAngle(-90, relativeTo: 180) == 270)
+        #expect(DialMenuGeometry.nearestEquivalentAngle(-90, relativeTo: 0) == -90)
+    }
+
+    @Test func previewAdvancesOnlyTheActiveRotatingLayer() {
+        var fanState = DialMenuPreviewState(rotationMode: .selectionFan, actionCount: 4)
+        fanState.advance(actionCount: 4)
+        #expect(fanState.selectedIndex == 1)
+        #expect(fanState.fanAngle == 0)
+        #expect(fanState.panAngle == 0)
+
+        var panState = DialMenuPreviewState(rotationMode: .dialPan, actionCount: 4)
+        panState.advance(actionCount: 4)
+        #expect(panState.selectedIndex == 1)
+        #expect(panState.fanAngle == -90)
+        #expect(panState.panAngle == 90)
+    }
+
+    @Test func previewFanTakesShortestPathToTopBeforePanning() {
+        var state = DialMenuPreviewState(
+            selectedIndex: 3,
+            selectionPosition: 3,
+            rotationMode: .selectionFan,
+            actionCount: 4
+        )
+        #expect(state.fanAngle == 180)
+
+        state.transition(to: .dialPan, actionCount: 4)
+
+        #expect(state.fanAngle == 270)
+        #expect(state.panAngle == -90)
+
+        state.advance(actionCount: 4)
+        #expect(state.panAngle == 0)
+    }
+
+    @Test func previewModeSwitchReplacesIconsWithoutPanMovement() {
+        var state = DialMenuPreviewState(
+            selectedIndex: 2,
+            selectionPosition: 2,
+            rotationMode: .selectionFan,
+            actionCount: 4
+        )
+
+        state.switchMode(to: .dialPan, actionCount: 4)
+
+        #expect(state.selectedIndex == 0)
+        #expect(state.selectionPosition == 0)
+        #expect(state.panAngle == 0)
+        #expect(state.fanAngle == 270)
+    }
+
+    @Test func previewRebasesSelectionWhenActionCountChanges() {
+        var state = DialMenuPreviewState(
+            selectedIndex: 4,
+            selectionPosition: 4,
+            actionCount: 5
+        )
+
+        state.normalizeSelection(actionCount: 3)
+
+        #expect(state.selectedIndex == 1)
+        #expect(state.selectionPosition == 4)
+    }
+
+    @Test func cursorHidingUsesCircularHUDBounds() {
+        let frame = CGRect(x: 100, y: 100, width: 200, height: 200)
+
+        #expect(CursorHidingOverlayController.shouldHideCursor(at: CGPoint(x: 200, y: 200), within: frame))
+        #expect(!CursorHidingOverlayController.shouldHideCursor(at: CGPoint(x: 100, y: 100), within: frame))
+    }
+
+    @Test func cursorOverlayForwardsClicksButHandlesMovement() {
+        #expect(CursorHidingPanel.shouldForward(.leftMouseDown))
+        #expect(CursorHidingPanel.shouldForward(.scrollWheel))
+        #expect(!CursorHidingPanel.shouldForward(.mouseMoved))
     }
 
     @Test func selectionBandIsInsetFromBothRingEdges() {

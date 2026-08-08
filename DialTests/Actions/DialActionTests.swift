@@ -28,24 +28,35 @@ struct DialActionTests {
         #expect(decoded == action)
     }
 
-    @Test func continuousScrollingNeverEmitsRotationHaptics() {
+    @Test func continuousScrollingUsesContinuousFeedback() {
         let action = DialAction(
             name: "Continuous Scroll",
             symbolName: "arrow.up.and.down",
             kind: .scroll(.init(mode: .continuous))
         )
 
-        #expect(!action.emitsRotationHaptics)
+        #expect(action.rotationFeedback == .continuous)
     }
 
-    @Test func steppedScrollingEmitsRotationHaptics() {
+    @Test func steppedScrollingUsesDetentFeedback() {
         let action = DialAction(
             name: "Step Scroll",
             symbolName: "arrow.up.and.down",
             kind: .scroll(.init(mode: .stepped))
         )
 
-        #expect(action.emitsRotationHaptics)
+        #expect(action.rotationFeedback == .stepped)
+    }
+
+    @Test func disabledActionHapticsProduceNoFeedback() {
+        let action = DialAction(
+            name: "Volume",
+            symbolName: "speaker.wave.2",
+            kind: .volume,
+            hapticsEnabled: false
+        )
+
+        #expect(action.rotationFeedback == .none)
     }
 
     @Test func legacyScrollConfigurationDefaultsToContinuous() throws {

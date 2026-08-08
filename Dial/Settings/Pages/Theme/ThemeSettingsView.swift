@@ -14,11 +14,7 @@ struct ThemeSettingsView: View {
                     selection: $colorMode,
                     columns: 2
                 ) { mode in
-                    Label {
-                        Text(mode.title)
-                    } icon: {
-                        mode.image
-                    }
+                    Text(mode.title)
                 }
             }
 

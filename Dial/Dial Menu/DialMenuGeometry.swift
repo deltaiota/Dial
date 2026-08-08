@@ -1,14 +1,58 @@
+import CoreGraphics
 import Foundation
 
 nonisolated enum DialMenuGeometry {
-    static func angle(selectionPosition: Int, actionCount: Int) -> Double {
-        guard actionCount > 0 else { return -90 }
-        return -90 + Double(selectionPosition) * 360 / Double(actionCount)
+    static func stepAngle(actionCount: Int) -> Double {
+        360 / Double(max(actionCount, 1))
     }
 
-    static func iconOffset(index: Int, actionCount: Int, radius: CGFloat) -> CGSize {
-        let radians = angle(selectionPosition: index, actionCount: actionCount) * .pi / 180
+    static func angle(selectionPosition: Int, actionCount: Int) -> Double {
+        guard actionCount > 0 else { return -90 }
+        return -90 + Double(selectionPosition) * stepAngle(actionCount: actionCount)
+    }
+
+    static func fanAngle(
+        selectionPosition: Int,
+        actionCount: Int,
+        mode: DialMenuRotationMode
+    ) -> Double {
+        mode == .selectionFan
+            ? angle(selectionPosition: selectionPosition, actionCount: actionCount)
+            : -90
+    }
+
+    static func panAngle(
+        selectionPosition: Int,
+        actionCount: Int,
+        mode: DialMenuRotationMode
+    ) -> Double {
+        mode == .dialPan
+            ? Double(selectionPosition) * stepAngle(actionCount: actionCount)
+            : 0
+    }
+
+    static func iconAngle(
+        index: Int,
+        actionCount: Int,
+        mode: DialMenuRotationMode
+    ) -> Double {
+        guard actionCount > 0 else { return -90 }
+        let direction = mode == .dialPan ? -1.0 : 1.0
+        return -90 + direction * Double(index) * stepAngle(actionCount: actionCount)
+    }
+
+    static func iconOffset(
+        index: Int,
+        actionCount: Int,
+        radius: CGFloat,
+        mode: DialMenuRotationMode = .selectionFan
+    ) -> CGSize {
+        let radians = iconAngle(index: index, actionCount: actionCount, mode: mode) * .pi / 180
         return CGSize(width: cos(radians) * radius, height: sin(radians) * radius)
+    }
+
+    static func nearestEquivalentAngle(_ target: Double, relativeTo reference: Double) -> Double {
+        target + ((reference - target) / 360).rounded() * 360
     }
 
     static func selectionBand(

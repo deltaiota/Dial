@@ -14,6 +14,10 @@ private final class CursorHidingView: NSView {
         super.resetCursorRects()
         addCursorRect(bounds, cursor: DialMenuCursor.hidden)
     }
+
+    override func cursorUpdate(with event: NSEvent) {
+        DialMenuCursor.hidden.set()
+    }
 }
 
 @MainActor
@@ -26,11 +30,14 @@ final class CursorHidingPanel: NSPanel {
         false
     }
 
+    var willForwardEvent: (() -> Void)?
+
     override func sendEvent(_ event: NSEvent) {
         guard Self.shouldForward(event.type), let cgEvent = event.cgEvent else {
             super.sendEvent(event)
             return
         }
+        willForwardEvent?()
         orderOut(nil)
         cgEvent.post(tap: .cghidEventTap)
     }
@@ -51,8 +58,9 @@ final class CursorHidingPanel: NSPanel {
 @MainActor
 final class CursorHidingOverlayController {
     private weak var trackedWindow: NSWindow?
-    private let panel: NSPanel
+    private let panel: CursorHidingPanel
     private var eventMonitors: [Any] = []
+    private var cursorIsHidden = false
 
     init() {
         let panel = CursorHidingPanel(
@@ -70,6 +78,9 @@ final class CursorHidingOverlayController {
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
         panel.contentView = CursorHidingView(frame: panel.contentRect(forFrameRect: panel.frame))
         self.panel = panel
+        panel.willForwardEvent = { [weak self] in
+            self?.setCursorHidden(false)
+        }
     }
 
     func start(tracking window: NSWindow) {
@@ -97,23 +108,26 @@ final class CursorHidingOverlayController {
         eventMonitors.forEach(NSEvent.removeMonitor)
         eventMonitors.removeAll()
         trackedWindow = nil
+        setCursorHidden(false)
         panel.orderOut(nil)
     }
 
     #if DEBUG
-        var isVisibleForTesting: Bool {
-            panel.isVisible
+        var isCursorHiddenForTesting: Bool {
+            cursorIsHidden
         }
     #endif
 
     private func update() {
         guard let trackedWindow, trackedWindow.isVisible else {
+            setCursorHidden(false)
             panel.orderOut(nil)
             return
         }
 
         let point = NSEvent.mouseLocation
         guard Self.shouldHideCursor(at: point, within: trackedWindow.frame) else {
+            setCursorHidden(false)
             panel.orderOut(nil)
             return
         }
@@ -123,6 +137,17 @@ final class CursorHidingOverlayController {
         panel.orderFrontRegardless()
         if let contentView = panel.contentView {
             panel.invalidateCursorRects(for: contentView)
+        }
+        setCursorHidden(true)
+    }
+
+    private func setCursorHidden(_ hidden: Bool) {
+        if hidden {
+            DialMenuCursor.hidden.set()
+            cursorIsHidden = true
+        } else if cursorIsHidden {
+            NSCursor.arrow.set()
+            cursorIsHidden = false
         }
     }
 

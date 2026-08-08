@@ -36,7 +36,7 @@ final class DialMenuController {
         }
 
         var isCursorHidingForTesting: Bool {
-            cursorHider.isVisibleForTesting
+            cursorHider.isCursorHiddenForTesting
         }
     #endif
 

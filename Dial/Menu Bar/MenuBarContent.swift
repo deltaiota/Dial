@@ -1,4 +1,5 @@
 import SwiftUI
+import TranslateKit
 
 struct MenuBarContent: View {
     @State private var device = SurfaceDialDevice.shared
@@ -6,7 +7,15 @@ struct MenuBarContent: View {
 
     var body: some View {
         Section {
-            Label(connectionTitle, systemImage: connectionSymbol)
+            Button {
+                guard !isConnected else { return }
+                device.stop()
+                device.start()
+            } label: {
+                Label(connectionTitle, systemImage: connectionSymbol)
+            }
+            .disabled(isConnected)
+
             if let action = router.currentAction {
                 Label(action.name, systemImage: action.symbolName)
             }
@@ -25,8 +34,12 @@ struct MenuBarContent: View {
         .keyboardShortcut("q", modifiers: .command)
     }
 
+    private var isConnected: Bool {
+        if case .connected = device.connectionState { true } else { false }
+    }
+
     private var connectionTitle: String {
-        if case .connected = device.connectionState { "Surface Dial connected" } else { "Surface Dial disconnected" }
+        isConnected ? #tk("Surface Dial Connected") : #tk("Connect to Surface Dial")
     }
 
     private var connectionSymbol: String {

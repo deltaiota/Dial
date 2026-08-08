@@ -48,9 +48,10 @@
 		B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */; };
 		B5F999300CE121A712B1427F /* AdapterClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 789FADAC7EA44BEE353777CB /* AdapterClientTests.swift */; };
 		C172075E9DDEB4C08E40342B /* AboutSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9491C403459953C32D45DCE /* AboutSettingsView.swift */; };
+		C763E3A83C1A36AFDF24266E /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 227DE15CB72E9789BE891AF2 /* DialAdapterKit */; };
 		CF54938C0E876DD8B34C73AB /* SurfaceDialReportParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ABFF4D17D59FBFA466F0718 /* SurfaceDialReportParser.swift */; };
 		D246289BA44B9EADA9322F38 /* DeviceSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 619B173223D1F78EAD599D5D /* DeviceSettingsView.swift */; };
-		D605951571FA8E9A324855A5 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 227DE15CB72E9789BE891AF2 /* DialAdapterKit */; };
+		D605951571FA8E9A324855A5 /* TranslateKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA6CD57D09D4E127B7875C27 /* TranslateKit */; };
 		D8036AFA4F304FA8BED0A40D /* SettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46535AEE858D21E946AB82CD /* SettingsTab.swift */; };
 		D8FDE99DB174B9B64DC6FAAC /* XPCAdapterTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940EDD8127E6475986925A94 /* XPCAdapterTransport.swift */; };
 		DBEAB08BF92210EF090C1177 /* DialAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFF7CEDF01D7DBF6AE74E6BE /* DialAction.swift */; };
@@ -133,7 +134,8 @@
 				B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */,
 				30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */,
 				6DFC65CFC276E1BC15E5B012 /* SFSafeSymbols in Frameworks */,
-				D605951571FA8E9A324855A5 /* DialAdapterKit in Frameworks */,
+				D605951571FA8E9A324855A5 /* TranslateKit in Frameworks */,
+				C763E3A83C1A36AFDF24266E /* DialAdapterKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -496,6 +498,7 @@
 				BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */,
 				8B239E328E2E101E6F0DE018 /* Luminare */,
 				70E1E66291C92A7F9C386889 /* SFSafeSymbols */,
+				AA6CD57D09D4E127B7875C27 /* TranslateKit */,
 				227DE15CB72E9789BE891AF2 /* DialAdapterKit */,
 			);
 			productName = Dial;
@@ -547,6 +550,7 @@
 				25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */,
 				D532AAFABABA7625983974D1 /* XCRemoteSwiftPackageReference "Luminare" */,
 				1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */,
+				20628726333A523F1391D653 /* XCRemoteSwiftPackageReference "TranslateKit" */,
 				4C8F71D6C67049AD88110853 /* XCLocalSwiftPackageReference "Packages/DialAdapterKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -889,6 +893,14 @@
 				minimumVersion = 7.0.0;
 			};
 		};
+		20628726333A523F1391D653 /* XCRemoteSwiftPackageReference "TranslateKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FlineDev/TranslateKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.3.0;
+			};
+		};
 		25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sindresorhus/LaunchAtLogin-Modern";
@@ -938,6 +950,11 @@
 		95014DB7C14D480936F5EFD6 /* DialAdapterKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DialAdapterKit;
+		};
+		AA6CD57D09D4E127B7875C27 /* TranslateKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 20628726333A523F1391D653 /* XCRemoteSwiftPackageReference "TranslateKit" */;
+			productName = TranslateKit;
 		};
 		BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -63,3 +63,8 @@
 - Accessibility permission is requested only from an explicit user action. Diagnostics expose permission, device, frontmost application, report, and adapter state.
 - SkyLight background blur is optional, resolved with `dlopen` and `dlsym`, and has no role in device or action behavior.
 - External adapters require approval through the system `EXAppExtensionBrowserViewController`; Dial does not emulate extension enablement.
+
+## 2026-08-08 — Localization
+
+- User-facing SwiftUI literals remain localizable resources. Computed or returned static strings use TranslateKit's `#tk` macro so they receive semantic localization keys.
+- Identifiers such as SF Symbol names, bundle identifiers, adapter IDs, and protocol values remain nonlocalized.

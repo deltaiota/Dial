@@ -9,13 +9,12 @@ struct ThemeSettingsView: View {
     var body: some View {
         LuminareForm {
             LuminareSection("Color") {
-                LuminareCompactPicker(selection: $colorMode) {
-                    ForEach(ThemeColorMode.allCases, id: \.self) { mode in
-                        Text(mode.title)
-                            .tag(mode)
-                    }
+                LuminarePicker(
+                    compactElements: ThemeColorMode.allCases,
+                    selection: $colorMode
+                ) { mode in
+                    Text(mode.title)
                 }
-                .luminareCompactPickerStyle(.segmented)
             }
 
             if colorMode == .custom {

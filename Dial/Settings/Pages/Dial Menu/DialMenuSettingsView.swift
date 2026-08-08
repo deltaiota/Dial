@@ -20,13 +20,13 @@ struct DialMenuSettingsView: View {
                     in: 36 ... 56,
                     format: .number.precision(.fractionLength(0))
                 )
-                LuminarePicker(
-                    elements: DialMenuRotationMode.allCases,
-                    selection: $rotationMode,
-                    columns: 2
-                ) { mode in
-                    Text(mode == .selectionFan ? "Selection Fan" : "Dial Pan")
+                LuminareCompactPicker(selection: $rotationMode) {
+                    ForEach(DialMenuRotationMode.allCases, id: \.self) { mode in
+                        Text(mode == .selectionFan ? "Selection Fan" : "Dial Pan")
+                            .tag(mode)
+                    }
                 }
+                .luminareCompactPickerStyle(.segmented)
             }
         }
     }

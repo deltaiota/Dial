@@ -9,14 +9,14 @@ struct DialMenuSettingsView: View {
     var body: some View {
         LuminareForm {
             LuminareSection("Position") {
-                LuminareToggle("Appear at the cursor", isOn: $appearsAtCursor)
+                DialToggle("Appear at the cursor", isOn: $appearsAtCursor)
             }
 
             LuminareSection("Appearance") {
                 LuminareSlider(
                     "Thickness",
                     value: $thickness,
-                    in: 12 ... 44,
+                    in: 36 ... 56,
                     format: .number.precision(.fractionLength(0))
                 )
             }

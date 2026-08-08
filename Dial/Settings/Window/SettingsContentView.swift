@@ -40,12 +40,9 @@ struct SettingsContentView: View {
             .frame(width: 390)
 
             if manager.showsInspector {
-                Color.clear.overlay {
-                    SettingsPreviewView()
-                }
-                .padding(12)
-                .frame(width: 520)
-                .transition(.opacity.combined(with: .move(edge: .trailing)))
+                SettingsPreviewView()
+                    .frame(width: 520)
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }
         .animation(animation, value: manager.showsInspector)

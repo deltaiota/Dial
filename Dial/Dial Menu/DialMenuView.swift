@@ -20,34 +20,29 @@ struct DialMenuView: View {
 
     var body: some View {
         ZStack {
-            ZStack {
-                VisualEffectView(
-                    material: .hudWindow,
-                    blendingMode: .behindWindow,
-                    state: .active
-                )
+            VisualEffectView(
+                material: .hudWindow,
+                blendingMode: .behindWindow,
+                state: .active
+            )
+            .clipShape(Circle())
 
-                DialMenuSegment(angle: selectionAngle, sweep: selectionSweep)
-                    .strokeBorder(
-                        theme.menuStyle,
-                        style: StrokeStyle(
-                            lineWidth: thickness,
-                            lineCap: .butt,
-                            lineJoin: .round
-                        )
-                    )
-                    .padding(1)
+            DialMenuSegment(
+                angle: selectionAngle,
+                sweep: selectionSweep,
+                ringThickness: thickness,
+                edgePadding: 5,
+                tangentialPadding: 3,
+                cornerRadius: 5
+            )
+            .fill(theme.primary)
 
-                Circle()
-                    .stroke(.quinary, lineWidth: 2)
+            Circle()
+                .strokeBorder(.quinary, lineWidth: 1)
 
-                Circle()
-                    .stroke(.quinary, lineWidth: 2)
-                    .padding(thickness)
-            }
-            .mask {
-                Circle()
-            }
+            Circle()
+                .stroke(.quinary, lineWidth: 1)
+                .padding(thickness)
 
             actionIcons
             centerContent
@@ -67,16 +62,9 @@ struct DialMenuView: View {
                 let isSelected = action.id == router.currentAction?.id
 
                 Image(systemName: action.symbolName)
-                    .font(.system(size: isSelected ? 13 : 11, weight: .semibold))
+                    .font(.system(size: isSelected ? 14 : 12, weight: .semibold))
                     .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.8)))
-                    .frame(width: 20, height: 20)
-                    .background {
-                        if isSelected {
-                            Circle()
-                                .fill(.black.opacity(0.18))
-                        }
-                    }
-                    .shadow(color: .black.opacity(0.35), radius: 1, y: 1)
+                    .frame(width: 24, height: 24)
                     .offset(iconOffset(for: index))
                     .accessibilityLabel(action.name)
             }
@@ -99,7 +87,7 @@ struct DialMenuView: View {
             } else {
                 Image(systemName: router.currentAction?.symbolName ?? "dial.medium")
                     .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(theme.menuStyle)
+                    .foregroundStyle(.primary)
             }
 
             Text(router.currentAction?.name ?? "Dial")
@@ -114,7 +102,7 @@ struct DialMenuView: View {
         DialMenuGeometry.iconOffset(
             index: index,
             actionCount: router.actions.count,
-            radius: diameter / 2 - thickness / 2 - 3
+            radius: diameter / 2 - thickness / 2
         )
     }
 

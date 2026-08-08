@@ -4,47 +4,25 @@ import Testing
 
 @MainActor
 struct ThemeColorControllerTests {
-    @Test("Disabled gradients use one color")
-    func disabledGradientUsesPrimaryColor() {
-        let primary = Color.red
-        let colors = ThemeColorController.resolveColors(
-            mode: .custom,
-            usesGradient: false,
-            customPrimary: primary,
-            customSecondary: .blue
-        )
-
-        #expect(colors.primary == primary)
-        #expect(colors.secondary == primary)
-    }
-
-    @Test("System mode uses the system gradient colors")
-    func systemModeUsesSystemColors() {
+    @Test("System mode uses the system accent")
+    func systemModeUsesSystemAccent() {
         let accent = Color.orange
-        let secondary = Color.green
-        let colors = ThemeColorController.resolveColors(
+        let color = ThemeColorController.resolveColor(
             mode: .system,
-            usesGradient: true,
-            customPrimary: .red,
-            customSecondary: .blue,
-            systemAccent: accent,
-            systemSecondary: secondary
+            customColor: .red,
+            systemAccent: accent
         )
 
-        #expect(colors.primary == accent)
-        #expect(colors.secondary == secondary)
+        #expect(color == accent)
     }
 
-    @Test("Custom gradient preserves both colors")
-    func customGradientPreservesBothColors() {
-        let colors = ThemeColorController.resolveColors(
+    @Test("Custom mode uses the selected color")
+    func customModeUsesSelectedColor() {
+        let color = ThemeColorController.resolveColor(
             mode: .custom,
-            usesGradient: true,
-            customPrimary: .red,
-            customSecondary: .blue
+            customColor: .red
         )
 
-        #expect(colors.primary == .red)
-        #expect(colors.secondary == .blue)
+        #expect(color == .red)
     }
 }

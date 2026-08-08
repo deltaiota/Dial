@@ -4,9 +4,7 @@ import SwiftUI
 
 struct ThemeSettingsView: View {
     @Default(.themeColorMode) private var colorMode
-    @Default(.themeUsesGradient) private var usesGradient
     @Default(.customThemeColorPrimary) private var customPrimary
-    @Default(.customThemeColorSecondary) private var customSecondary
 
     var body: some View {
         LuminareForm {
@@ -22,17 +20,11 @@ struct ThemeSettingsView: View {
                         mode.image
                     }
                 }
-
-                LuminareToggle("Gradient", isOn: $usesGradient)
             }
 
             if colorMode == .custom {
-                LuminareSection("Custom Colors") {
+                LuminareSection("Custom Color") {
                     LuminareColorPicker(color: $customPrimary, style: .textFieldWithColorWell())
-
-                    if usesGradient {
-                        LuminareColorPicker(color: $customSecondary, style: .textFieldWithColorWell())
-                    }
                 }
             }
         }

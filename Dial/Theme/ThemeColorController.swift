@@ -9,13 +9,11 @@ final class ThemeColorController {
     static let shared = ThemeColorController()
 
     private(set) var primary: Color
-    private(set) var secondary: Color
 
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     private init() {
         self.primary = Defaults[.lastUsedThemeColorPrimary]
-        self.secondary = Defaults[.lastUsedThemeColorSecondary]
         observePreferences()
     }
 
@@ -23,44 +21,21 @@ final class ThemeColorController {
         observationTask?.cancel()
     }
 
-    var menuStyle: AnyShapeStyle {
-        if Defaults[.themeUsesGradient] {
-            AnyShapeStyle(
-                AngularGradient(
-                    colors: [primary, secondary, primary],
-                    center: .center
-                )
-            )
-        } else {
-            AnyShapeStyle(primary)
-        }
-    }
-
     func refresh() {
-        let colors = Self.resolveColors(
+        let color = Self.resolveColor(
             mode: Defaults[.themeColorMode],
-            usesGradient: Defaults[.themeUsesGradient],
-            customPrimary: Defaults[.customThemeColorPrimary],
-            customSecondary: Defaults[.customThemeColorSecondary]
+            customColor: Defaults[.customThemeColorPrimary]
         )
-        primary = colors.primary
-        secondary = colors.secondary
-        Defaults[.lastUsedThemeColorPrimary] = colors.primary
-        Defaults[.lastUsedThemeColorSecondary] = colors.secondary
+        primary = color
+        Defaults[.lastUsedThemeColorPrimary] = color
     }
 
-    static func resolveColors(
+    static func resolveColor(
         mode: ThemeColorMode,
-        usesGradient: Bool,
-        customPrimary: Color,
-        customSecondary: Color,
-        systemAccent: Color = Color(nsColor: .controlAccentColor),
-        systemSecondary: Color = Color(nsColor: .systemGray)
-    ) -> (primary: Color, secondary: Color) {
-        let primary = mode == .system ? systemAccent : customPrimary
-        let gradientColor = mode == .system ? systemSecondary : customSecondary
-        let secondary = usesGradient ? gradientColor : primary
-        return (primary, secondary)
+        customColor: Color,
+        systemAccent: Color = Color(nsColor: .controlAccentColor)
+    ) -> Color {
+        mode == .system ? systemAccent : customColor
     }
 
     private func observePreferences() {
@@ -68,9 +43,7 @@ final class ThemeColorController {
             guard let self else { return }
             for await _ in Defaults.updates(
                 .themeColorMode,
-                .themeUsesGradient,
-                .customThemeColorPrimary,
-                .customThemeColorSecondary
+                .customThemeColorPrimary
             ) {
                 guard !Task.isCancelled else { return }
                 refresh()

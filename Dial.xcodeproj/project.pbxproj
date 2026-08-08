@@ -71,6 +71,7 @@
 		A10000000000000000000002 /* ThemeColorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* ThemeColorController.swift */; };
 		A10000000000000000000003 /* ThemeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* ThemeSettingsView.swift */; };
 		A10000000000000000000004 /* ThemeColorControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* ThemeColorControllerTests.swift */; };
+		A20000000000000000000001 /* DialToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* DialToggle.swift */; };
 		FF08D2CA82DB0DF8B8F74181 /* AccessibilityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77FEF2BB4627F70D59514B76 /* AccessibilityManager.swift */; };
 /* End PBXBuildFile section */
 
@@ -147,6 +148,7 @@
 		B10000000000000000000002 /* ThemeColorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeColorController.swift; sourceTree = "<group>"; };
 		B10000000000000000000003 /* ThemeSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeSettingsView.swift; sourceTree = "<group>"; };
 		B10000000000000000000004 /* ThemeColorControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeColorControllerTests.swift; sourceTree = "<group>"; };
+		B20000000000000000000001 /* DialToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialToggle.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -413,6 +415,7 @@
 			isa = PBXGroup;
 			children = (
 				760F0CDCE001B17D6EFF1AA2 /* AccessibilityPermissionView.swift */,
+				B20000000000000000000001 /* DialToggle.swift */,
 				C22918A4D4F83493DA9771A7 /* VisualEffectView.swift */,
 			);
 			path = Components;
@@ -691,6 +694,7 @@
 				A10000000000000000000001 /* ThemeColorMode.swift in Sources */,
 				A10000000000000000000002 /* ThemeColorController.swift in Sources */,
 				A10000000000000000000003 /* ThemeSettingsView.swift in Sources */,
+				A20000000000000000000001 /* DialToggle.swift in Sources */,
 				D8FDE99DB174B9B64DC6FAAC /* XPCAdapterTransport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

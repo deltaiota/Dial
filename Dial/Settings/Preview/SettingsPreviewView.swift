@@ -10,5 +10,6 @@ struct SettingsPreviewView: View {
             )
             DialMenuView(isSettingsPreview: true)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

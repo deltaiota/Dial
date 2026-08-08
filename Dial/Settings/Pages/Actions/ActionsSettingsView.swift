@@ -10,7 +10,7 @@ struct ActionsSettingsView: View {
         LuminareForm {
             LuminareSection("Available actions") {
                 ForEach(actions) { action in
-                    LuminareToggle(
+                    DialToggle(
                         isOn: Binding(
                             get: { activeActionIDs.contains(action.id) },
                             set: { setAction(action.id, isEnabled: $0) }

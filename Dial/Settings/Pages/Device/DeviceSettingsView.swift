@@ -39,14 +39,14 @@ struct DeviceSettingsView: View {
             }
 
             LuminareSection("Input") {
-                LuminareToggle("Reverse direction", isOn: $directionReversed)
+                DialToggle("Reverse direction", isOn: $directionReversed)
                 LuminareSlider(
                     "Sensitivity",
                     value: $sensitivity,
                     in: 0.1 ... 10,
                     format: .number.precision(.fractionLength(1))
                 )
-                LuminareToggle("Haptic feedback", isOn: $hapticsEnabled)
+                DialToggle("Haptic feedback", isOn: $hapticsEnabled)
             }
 
             if let report = device.lastReport {

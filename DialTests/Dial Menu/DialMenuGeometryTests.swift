@@ -31,4 +31,17 @@ struct DialMenuGeometryTests {
         #expect(abs(bottom.width) < 0.0001)
         #expect(abs(bottom.height - 50) < 0.0001)
     }
+
+    @Test func selectionBandIsInsetFromBothRingEdges() {
+        let band = DialMenuGeometry.selectionBand(
+            outerRadius: 100,
+            ringThickness: 44,
+            edgePadding: 5
+        )
+
+        #expect(band.centerlineRadius == 78)
+        #expect(band.lineWidth == 34)
+        #expect(band.centerlineRadius + band.lineWidth / 2 == 95)
+        #expect(band.centerlineRadius - band.lineWidth / 2 == 61)
+    }
 }

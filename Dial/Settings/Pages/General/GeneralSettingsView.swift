@@ -9,7 +9,7 @@ struct GeneralSettingsView: View {
     var body: some View {
         LuminareForm {
             LuminareSection("Startup") {
-                LuminareToggle(
+                DialToggle(
                     "Launch at login",
                     isOn: Binding(
                         get: { LaunchAtLogin.isEnabled },
@@ -19,7 +19,7 @@ struct GeneralSettingsView: View {
             }
 
             LuminareSection("Menu bar") {
-                LuminareToggle("Hide menu bar icon", isOn: $hideMenuBarIcon)
+                DialToggle("Hide menu bar icon", isOn: $hideMenuBarIcon)
             }
         }
     }

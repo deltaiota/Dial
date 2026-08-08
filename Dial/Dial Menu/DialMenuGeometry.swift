@@ -10,4 +10,17 @@ nonisolated enum DialMenuGeometry {
         let radians = angle(selectionPosition: index, actionCount: actionCount) * .pi / 180
         return CGSize(width: cos(radians) * radius, height: sin(radians) * radius)
     }
+
+    static func selectionBand(
+        outerRadius: CGFloat,
+        ringThickness: CGFloat,
+        edgePadding: CGFloat
+    ) -> (centerlineRadius: CGFloat, lineWidth: CGFloat) {
+        let thickness = min(max(0, ringThickness), max(0, outerRadius))
+        let padding = min(max(0, edgePadding), thickness / 2)
+        return (
+            centerlineRadius: max(0, outerRadius - thickness / 2),
+            lineWidth: max(0, thickness - padding * 2)
+        )
+    }
 }

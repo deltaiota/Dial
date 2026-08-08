@@ -132,3 +132,29 @@ struct DialMenuGeometryTests {
         #expect(band.centerlineRadius - band.lineWidth / 2 == 61)
     }
 }
+
+@MainActor
+struct DialMenuVisibilityTests {
+    @Test func panelStaysVisibleUntilExitAnimationCompletes() async throws {
+        let router = ActionRouter.shared
+        let controller = DialMenuController.shared
+        controller.start()
+
+        router.handle(.menuCommitted)
+        try await Task.sleep(for: .milliseconds(250))
+        router.handle(.menuBegan)
+        try await Task.sleep(for: .milliseconds(50))
+
+        #expect(controller.isContentPresentedForTesting)
+        #expect(controller.isPanelVisibleForTesting)
+
+        router.handle(.menuCommitted)
+        try await Task.sleep(for: .milliseconds(20))
+
+        #expect(!controller.isContentPresentedForTesting)
+        #expect(controller.isPanelVisibleForTesting)
+
+        try await Task.sleep(for: .milliseconds(220))
+        #expect(!controller.isPanelVisibleForTesting)
+    }
+}

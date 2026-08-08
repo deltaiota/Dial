@@ -1,13 +1,25 @@
 import AppKit
 import Defaults
+import Observation
 import SwiftUI
+
+@MainActor
+@Observable
+final class DialMenuVisibilityState {
+    var isPresented = false
+}
 
 struct DialMenuView: View {
     @Bindable var router: ActionRouter
+    @Bindable var visibility: DialMenuVisibilityState
     @Default(.dialMenuRotationMode) private var rotationMode
 
-    init(router: ActionRouter = .shared) {
+    init(
+        router: ActionRouter = .shared,
+        visibility: DialMenuVisibilityState
+    ) {
         self.router = router
+        self.visibility = visibility
     }
 
     var body: some View {
@@ -17,7 +29,8 @@ struct DialMenuView: View {
             selectionPosition: router.selectionPosition,
             rotationMode: rotationMode,
             adapterDisplayValue: router.adapterDisplayValue,
-            adapterDisplaySubtitle: router.adapterDisplaySubtitle
+            adapterDisplaySubtitle: router.adapterDisplaySubtitle,
+            isPresented: visibility.isPresented
         )
     }
 }
@@ -32,6 +45,7 @@ struct DialMenuContentView: View {
     var previewFanAngle: Double?
     var previewPanAngle: Double?
     var animatesPanRotation: Bool
+    var isPresented: Bool
 
     @Default(.dialMenuThickness) private var thickness
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,7 +62,8 @@ struct DialMenuContentView: View {
         adapterDisplaySubtitle: String? = nil,
         previewFanAngle: Double? = nil,
         previewPanAngle: Double? = nil,
-        animatesPanRotation: Bool = true
+        animatesPanRotation: Bool = true,
+        isPresented: Bool = true
     ) {
         self.actions = actions
         self.selectedIndex = selectedIndex
@@ -59,16 +74,42 @@ struct DialMenuContentView: View {
         self.previewFanAngle = previewFanAngle
         self.previewPanAngle = previewPanAngle
         self.animatesPanRotation = animatesPanRotation
+        self.isPresented = isPresented
     }
 
     var body: some View {
+        ZStack {
+            outerRing
+                .scaleEffect(reduceMotion || isPresented ? 1 : collapsedRingScale)
+                .opacity(isPresented ? 1 : 0)
+                .animation(ringAnimation, value: isPresented)
+
+            centralCircle
+                .scaleEffect(reduceMotion || isPresented ? 1 : 0.94)
+                .opacity(isPresented ? 1 : 0)
+                .animation(centerAnimation, value: isPresented)
+                .zIndex(1)
+        }
+        .frame(width: diameter, height: diameter)
+        .contentShape(.circle)
+        .shadow(radius: 10)
+        .fixedSize()
+        .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: fanAngle)
+        .animation(reduceMotion || !animatesPanRotation ? nil : .smooth(duration: 0.24), value: panAngle)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: selectedAction?.id)
+    }
+
+    private var outerRing: some View {
         ZStack {
             VisualEffectView(
                 material: .hudWindow,
                 blendingMode: .behindWindow,
                 state: .active
             )
-            .clipShape(Circle())
+            .mask {
+                Circle()
+                    .strokeBorder(.white, lineWidth: thickness)
+            }
 
             DialMenuSegment(
                 angle: fanAngle,
@@ -88,15 +129,47 @@ struct DialMenuContentView: View {
                 .padding(thickness)
 
             actionIcons
-            centerContent
         }
         .frame(width: diameter, height: diameter)
-        .contentShape(.circle)
-        .shadow(radius: 10)
-        .fixedSize()
-        .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: fanAngle)
-        .animation(reduceMotion || !animatesPanRotation ? nil : .smooth(duration: 0.24), value: panAngle)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: selectedAction?.id)
+    }
+
+    private var centralCircle: some View {
+        ZStack {
+            VisualEffectView(
+                material: .hudWindow,
+                blendingMode: .behindWindow,
+                state: .active
+            )
+            centerContent
+        }
+        .frame(width: innerDiameter, height: innerDiameter)
+        .clipShape(Circle())
+    }
+
+    private var innerDiameter: CGFloat {
+        max(20, diameter - thickness * 2)
+    }
+
+    private var collapsedRingScale: CGFloat {
+        innerDiameter / diameter
+    }
+
+    private var centerAnimation: Animation {
+        if reduceMotion {
+            return .easeOut(duration: 0.15)
+        }
+        return isPresented
+            ? .smooth(duration: 0.18)
+            : .smooth(duration: 0.14).delay(0.035)
+    }
+
+    private var ringAnimation: Animation {
+        if reduceMotion {
+            return .easeOut(duration: 0.15)
+        }
+        return isPresented
+            ? .smooth(duration: 0.22).delay(0.035)
+            : .smooth(duration: 0.16)
     }
 
     private var actionIcons: some View {

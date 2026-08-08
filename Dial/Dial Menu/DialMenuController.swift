@@ -10,6 +10,8 @@ final class DialMenuController {
     private var controller: NSWindowController?
     private var isObserving = false
     private let cursorHider = BackgroundCursorController()
+    private let visibility = DialMenuVisibilityState()
+    private var transitionTask: Task<Void, Never>?
     #if DEBUG
         private var testPresentationPoint: CGPoint?
     #endif
@@ -24,7 +26,7 @@ final class DialMenuController {
 
     func stop() {
         isObserving = false
-        close()
+        close(animated: false)
     }
 
     #if DEBUG
@@ -37,6 +39,14 @@ final class DialMenuController {
 
         var isCursorHidingForTesting: Bool {
             cursorHider.isCursorHiddenForTesting
+        }
+
+        var isPanelVisibleForTesting: Bool {
+            controller?.window?.isVisible == true
+        }
+
+        var isContentPresentedForTesting: Bool {
+            visibility.isPresented
         }
     #endif
 
@@ -58,16 +68,53 @@ final class DialMenuController {
     }
 
     private func open() {
+        transitionTask?.cancel()
         let panel = controller?.window ?? makePanel()
+        let wasVisible = panel.isVisible
+        if !wasVisible {
+            visibility.isPresented = false
+        }
         position(panel)
         panel.orderFrontRegardless()
         cursorHider.start(tracking: panel)
         WindowEffects.setBackgroundBlur(16, on: panel)
+
+        if wasVisible {
+            visibility.isPresented = true
+        } else {
+            transitionTask = Task { [weak self] in
+                await Task.yield()
+                guard !Task.isCancelled,
+                      ActionRouter.shared.menuIsPresented,
+                      let self
+                else { return }
+                visibility.isPresented = true
+            }
+        }
     }
 
-    private func close() {
+    private func close(animated: Bool = true) {
         cursorHider.stop()
-        controller?.window?.orderOut(nil)
+        transitionTask?.cancel()
+        visibility.isPresented = false
+
+        guard animated else {
+            controller?.window?.orderOut(nil)
+            return
+        }
+
+        transitionTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(200))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled,
+                  !ActionRouter.shared.menuIsPresented,
+                  let self
+            else { return }
+            controller?.window?.orderOut(nil)
+        }
     }
 
     private func makePanel() -> NSPanel {
@@ -83,7 +130,7 @@ final class DialMenuController {
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.level = .screenSaver
-        panel.contentView = NSHostingView(rootView: DialMenuView())
+        panel.contentView = NSHostingView(rootView: DialMenuView(visibility: visibility))
         panel.contentView?.wantsLayer = true
         panel.contentView?.layer?.cornerRadius = 100
         panel.contentView?.layer?.masksToBounds = true

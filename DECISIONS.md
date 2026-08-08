@@ -35,6 +35,7 @@
 - A short press is deferred until the double-press interval expires. A second press cancels the pending single action instead of executing and undoing it.
 - Rotation while pressed cancels long-press menu activation. Holding without rotation opens the menu; release commits its selection.
 - While the menu is active, raw physical degrees accumulate until crossing `360 / actionCount`; only then does selection advance and haptics fire.
+- Dial menu sensitivity scales physical degrees into virtual degrees (`virtual = physical × sensitivity`). It defaults to `2.0`, is constrained to `0.1...10.0`, and remains a menu-wide preference until per-action configuration is redesigned.
 - Continuous scrolling never queues haptic output. Stepped scrolling emits one detent haptic per logical scroll step.
 - Defaults stores stable action IDs and typed action values. Frontmost application assignments resolve to those IDs and fall back to the global action order.
 - Only the host synthesizes system input. Future adapters request bounded host actions rather than receiving Accessibility or raw HID access.

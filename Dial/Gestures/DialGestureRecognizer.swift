@@ -9,6 +9,7 @@ final class DialGestureRecognizer {
 
     var handler: ((DialGesture) -> Void)?
     var menuActionCountProvider: (() -> Int)?
+    var menuSensitivityProvider: (() -> Double)?
 
     private let configuration: Configuration
     private let clock = ContinuousClock()
@@ -18,7 +19,7 @@ final class DialGestureRecognizer {
     private var menuIsActive = false
     private var rotatedWhilePressed = false
     private var previousRotationTime: ContinuousClock.Instant?
-    private var menuRotationDegrees = 0
+    private var menuRotationDegrees = 0.0
     private var menuActionCount = 0
 
     init(configuration: Configuration = .init()) {
@@ -76,11 +77,12 @@ final class DialGestureRecognizer {
 
         if buttonState == .pressed {
             if menuIsActive {
-                menuRotationDegrees += delta
-                let stepDegrees = max(1, 360 / max(menuActionCount, 1))
-                let steps = menuRotationDegrees / stepDegrees
+                let sensitivity = min(max(menuSensitivityProvider?() ?? 2, 0.1), 10)
+                menuRotationDegrees += Double(delta) * sensitivity
+                let stepDegrees = 360.0 / Double(max(menuActionCount, 1))
+                let steps = Int(menuRotationDegrees / stepDegrees)
                 if steps != 0 {
-                    menuRotationDegrees -= steps * stepDegrees
+                    menuRotationDegrees -= Double(steps) * stepDegrees
                     handler?(.menuChanged(delta: steps))
                 }
             } else {

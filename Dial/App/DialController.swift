@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import Foundation
 
 @MainActor
@@ -28,6 +29,9 @@ final class DialController {
         }
         recognizer.menuActionCountProvider = { [weak router] in
             router?.actions.count ?? 0
+        }
+        recognizer.menuSensitivityProvider = {
+            Defaults[.dialMenuSensitivity]
         }
         device.onReport = { [weak recognizer] report in
             recognizer?.process(report)

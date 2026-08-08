@@ -41,6 +41,7 @@ struct DialGestureRecognizerTests {
             configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
         )
         recognizer.menuActionCountProvider = { 4 }
+        recognizer.menuSensitivityProvider = { 1 }
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
@@ -71,6 +72,7 @@ struct DialGestureRecognizerTests {
             configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
         )
         recognizer.menuActionCountProvider = { 4 }
+        recognizer.menuSensitivityProvider = { 1 }
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
@@ -88,6 +90,7 @@ struct DialGestureRecognizerTests {
             configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
         )
         recognizer.menuActionCountProvider = { 4 }
+        recognizer.menuSensitivityProvider = { 1 }
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
@@ -96,6 +99,40 @@ struct DialGestureRecognizerTests {
         recognizer.process(report(button: .pressed, delta: 180))
 
         #expect(gestures == [.menuBegan, .menuChanged(delta: 2)])
+    }
+
+    @Test func menuSensitivityTwoMapsHalfPhysicalAngleToOneStep() async {
+        let recognizer = DialGestureRecognizer(
+            configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
+        )
+        recognizer.menuActionCountProvider = { 4 }
+        recognizer.menuSensitivityProvider = { 2 }
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        recognizer.process(report(button: .pressed))
+        try? await Task.sleep(for: .milliseconds(15))
+        recognizer.process(report(button: .pressed, delta: 44))
+        #expect(gestures == [.menuBegan])
+
+        recognizer.process(report(button: .pressed, delta: 1))
+        #expect(gestures == [.menuBegan, .menuChanged(delta: 1)])
+    }
+
+    @Test func menuSensitivityIsClampedToSupportedMaximum() async {
+        let recognizer = DialGestureRecognizer(
+            configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
+        )
+        recognizer.menuActionCountProvider = { 4 }
+        recognizer.menuSensitivityProvider = { 100 }
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        recognizer.process(report(button: .pressed))
+        try? await Task.sleep(for: .milliseconds(15))
+        recognizer.process(report(button: .pressed, delta: 9))
+
+        #expect(gestures == [.menuBegan, .menuChanged(delta: 1)])
     }
 
     private func click(_ recognizer: DialGestureRecognizer) {

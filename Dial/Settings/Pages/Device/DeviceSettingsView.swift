@@ -7,7 +7,7 @@ struct DeviceSettingsView: View {
     @State private var device = SurfaceDialDevice.shared
 
     @Default(.globalDirectionReversed) private var directionReversed
-    @Default(.globalSensitivity) private var sensitivity
+    @Default(.dialMenuSensitivity) private var sensitivity
     @Default(.globalHapticsEnabled) private var hapticsEnabled
 
     var body: some View {
@@ -43,8 +43,8 @@ struct DeviceSettingsView: View {
                 LuminareSlider(
                     "Sensitivity",
                     value: $sensitivity,
-                    in: 1 ... 45,
-                    format: .number.precision(.fractionLength(0))
+                    in: 0.1 ... 10,
+                    format: .number.precision(.fractionLength(1))
                 )
                 LuminareToggle("Haptic feedback", isOn: $hapticsEnabled)
             }

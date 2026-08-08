@@ -9,6 +9,8 @@ final class DialMenuController {
 
     private var controller: NSWindowController?
     private var isObserving = false
+    private var cursorMonitors: [Any] = []
+    private var cursorIsHidden = false
 
     private init() {}
 
@@ -45,9 +47,11 @@ final class DialMenuController {
         position(panel)
         panel.orderFrontRegardless()
         WindowEffects.setBackgroundBlur(16, on: panel)
+        startCursorTracking(for: panel)
     }
 
     private func close() {
+        stopCursorTracking()
         controller?.window?.orderOut(nil)
     }
 
@@ -66,9 +70,9 @@ final class DialMenuController {
         panel.level = .screenSaver
         panel.contentView = NSHostingView(rootView: DialMenuView())
         panel.contentView?.wantsLayer = true
-        panel.contentView?.layer?.cornerRadius = 50
+        panel.contentView?.layer?.cornerRadius = 100
         panel.contentView?.layer?.masksToBounds = true
-        panel.setContentSize(.init(width: 100, height: 100))
+        panel.setContentSize(.init(width: 200, height: 200))
         controller = NSWindowController(window: panel)
         return panel
     }
@@ -89,5 +93,53 @@ final class DialMenuController {
             y: min(max(proposed.y, visibleFrame.minY), visibleFrame.maxY - size.height)
         )
         panel.setFrameOrigin(origin)
+    }
+
+    private func startCursorTracking(for panel: NSWindow) {
+        stopCursorTracking()
+        updateCursorVisibility(for: panel)
+
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self, weak panel] _ in
+            Task { @MainActor [weak self, weak panel] in
+                guard let self, let panel else { return }
+                updateCursorVisibility(for: panel)
+            }
+        } {
+            cursorMonitors.append(monitor)
+        }
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self, weak panel] event in
+            Task { @MainActor [weak self, weak panel] in
+                guard let self, let panel else { return }
+                updateCursorVisibility(for: panel)
+            }
+            return event
+        } {
+            cursorMonitors.append(monitor)
+        }
+    }
+
+    private func stopCursorTracking() {
+        cursorMonitors.forEach(NSEvent.removeMonitor)
+        cursorMonitors.removeAll()
+        setCursorHidden(false)
+    }
+
+    private func updateCursorVisibility(for panel: NSWindow) {
+        let point = NSEvent.mouseLocation
+        let frame = panel.frame
+        let radius = min(frame.width, frame.height) / 2
+        let distance = hypot(point.x - frame.midX, point.y - frame.midY)
+        setCursorHidden(distance <= radius)
+    }
+
+    private func setCursorHidden(_ shouldHide: Bool) {
+        guard shouldHide != cursorIsHidden else { return }
+        cursorIsHidden = shouldHide
+        if shouldHide {
+            NSCursor.hide()
+        } else {
+            NSCursor.unhide()
+        }
     }
 }

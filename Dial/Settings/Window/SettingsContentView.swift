@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsContentView: View {
     @Bindable var manager: SettingsWindowManager
 
+    private let theme = ThemeColorController.shared
     @Environment(\.luminareAnimation) private var animation
     @Environment(\.luminareTitleBarHeight) private var titleBarHeight
 
@@ -48,6 +49,7 @@ struct SettingsContentView: View {
             }
         }
         .animation(animation, value: manager.showsInspector)
+        .luminareTint(overridingWith: theme.primary)
         .ignoresSafeArea()
     }
 }

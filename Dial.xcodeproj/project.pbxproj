@@ -67,6 +67,10 @@
 		E9F09229A032905A9DBD281F /* AdapterClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4CBA88331CD9102F4039452 /* AdapterClient.swift */; };
 		ECC1B52DF36561A8652B16B4 /* AdapterRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63EC9AC21C92654B96019AE3 /* AdapterRegistry.swift */; };
 		F9AC1238214A886CC964F1ED /* DialMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DB2C7AC6E131910AE796DA /* DialMenuView.swift */; };
+		A10000000000000000000001 /* ThemeColorMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* ThemeColorMode.swift */; };
+		A10000000000000000000002 /* ThemeColorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* ThemeColorController.swift */; };
+		A10000000000000000000003 /* ThemeSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* ThemeSettingsView.swift */; };
+		A10000000000000000000004 /* ThemeColorControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* ThemeColorControllerTests.swift */; };
 		FF08D2CA82DB0DF8B8F74181 /* AccessibilityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77FEF2BB4627F70D59514B76 /* AccessibilityManager.swift */; };
 /* End PBXBuildFile section */
 
@@ -139,6 +143,10 @@
 		F4CBA88331CD9102F4039452 /* AdapterClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterClient.swift; sourceTree = "<group>"; };
 		F9491C403459953C32D45DCE /* AboutSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsView.swift; sourceTree = "<group>"; };
 		FFF66F88FE805ADA3D6F3BD6 /* DialApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialApp.swift; sourceTree = "<group>"; };
+		B10000000000000000000001 /* ThemeColorMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeColorMode.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* ThemeColorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeColorController.swift; sourceTree = "<group>"; };
+		B10000000000000000000003 /* ThemeSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeSettingsView.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* ThemeColorControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeColorControllerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -227,6 +235,7 @@
 				770FF22B69E36D39006AD8B6 /* Dial Menu */,
 				E3325C38E83EFD377B92EB29 /* Gestures */,
 				3208C10372A84E9C1AD9A20D /* Settings */,
+				C10000000000000000000003 /* Theme */,
 				4D9DA47A7ED077C9ECDDC531 /* DialTests.swift */,
 			);
 			path = DialTests;
@@ -241,6 +250,14 @@
 			path = Settings;
 			sourceTree = "<group>";
 		};
+		C10000000000000000000003 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000004 /* ThemeColorControllerTests.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
 		3E17A997FFD0F7852BF06CE8 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
@@ -251,6 +268,23 @@
 				7CC723F5E10A1421752D0BAE /* Window */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000001 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000001 /* ThemeColorMode.swift */,
+				B10000000000000000000002 /* ThemeColorController.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		C10000000000000000000002 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000003 /* ThemeSettingsView.swift */,
+			);
+			path = Theme;
 			sourceTree = "<group>";
 		};
 		45DDA58FB8F0C65FA11A5918 /* Dial Menu */ = {
@@ -303,6 +337,7 @@
 				BB96F57B32A1341B541296E9 /* Diagnostics */,
 				76F465A9484B8EF563E55A3E /* Dial Menu */,
 				5EE2FE2F9114CDEEE56E998B /* General */,
+				C10000000000000000000002 /* Theme */,
 			);
 			path = Pages;
 			sourceTree = "<group>";
@@ -439,6 +474,7 @@
 				0E042389E8BAE94F71745303 /* Menu Bar */,
 				4E691E8778916676FC79EBE9 /* Private APIs */,
 				3E17A997FFD0F7852BF06CE8 /* Settings */,
+				C10000000000000000000001 /* Theme */,
 				E30779582F5DC53CE1A20CDA /* Utilities */,
 				8643DC2991E4CF856EC2257E /* Dial.entitlements */,
 			);
@@ -652,6 +688,9 @@
 				742C8AB0C69AA0814DCCD93D /* SystemActionExecutor.swift in Sources */,
 				8D244AC7FC37402B38D7E1FB /* VisualEffectView.swift in Sources */,
 				0891B62D4E1C1FB34E13382D /* WindowEffects.swift in Sources */,
+				A10000000000000000000001 /* ThemeColorMode.swift in Sources */,
+				A10000000000000000000002 /* ThemeColorController.swift in Sources */,
+				A10000000000000000000003 /* ThemeSettingsView.swift in Sources */,
 				D8FDE99DB174B9B64DC6FAAC /* XPCAdapterTransport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -667,6 +706,7 @@
 				5F60F5E12B834722BB9E8C5A /* DialActionTests.swift in Sources */,
 				37CA2018C6BE2E0E00E7CD83 /* DialGestureRecognizerTests.swift in Sources */,
 				02085772C8C3E3875EF06D1F /* DialMenuGeometryTests.swift in Sources */,
+				A10000000000000000000004 /* ThemeColorControllerTests.swift in Sources */,
 				3AE53AF531D0C0452EEB125E /* DialTests.swift in Sources */,
 				8565DC32D436C34B23EEBD22 /* HIDDeviceManagerLifecycleTests.swift in Sources */,
 				68DBE5C0126214E050C11F47 /* SurfaceDialReportParserTests.swift in Sources */,

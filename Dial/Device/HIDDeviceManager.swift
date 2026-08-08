@@ -38,24 +38,35 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var manager: IOHIDManager?
     private var device: IOHIDDevice?
     private var isRunning = false
+    private var restartAfterCancellation = false
 
     func start() {
         queue.async { [weak self] in
-            self?.startOnQueue()
+            guard let self else { return }
+            if manager == nil {
+                startOnQueue()
+            }
         }
     }
 
     func stop() {
         queue.async { [weak self] in
-            self?.stopOnQueue()
+            guard let self else { return }
+            restartAfterCancellation = false
+            stopOnQueue()
         }
     }
 
     func restart() {
         queue.async { [weak self] in
             guard let self else { return }
-            stopOnQueue()
-            startOnQueue()
+            restartAfterCancellation = true
+            if isRunning {
+                stopOnQueue()
+            } else if manager == nil {
+                restartAfterCancellation = false
+                startOnQueue()
+            }
         }
     }
 
@@ -74,7 +85,7 @@ final class HIDDeviceManager: @unchecked Sendable {
 
     private func startOnQueue() {
         dispatchPrecondition(condition: .onQueue(queue))
-        guard !isRunning else { return }
+        guard !isRunning, manager == nil else { return }
 
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(0))
         self.manager = manager
@@ -102,6 +113,10 @@ final class HIDDeviceManager: @unchecked Sendable {
             device = nil
             self.manager = nil
             eventHandler?(.disconnected)
+            if restartAfterCancellation {
+                restartAfterCancellation = false
+                startOnQueue()
+            }
         }
 
         let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))

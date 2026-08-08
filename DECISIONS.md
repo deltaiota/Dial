@@ -27,7 +27,7 @@
 
 - The host opens only Surface Dial vendor/product `0x045E/0x091B` through `IOHIDManager` with `kIOHIDOptionsTypeSeizeDevice`.
 - Matching, removal, timestamped report delivery, feature reports, and cancellation share one serial dispatch queue. There is no reconnect polling thread.
-- Reconnect is serialized as one HID queue operation. Cancellation callbacks compare manager identity so an old manager cannot clear a newly opened session.
+- Reconnect cancels the current manager and waits for its cancel handler before creating the replacement. Manager identity checks prevent stale callbacks from clearing a new session.
 - Input parsing accepts both compact and extended rotation layouts until reports are captured from the physical device. Fixture tests preserve both known layouts.
 
 ## 2026-08-07 — Gestures and system actions

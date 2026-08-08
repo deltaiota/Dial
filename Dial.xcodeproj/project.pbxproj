@@ -38,6 +38,7 @@
 		7778DB04E6CC61783D4D9EDD /* SystemActionCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3D1CE6FA9F19FCD08CBD5A /* SystemActionCatalog.swift */; };
 		796F35F24AD9B0C128A23C1A /* SettingsWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E1D1713C8ED5C23C98AF5E /* SettingsWindowManager.swift */; };
 		8412CBF6085FDD0AFBCD1865 /* AdaptersSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF6E376F5BE843807F28073 /* AdaptersSettingsView.swift */; };
+		8565DC32D436C34B23EEBD22 /* HIDDeviceManagerLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70E35FFE32B4B9E50660011 /* HIDDeviceManagerLifecycleTests.swift */; };
 		8700C15D64C5E0BCFD7C5670 /* DialMenuSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67325BA4274173DD0A0FA37 /* DialMenuSettingsView.swift */; };
 		88F1AD0E9B248F82783D2B16 /* AdapterTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4540353153DD666FBE1F39D8 /* AdapterTransport.swift */; };
 		8B9FDFD4E852DA5D67938EBA /* ActionRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647C38CC6C51A1A4053402F7 /* ActionRouter.swift */; };
@@ -118,6 +119,7 @@
 		C22918A4D4F83493DA9771A7 /* VisualEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualEffectView.swift; sourceTree = "<group>"; };
 		C9FCB61A22B5B98ED5C8AE19 /* ActivePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivePanel.swift; sourceTree = "<group>"; };
 		CDB304D3DE82BED733C7BA06 /* DialTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DialTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D70E35FFE32B4B9E50660011 /* HIDDeviceManagerLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIDDeviceManagerLifecycleTests.swift; sourceTree = "<group>"; };
 		D97302697A56C66582D68FFA /* SurfaceDialReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceDialReport.swift; sourceTree = "<group>"; };
 		E038095C99604A2800CF4E3C /* DialActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialActionTests.swift; sourceTree = "<group>"; };
 		F4CBA88331CD9102F4039452 /* AdapterClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterClient.swift; sourceTree = "<group>"; };
@@ -298,6 +300,7 @@
 		642A56F1A573F30D0AC5D9EA /* Device */ = {
 			isa = PBXGroup;
 			children = (
+				D70E35FFE32B4B9E50660011 /* HIDDeviceManagerLifecycleTests.swift */,
 				BAC9609154E0B80527C555AF /* SurfaceDialReportParserTests.swift */,
 			);
 			path = Device;
@@ -621,6 +624,7 @@
 				5F60F5E12B834722BB9E8C5A /* DialActionTests.swift in Sources */,
 				37CA2018C6BE2E0E00E7CD83 /* DialGestureRecognizerTests.swift in Sources */,
 				3AE53AF531D0C0452EEB125E /* DialTests.swift in Sources */,
+				8565DC32D436C34B23EEBD22 /* HIDDeviceManagerLifecycleTests.swift in Sources */,
 				68DBE5C0126214E050C11F47 /* SurfaceDialReportParserTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

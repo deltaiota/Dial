@@ -28,16 +28,12 @@ struct AboutSettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Dial")
                         .fontWeight(.medium)
-                    Group {
-                        if model.isHoveringHeader {
-                            Text(model.versionDisplay)
-                        } else {
-                            Text("Surface Dial support for macOS")
-                        }
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
+                    Text(model.headerSubtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(
+                            .numericText(countsDown: !model.isHoveringHeader)
+                        )
                 }
 
                 Spacer()

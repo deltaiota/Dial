@@ -36,6 +36,10 @@ final class AboutSettingsModel {
         return #tk("Version \(version) (\(build))")
     }
 
+    var headerSubtitle: String {
+        isHoveringHeader ? versionDisplay : #tk("Surface Dial support for macOS")
+    }
+
     var versionButtonTitle: String {
         didCopyVersion ? #tk("Copied") : versionDisplay
     }

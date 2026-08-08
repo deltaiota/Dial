@@ -60,11 +60,15 @@ final class DialMenuController {
         )
         panel.backgroundColor = .clear
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.isOpaque = false
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.level = .screenSaver
         panel.contentView = NSHostingView(rootView: DialMenuView())
-        panel.setContentSize(.init(width: 164, height: 164))
+        panel.contentView?.wantsLayer = true
+        panel.contentView?.layer?.cornerRadius = 50
+        panel.contentView?.layer?.masksToBounds = true
+        panel.setContentSize(.init(width: 100, height: 100))
         controller = NSWindowController(window: panel)
         return panel
     }

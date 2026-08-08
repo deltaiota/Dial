@@ -8,6 +8,7 @@ final class DialGestureRecognizer {
     }
 
     var handler: ((DialGesture) -> Void)?
+    var menuActionCountProvider: (() -> Int)?
 
     private let configuration: Configuration
     private let clock = ContinuousClock()
@@ -17,6 +18,8 @@ final class DialGestureRecognizer {
     private var menuIsActive = false
     private var rotatedWhilePressed = false
     private var previousRotationTime: ContinuousClock.Instant?
+    private var menuRotationDegrees = 0
+    private var menuActionCount = 0
 
     init(configuration: Configuration = .init()) {
         self.configuration = configuration
@@ -41,6 +44,8 @@ final class DialGestureRecognizer {
         buttonState = .released
         menuIsActive = false
         rotatedWhilePressed = false
+        menuRotationDegrees = 0
+        menuActionCount = 0
         previousRotationTime = nil
         handler?(.cancelled)
     }
@@ -71,7 +76,13 @@ final class DialGestureRecognizer {
 
         if buttonState == .pressed {
             if menuIsActive {
-                handler?(.menuChanged(delta: delta))
+                menuRotationDegrees += delta
+                let stepDegrees = max(1, 360 / max(menuActionCount, 1))
+                let steps = menuRotationDegrees / stepDegrees
+                if steps != 0 {
+                    menuRotationDegrees -= steps * stepDegrees
+                    handler?(.menuChanged(delta: steps))
+                }
             } else {
                 longPressTask?.cancel()
                 longPressTask = nil
@@ -90,6 +101,8 @@ final class DialGestureRecognizer {
             guard !Task.isCancelled, let self, buttonState == .pressed, !rotatedWhilePressed else { return }
 
             menuIsActive = true
+            menuRotationDegrees = 0
+            menuActionCount = max(1, menuActionCountProvider?() ?? 1)
             handler?(.menuBegan)
         }
     }

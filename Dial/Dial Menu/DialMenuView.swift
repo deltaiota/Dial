@@ -26,12 +26,16 @@ struct DialMenuView: View {
                     state: .active
                 )
 
-                Rectangle()
-                    .fill(.tint)
-                    .mask {
-                        DialMenuSegment(angle: selectionAngle)
-                            .compositingGroup()
-                    }
+                DialMenuSegment(angle: selectionAngle, sweep: selectionSweep)
+                    .strokeBorder(
+                        .tint,
+                        style: StrokeStyle(
+                            lineWidth: thickness,
+                            lineCap: .butt,
+                            lineJoin: .round
+                        )
+                    )
+                    .padding(1)
 
                 Circle()
                     .stroke(.quinary, lineWidth: 2)
@@ -47,8 +51,8 @@ struct DialMenuView: View {
             centerContent
         }
         .frame(width: diameter, height: diameter)
+        .contentShape(.circle)
         .shadow(radius: 10)
-        .padding(32)
         .fixedSize()
         .animation(.smooth(duration: 0.24), value: router.selectionPosition)
     }
@@ -78,5 +82,9 @@ struct DialMenuView: View {
             selectionPosition: router.selectionPosition,
             actionCount: router.actions.count
         )
+    }
+
+    private var selectionSweep: Double {
+        360 / Double(max(router.actions.count, 1))
     }
 }

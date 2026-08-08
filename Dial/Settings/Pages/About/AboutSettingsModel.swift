@@ -26,6 +26,7 @@ final class AboutSettingsModel {
 
     private(set) var updateState: UpdateState = .idle
     private(set) var didCopyVersion = false
+    var isHoveringHeader = false
 
     let repositoryURL = URL(string: "https://github.com/deltaiota/Dial")!
 

@@ -16,7 +16,7 @@ struct DialMenuSettingsView: View {
                 LuminareSlider(
                     "Thickness",
                     value: $thickness,
-                    in: 12 ... 42,
+                    in: 12 ... 32,
                     format: .number.precision(.fractionLength(0))
                 )
             }

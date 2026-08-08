@@ -10,11 +10,5 @@ struct SettingsPreviewView: View {
             )
             DialMenuView(isSettingsPreview: true)
         }
-        .overlay(alignment: .bottom) {
-            Text("Live preview")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .padding(16)
-        }
     }
 }

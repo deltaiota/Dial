@@ -117,9 +117,9 @@ final class ActionRouter {
     private func selectRelative(_ delta: Int) {
         guard !actions.isEmpty, delta != 0 else { return }
         adapterExecutor.endSession()
-        let step = delta.signum()
-        selectionPosition += step
-        selectedIndex = (selectedIndex + step + actions.count) % actions.count
+        let steps = delta
+        selectionPosition += steps
+        selectedIndex = (selectedIndex + steps % actions.count + actions.count) % actions.count
         Defaults[.currentActionID] = actions[selectedIndex].id
         if Defaults[.globalHapticsEnabled] {
             device.buzz()

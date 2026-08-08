@@ -20,15 +20,38 @@ struct SurfaceDialReportParserTests {
         #expect(report.rotationDelta == -1)
     }
 
-    @Test func prefersExtendedRotationByte() throws {
-        let report = try parser.parse(Data([0x01, 0x00, 0x01, 0xFF]))
+    @Test func parsesFramedSignedSixteenBitRotation() throws {
+        let report = try parser.parse(Data([0x01, 0x00, 0xFF, 0xFF]))
 
         #expect(report.rotationDelta == -1)
     }
 
-    @Test func fallsBackToCompactByteWhenExtendedByteIsZero() throws {
-        let report = try parser.parse(Data([0x01, 0x00, 0xFF, 0x00]))
+    @Test func nativeCallbackMayIncludeReportID() throws {
+        let report = try parser.parse(
+            Data([0x01, 0x00, 0x01, 0x00]),
+            reportID: 0x01
+        )
 
+        #expect(report.rotationDelta == 1)
+    }
+
+    @Test func parsesNativePressWithoutRotation() throws {
+        let report = try parser.parse(
+            Data([0x01, 0x00, 0x00]),
+            reportID: 0x01
+        )
+
+        #expect(report.buttonState == .pressed)
+        #expect(report.rotationDelta == 0)
+    }
+
+    @Test func parsesNativeSignedSixteenBitRotation() throws {
+        let report = try parser.parse(
+            Data([0x00, 0xFF, 0xFF]),
+            reportID: 0x01
+        )
+
+        #expect(report.buttonState == .released)
         #expect(report.rotationDelta == -1)
     }
 

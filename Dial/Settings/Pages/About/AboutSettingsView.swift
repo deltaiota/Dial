@@ -1,3 +1,4 @@
+import AppKit
 import Luminare
 import SwiftUI
 
@@ -19,39 +20,56 @@ struct AboutSettingsView: View {
     private var headerSection: some View {
         LuminareSection {
             HStack(spacing: 14) {
-                Image(systemName: "dial.medium")
-                    .font(.system(size: 44, weight: .medium))
-                    .foregroundStyle(.tint)
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
                     .frame(width: 60, height: 60)
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Dial")
-                        .font(.title2.weight(.semibold))
-                    Text("Surface Dial support for macOS")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .fontWeight(.medium)
+                    Group {
+                        if model.isHoveringHeader {
+                            Text(model.versionDisplay)
+                        } else {
+                            Text("Surface Dial support for macOS")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
                 }
 
                 Spacer()
 
-                Button {
-                    model.copyVersion()
-                } label: {
-                    Label(
-                        model.versionButtonTitle,
-                        systemImage: model.didCopyVersion ? "checkmark" : "document.on.clipboard"
+                if model.isHoveringHeader {
+                    Button {
+                        model.copyVersion()
+                    } label: {
+                        Image(systemName: model.didCopyVersion ? "checkmark" : "document.on.clipboard")
+                            .padding(4)
+                            .contentShape(.rect)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .luminareContentSize(
+                        aspectRatio: 1,
+                        contentMode: .fit,
+                        hasFixedHeight: true
                     )
-                    .contentTransition(.symbolEffect(.replace))
+                    .luminareRoundingBehavior(top: true, bottom: true)
+                    .luminareSurfaceStyle(.flat)
                 }
-                .luminareRoundingBehavior(top: true, bottom: true)
-                .animation(animation, value: model.didCopyVersion)
             }
-            .padding(12)
+            .padding(.trailing, 8)
+            .padding(4)
+            .onHover { model.isHoveringHeader = $0 }
+            .animation(animation, value: model.isHoveringHeader)
+            .animation(animation, value: model.didCopyVersion)
         }
     }
 
     private var updateSection: some View {
-        LuminareSection("Updates") {
+        LuminareSection {
             LuminareButtonRow {
                 Button(model.updateButtonTitle) {
                     if case let .available(_, url) = model.updateState {
@@ -66,7 +84,7 @@ struct AboutSettingsView: View {
     }
 
     private var communitySection: some View {
-        LuminareSection("Community") {
+        LuminareSection {
             Text("Report problems, suggest integrations, or contribute improvements on GitHub.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -85,10 +103,7 @@ struct AboutSettingsView: View {
 
     private var creditsSection: some View {
         LuminareSection("Acknowledgements") {
-            creditRow("NNN-Studio Dial", detail: "Original Dial interface", url: "https://github.com/NNN-Studio/Dial")
-            creditRow("MacDial", detail: "Original macOS device support", url: "https://github.com/andreasjhkarlsson/mac-dial")
             creditRow("Luminare", detail: "Settings design system", url: "https://github.com/MrKai77/Luminare")
-            creditRow("TranslateKit", detail: "Localization support", url: "https://github.com/FlineDev/TranslateKit")
         }
     }
 

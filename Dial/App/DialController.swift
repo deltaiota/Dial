@@ -26,6 +26,9 @@ final class DialController {
         recognizer.handler = { [weak router] gesture in
             router?.handle(gesture)
         }
+        recognizer.menuActionCountProvider = { [weak router] in
+            router?.actions.count ?? 0
+        }
         device.onReport = { [weak recognizer] report in
             recognizer?.process(report)
         }

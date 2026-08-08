@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsContentView: View {
     @Bindable var manager: SettingsWindowManager
 
+    @Environment(\.luminareAnimation) private var animation
     @Environment(\.luminareTitleBarHeight) private var titleBarHeight
 
     var body: some View {
@@ -15,7 +16,7 @@ struct SettingsContentView: View {
                 LuminareSidebarSection("Extensions", selection: $manager.selectedTab, items: SettingsTab.extensionTabs)
                 LuminareSidebarSection("Application", selection: $manager.selectedTab, items: SettingsTab.applicationTabs)
             }
-            .frame(width: 220)
+            .frame(width: 230)
             .padding(.top, titleBarHeight)
             .luminareBackground()
 
@@ -35,13 +36,18 @@ struct SettingsContentView: View {
                     .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
                 }
             }
-            .frame(width: 430)
+            .frame(width: 390)
 
             if manager.showsInspector {
-                SettingsPreviewView()
-                    .frame(width: 420)
+                Color.clear.overlay {
+                    SettingsPreviewView()
+                }
+                .padding(12)
+                .frame(width: 520)
+                .transition(.opacity.combined(with: .move(edge: .trailing)))
             }
         }
+        .animation(animation, value: manager.showsInspector)
         .ignoresSafeArea()
     }
 }

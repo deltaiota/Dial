@@ -40,12 +40,13 @@ struct DialGestureRecognizerTests {
         let recognizer = DialGestureRecognizer(
             configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
         )
+        recognizer.menuActionCountProvider = { 4 }
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
         recognizer.process(report(button: .pressed))
         try? await Task.sleep(for: .milliseconds(15))
-        recognizer.process(report(button: .pressed, delta: 1))
+        recognizer.process(report(button: .pressed, delta: 90))
         recognizer.process(report(button: .released))
 
         #expect(gestures == [.menuBegan, .menuChanged(delta: 1), .menuCommitted])
@@ -65,6 +66,38 @@ struct DialGestureRecognizerTests {
         #expect(gestures == [.doublePress])
     }
 
+    @Test func menuAdvancesOnlyAfterOneEqualAngularStep() async {
+        let recognizer = DialGestureRecognizer(
+            configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
+        )
+        recognizer.menuActionCountProvider = { 4 }
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        recognizer.process(report(button: .pressed))
+        try? await Task.sleep(for: .milliseconds(15))
+        recognizer.process(report(button: .pressed, delta: 45))
+        #expect(gestures == [.menuBegan])
+
+        recognizer.process(report(button: .pressed, delta: 45))
+        #expect(gestures == [.menuBegan, .menuChanged(delta: 1)])
+    }
+
+    @Test func menuCanAdvanceMultipleEqualAngularSteps() async {
+        let recognizer = DialGestureRecognizer(
+            configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
+        )
+        recognizer.menuActionCountProvider = { 4 }
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        recognizer.process(report(button: .pressed))
+        try? await Task.sleep(for: .milliseconds(15))
+        recognizer.process(report(button: .pressed, delta: 180))
+
+        #expect(gestures == [.menuBegan, .menuChanged(delta: 2)])
+    }
+
     private func click(_ recognizer: DialGestureRecognizer) {
         recognizer.process(report(button: .pressed))
         recognizer.process(report(button: .released))
@@ -74,11 +107,17 @@ struct DialGestureRecognizerTests {
         button: SurfaceDialReport.ButtonState,
         delta: Int = 0
     ) -> SurfaceDialReport {
-        SurfaceDialReport(
+        let rawDelta = UInt16(bitPattern: Int16(clamping: delta))
+        return SurfaceDialReport(
             buttonState: button,
             rotationDelta: delta,
             timestamp: 0,
-            bytes: Data([0x01, button == .pressed ? 0x01 : 0x00, UInt8(bitPattern: Int8(delta))])
+            bytes: Data([
+                0x01,
+                button == .pressed ? 0x01 : 0x00,
+                UInt8(truncatingIfNeeded: rawDelta),
+                UInt8(truncatingIfNeeded: rawDelta >> 8)
+            ])
         )
     }
 }

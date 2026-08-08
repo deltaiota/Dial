@@ -28,21 +28,22 @@
 - The host opens only Surface Dial vendor/product `0x045E/0x091B` through `IOHIDManager` with `kIOHIDOptionsTypeSeizeDevice`.
 - Matching, removal, timestamped report delivery, feature reports, and cancellation share one serial dispatch queue. There is no reconnect polling thread.
 - Reconnect cancels the current manager and waits for its cancel handler before creating the replacement. Manager identity checks prevent stale callbacks from clearing a new session.
-- Input parsing accepts both compact and extended rotation layouts until reports are captured from the physical device. Fixture tests preserve both known layouts.
+- IOHID callbacks are parsed using the callback's report ID and signed 16-bit rotation payload. Malformed or unrelated reports are ignored and never promoted to connection failures.
 
 ## 2026-08-07 — Gestures and system actions
 
 - A short press is deferred until the double-press interval expires. A second press cancels the pending single action instead of executing and undoing it.
 - Rotation while pressed cancels long-press menu activation. Holding without rotation opens the menu; release commits its selection.
+- While the menu is active, raw physical degrees accumulate until crossing `360 / actionCount`; only then does selection advance and haptics fire.
 - Continuous scrolling never queues haptic output. Stepped scrolling emits one detent haptic per logical scroll step.
 - Defaults stores stable action IDs and typed action values. Frontmost application assignments resolve to those IDs and fall back to the global action order.
 - Only the host synthesizes system input. Future adapters request bounded host actions rather than receiving Accessibility or raw HID access.
 
 ## 2026-08-07 — Settings and dial menu
 
-- The settings window is an explicit `LuminareWindow` with a divided sidebar, settings pane, and live inspector. It is not a SwiftUI `Settings` scene.
-- The inspector and floating panel render the same `DialMenuView` against the same `ActionRouter`; preview behavior is a presentation flag, not a separate mock model.
-- The production menu uses a nonactivating, click-through `NSPanel` on all Spaces. Public AppKit controls focus, positioning, and visibility; optional private visual effects remain isolated for a later pass.
+- The settings window is an explicit `LuminareWindow` with Loop's 230/390/520-point sidebar, pane, and inspector columns at 620 points high.
+- The inspector and floating panel render the same `DialMenuView`; removing the inspector removes its 520-point column so Luminare animates the window to its smaller content size.
+- The production menu uses an exactly 100-point circular, click-through `NSPanel` on all Spaces. Public AppKit controls focus, positioning, and visibility; optional private visual effects remain isolated for a later pass.
 
 ## 2026-08-07 — Adapter extension contract
 
@@ -73,11 +74,11 @@
 
 ## 2026-08-08 — Dial HUD fidelity
 
-- The HUD follows the original NNN-Studio Dial structure: a 100-point circular HUD material, solid accent selection wedge, two quinary circle strokes, configurable inner inset, and a 10-point shadow.
+- The HUD follows the original NNN-Studio Dial structure: a 100-point circular HUD material, accent-colored selection ring segment, two quinary circle strokes, configurable inner inset, and a 10-point shadow.
 - Menu selection uses an unbounded integer position. Crossing the final item advances to the next angle instead of interpolating backward through zero.
 
 ## 2026-08-08 — Permission and About UI
 
 - Accessibility state is read with `AXIsProcessTrusted`, refreshed after the system accessibility notification, and refreshed again whenever Dial becomes active.
 - The permission row follows Loop's disabled-after-grant Luminare button pattern with a green seal.
-- About exposes copyable version information, a plain update state machine backed by GitHub Releases, project links, issue reporting, and acknowledgements without novelty update messages.
+- About follows Loop's hover banner: app icon left, slogan under the name, animated transition to version on hover, and a copy button shown only while hovering. It also provides update, project, issue, and Luminare acknowledgement controls.

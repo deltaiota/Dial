@@ -162,22 +162,29 @@ final class HIDDeviceManager: @unchecked Sendable {
 
     fileprivate func didReceiveReport(
         result: IOReturn,
+        reportID: UInt32,
         report: UnsafeMutablePointer<UInt8>,
         length: CFIndex,
         timestamp: UInt64
     ) {
-        dispatchPrecondition(condition: .onQueue(queue))
         guard result == kIOReturnSuccess else {
-            eventHandler?(.failure(.init(operation: .inputReport, code: result)))
             return
         }
         guard length > 0 else { return }
 
         let data = Data(bytes: report, count: length)
         do {
-            try eventHandler?(.report(parser.parse(data, timestamp: timestamp)))
+            try eventHandler?(
+                .report(
+                    parser.parse(
+                        data,
+                        reportID: UInt32(reportID),
+                        timestamp: timestamp
+                    )
+                )
+            )
         } catch {
-            eventHandler?(.failure(.init(operation: .inputReport, code: kIOReturnBadArgument)))
+            return
         }
     }
 
@@ -247,13 +254,14 @@ private let inputReportCallback: IOHIDReportWithTimeStampCallback = {
     result,
     _,
     _,
-    _,
+    reportID,
     report,
     length,
     timestamp in
     guard let context else { return }
     Unmanaged<HIDDeviceManager>.fromOpaque(context).takeUnretainedValue().didReceiveReport(
         result: result,
+        reportID: reportID,
         report: report,
         length: length,
         timestamp: timestamp

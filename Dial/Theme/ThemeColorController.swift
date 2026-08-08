@@ -1,4 +1,3 @@
-import AppKit
 import Defaults
 import Observation
 import SwiftUI
@@ -13,7 +12,11 @@ final class ThemeColorController {
     @ObservationIgnored private var observationTask: Task<Void, Never>?
 
     private init() {
-        self.primary = Defaults[.lastUsedThemeColorPrimary]
+        self.primary = Self.resolveColor(
+            mode: Defaults[.themeColorMode],
+            customColor: Defaults[.customThemeColorPrimary]
+        )
+        Defaults[.lastUsedThemeColorPrimary] = primary
         observePreferences()
     }
 
@@ -33,7 +36,7 @@ final class ThemeColorController {
     static func resolveColor(
         mode: ThemeColorMode,
         customColor: Color,
-        systemAccent: Color = Color(nsColor: .controlAccentColor)
+        systemAccent: Color = .blue
     ) -> Color {
         mode == .system ? systemAccent : customColor
     }

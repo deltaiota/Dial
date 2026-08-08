@@ -47,6 +47,7 @@ struct SettingsContentView: View {
         }
         .animation(animation, value: manager.showsInspector)
         .luminareTint(overridingWith: theme.primary)
+        .accentColor(theme.primary)
         .ignoresSafeArea()
     }
 }

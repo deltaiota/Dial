@@ -30,10 +30,12 @@ struct DialToggle<Label: View>: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .tint(theme.primary)
+                .accentColor(theme.primary)
         } label: {
             HStack(spacing: 4) {
                 label()
             }
         }
+        .luminareTint(overridingWith: theme.primary)
     }
 }

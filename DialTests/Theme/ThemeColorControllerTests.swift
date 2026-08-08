@@ -16,6 +16,16 @@ struct ThemeColorControllerTests {
         #expect(color == accent)
     }
 
+    @Test("System mode defaults to the app blue")
+    func systemModeDefaultsToAppBlue() {
+        let color = ThemeColorController.resolveColor(
+            mode: .system,
+            customColor: .red
+        )
+
+        #expect(color == .blue)
+    }
+
     @Test("Custom mode uses the selected color")
     func customModeUsesSelectedColor() {
         let color = ThemeColorController.resolveColor(

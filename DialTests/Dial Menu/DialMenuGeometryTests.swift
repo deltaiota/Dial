@@ -115,14 +115,8 @@ struct DialMenuGeometryTests {
     @Test func cursorHidingUsesCircularHUDBounds() {
         let frame = CGRect(x: 100, y: 100, width: 200, height: 200)
 
-        #expect(CursorHidingOverlayController.shouldHideCursor(at: CGPoint(x: 200, y: 200), within: frame))
-        #expect(!CursorHidingOverlayController.shouldHideCursor(at: CGPoint(x: 100, y: 100), within: frame))
-    }
-
-    @Test func cursorOverlayForwardsClicksButHandlesMovement() {
-        #expect(CursorHidingPanel.shouldForward(.leftMouseDown))
-        #expect(CursorHidingPanel.shouldForward(.scrollWheel))
-        #expect(!CursorHidingPanel.shouldForward(.mouseMoved))
+        #expect(BackgroundCursorController.shouldHideCursor(at: CGPoint(x: 200, y: 200), within: frame))
+        #expect(!BackgroundCursorController.shouldHideCursor(at: CGPoint(x: 100, y: 100), within: frame))
     }
 
     @Test func selectionBandIsInsetFromBothRingEdges() {

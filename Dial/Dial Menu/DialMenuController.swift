@@ -9,7 +9,7 @@ final class DialMenuController {
 
     private var controller: NSWindowController?
     private var isObserving = false
-    private let cursorHider = CursorHidingOverlayController()
+    private let cursorHider = BackgroundCursorController()
     #if DEBUG
         private var testPresentationPoint: CGPoint?
     #endif

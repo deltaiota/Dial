@@ -74,7 +74,7 @@
 		A20000000000000000000001 /* DialToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* DialToggle.swift */; };
 		A30000000000000000000001 /* DialMenuRotationMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000001 /* DialMenuRotationMode.swift */; };
 		A30000000000000000000002 /* DialMenuPreviewState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000002 /* DialMenuPreviewState.swift */; };
-		A30000000000000000000003 /* CursorHidingOverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000003 /* CursorHidingOverlayController.swift */; };
+		A30000000000000000000003 /* BackgroundCursorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000003 /* BackgroundCursorController.swift */; };
 		FF08D2CA82DB0DF8B8F74181 /* AccessibilityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77FEF2BB4627F70D59514B76 /* AccessibilityManager.swift */; };
 /* End PBXBuildFile section */
 
@@ -154,7 +154,7 @@
 		B20000000000000000000001 /* DialToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialToggle.swift; sourceTree = "<group>"; };
 		B30000000000000000000001 /* DialMenuRotationMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialMenuRotationMode.swift; sourceTree = "<group>"; };
 		B30000000000000000000002 /* DialMenuPreviewState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialMenuPreviewState.swift; sourceTree = "<group>"; };
-		B30000000000000000000003 /* CursorHidingOverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorHidingOverlayController.swift; sourceTree = "<group>"; };
+		B30000000000000000000003 /* BackgroundCursorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundCursorController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -300,7 +300,7 @@
 			children = (
 				C9FCB61A22B5B98ED5C8AE19 /* ActivePanel.swift */,
 				BC71D7ADA05176EA67B713CF /* DialMenuController.swift */,
-				B30000000000000000000003 /* CursorHidingOverlayController.swift */,
+				B30000000000000000000003 /* BackgroundCursorController.swift */,
 				DDB4CBC0E83E7C1E1CA29E20 /* DialMenuGeometry.swift */,
 				B30000000000000000000001 /* DialMenuRotationMode.swift */,
 				60155FFAD1DD7558EBC1264D /* DialMenuSegment.swift */,
@@ -682,7 +682,7 @@
 				E0D0E9996AB9BED93F6379A1 /* DialMenuController.swift in Sources */,
 				0E1338A65D65F9DD717A4107 /* DialMenuGeometry.swift in Sources */,
 				A30000000000000000000001 /* DialMenuRotationMode.swift in Sources */,
-				A30000000000000000000003 /* CursorHidingOverlayController.swift in Sources */,
+				A30000000000000000000003 /* BackgroundCursorController.swift in Sources */,
 				0EDFB37D29401A71C0338E8C /* DialMenuSegment.swift in Sources */,
 				8700C15D64C5E0BCFD7C5670 /* DialMenuSettingsView.swift in Sources */,
 				F9AC1238214A886CC964F1ED /* DialMenuView.swift in Sources */,

@@ -51,6 +51,14 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
     }
 
+    func restart() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            stopOnQueue()
+            startOnQueue()
+        }
+    }
+
     func configureDetents(automaticHaptics: Bool) {
         queue.async { [weak self] in
             self?.configureDetentsOnQueue(automaticHaptics: automaticHaptics)
@@ -83,8 +91,14 @@ final class HIDDeviceManager: @unchecked Sendable {
         IOHIDManagerRegisterDeviceRemovalCallback(manager, deviceRemovedCallback, context)
         IOHIDManagerRegisterInputReportWithTimeStampCallback(manager, inputReportCallback, context)
         IOHIDManagerSetDispatchQueue(manager, queue)
+        let managerAddress = Unmanaged.passUnretained(manager).toOpaque()
         IOHIDManagerSetCancelHandler(manager) { [weak self] in
-            guard let self else { return }
+            guard let self,
+                  let currentManager = self.manager,
+                  Unmanaged.passUnretained(currentManager).toOpaque() == managerAddress
+            else {
+                return
+            }
             device = nil
             self.manager = nil
             eventHandler?(.disconnected)

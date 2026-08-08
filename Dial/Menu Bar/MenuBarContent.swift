@@ -9,8 +9,7 @@ struct MenuBarContent: View {
         Section {
             Button {
                 guard !isConnected else { return }
-                device.stop()
-                device.start()
+                device.reconnect()
             } label: {
                 Label(connectionTitle, systemImage: connectionSymbol)
             }

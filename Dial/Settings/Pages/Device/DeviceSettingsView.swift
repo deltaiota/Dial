@@ -26,8 +26,7 @@ struct DeviceSettingsView: View {
                 } content: {
                     Text("Reconnect")
                 } action: {
-                    device.stop()
-                    device.start()
+                    device.reconnect()
                 }
 
                 LuminareButtonRow {

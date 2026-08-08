@@ -40,6 +40,11 @@ final class SurfaceDialDevice {
         connectionState = .stopped
     }
 
+    func reconnect() {
+        connectionState = .discovering
+        manager.restart()
+    }
+
     func buzz(repetitions: UInt8 = 1) {
         manager.buzz(repetitions: repetitions)
     }

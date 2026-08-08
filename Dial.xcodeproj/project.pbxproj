@@ -8,14 +8,18 @@
 
 /* Begin PBXBuildFile section */
 		00E82C730291607F8748FD1B /* SurfaceDialReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D97302697A56C66582D68FFA /* SurfaceDialReport.swift */; };
+		02085772C8C3E3875EF06D1F /* DialMenuGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A2B96748106520324C7FD3F /* DialMenuGeometryTests.swift */; };
 		0808F309AA483E701DE2779E /* ActionsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39C37D29F7C492362E6B2FD0 /* ActionsSettingsView.swift */; };
 		0891B62D4E1C1FB34E13382D /* WindowEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B7E661543BF8271FDA27969 /* WindowEffects.swift */; };
 		0933C85A79E17F07900FBF1B /* DialApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF66F88FE805ADA3D6F3BD6 /* DialApp.swift */; };
 		0ACEB6435E753680E5BFA6D9 /* ExtensionBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 249FBE816478F164F88B90AA /* ExtensionBrowserView.swift */; };
+		0E1338A65D65F9DD717A4107 /* DialMenuGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB4CBC0E83E7C1E1CA29E20 /* DialMenuGeometry.swift */; };
+		0EDFB37D29401A71C0338E8C /* DialMenuSegment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60155FFAD1DD7558EBC1264D /* DialMenuSegment.swift */; };
 		1EAB2871F7DE335596486653 /* DialAdapterExtensionPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A30B07930E609ADEF36D21 /* DialAdapterExtensionPoint.swift */; };
 		223712D4E32632D886734DDC /* DialGestureRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE9306266DA485732AA225F3 /* DialGestureRecognizer.swift */; };
 		27B8C088740664290EA3EAA3 /* HIDDeviceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86506A4D1EE4F6F7E073DA05 /* HIDDeviceManager.swift */; };
 		2F79F38588FED79302805FC6 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E6773879CC387C09E72FECB /* AppDelegate.swift */; };
+		2FA677900CE370FEEC314DAD /* AccessibilityPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 760F0CDCE001B17D6EFF1AA2 /* AccessibilityPermissionView.swift */; };
 		2FF130B2F8E57633BE94FDC4 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 95014DB7C14D480936F5EFD6 /* DialAdapterKit */; };
 		30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 8B239E328E2E101E6F0DE018 /* Luminare */; };
 		3398FB42D82BDF2F9EB5D7E9 /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1746544EFEF04BB33557AD /* GeneralSettingsView.swift */; };
@@ -26,6 +30,7 @@
 		3AE53AF531D0C0452EEB125E /* DialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9DA47A7ED077C9ECDDC531 /* DialTests.swift */; };
 		3F6727D05EE029BE00C7FEC1 /* ActionRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C957EB3C5762C96B2C82188 /* ActionRouterTests.swift */; };
 		4785F7AA2591C626A0A4D007 /* SurfaceDialDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 921B59EECEF33FFD7C1FC4BB /* SurfaceDialDevice.swift */; };
+		56B51BA038E2132E01DBD5D9 /* AboutSettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEDA0B28A7B81008A97D10DB /* AboutSettingsModel.swift */; };
 		5E3151AA0F808082EE668B34 /* SettingsContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A53CCC44FFB3FA5B31194366 /* SettingsContentView.swift */; };
 		5F60F5E12B834722BB9E8C5A /* DialActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E038095C99604A2800CF4E3C /* DialActionTests.swift */; };
 		648AAB1F9FAF7C8485111E28 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = 3385781DD5862009470A61AA /* Defaults */; };
@@ -37,6 +42,7 @@
 		742C8AB0C69AA0814DCCD93D /* SystemActionExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 566FC6BF8FF8159A4C6D79B7 /* SystemActionExecutor.swift */; };
 		7778DB04E6CC61783D4D9EDD /* SystemActionCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D3D1CE6FA9F19FCD08CBD5A /* SystemActionCatalog.swift */; };
 		796F35F24AD9B0C128A23C1A /* SettingsWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E1D1713C8ED5C23C98AF5E /* SettingsWindowManager.swift */; };
+		7D0D6F9D400CB8132F738822 /* AboutSettingsModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06213A5B8BA41C5C247D5CB8 /* AboutSettingsModelTests.swift */; };
 		8412CBF6085FDD0AFBCD1865 /* AdaptersSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF6E376F5BE843807F28073 /* AdaptersSettingsView.swift */; };
 		8565DC32D436C34B23EEBD22 /* HIDDeviceManagerLifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70E35FFE32B4B9E50660011 /* HIDDeviceManagerLifecycleTests.swift */; };
 		8700C15D64C5E0BCFD7C5670 /* DialMenuSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A67325BA4274173DD0A0FA37 /* DialMenuSettingsView.swift */; };
@@ -45,6 +51,7 @@
 		8BDB87403D72D25840A93170 /* ActivePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FCB61A22B5B98ED5C8AE19 /* ActivePanel.swift */; };
 		8D244AC7FC37402B38D7E1FB /* VisualEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C22918A4D4F83493DA9771A7 /* VisualEffectView.swift */; };
 		91F2523E4F5741F7DA4A96FC /* AdapterActionExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B815012F1464316056B9629 /* AdapterActionExecutor.swift */; };
+		A522EE50A116C4AD963C8A11 /* AccessibilityManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2236597AD960E8E082C02F6B /* AccessibilityManagerTests.swift */; };
 		A7C92039FF30BB45C15A78A2 /* DiagnosticsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E2CD7B82AE765F803B319B8 /* DiagnosticsSettingsView.swift */; };
 		B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */; };
 		B5F999300CE121A712B1427F /* AdapterClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 789FADAC7EA44BEE353777CB /* AdapterClientTests.swift */; };
@@ -74,10 +81,12 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		06213A5B8BA41C5C247D5CB8 /* AboutSettingsModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsModelTests.swift; sourceTree = "<group>"; };
 		09DB2C7AC6E131910AE796DA /* DialMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialMenuView.swift; sourceTree = "<group>"; };
 		106EF2D8232AB611734CA663 /* DialController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialController.swift; sourceTree = "<group>"; };
 		1B7E661543BF8271FDA27969 /* WindowEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowEffects.swift; sourceTree = "<group>"; };
 		1ECE776A530EA67FD403EB50 /* FrontmostApplicationObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrontmostApplicationObserver.swift; sourceTree = "<group>"; };
+		2236597AD960E8E082C02F6B /* AccessibilityManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityManagerTests.swift; sourceTree = "<group>"; };
 		23E1D1713C8ED5C23C98AF5E /* SettingsWindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowManager.swift; sourceTree = "<group>"; };
 		249FBE816478F164F88B90AA /* ExtensionBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionBrowserView.swift; sourceTree = "<group>"; };
 		286CEFAAD7964E3B97964C67 /* Dial.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dial.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -89,16 +98,19 @@
 		3EF6E376F5BE843807F28073 /* AdaptersSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptersSettingsView.swift; sourceTree = "<group>"; };
 		4540353153DD666FBE1F39D8 /* AdapterTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterTransport.swift; sourceTree = "<group>"; };
 		46535AEE858D21E946AB82CD /* SettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTab.swift; sourceTree = "<group>"; };
+		4A2B96748106520324C7FD3F /* DialMenuGeometryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialMenuGeometryTests.swift; sourceTree = "<group>"; };
 		4AD68D901067026BEFC09BBD /* DialGestureRecognizerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialGestureRecognizerTests.swift; sourceTree = "<group>"; };
 		4D9DA47A7ED077C9ECDDC531 /* DialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialTests.swift; sourceTree = "<group>"; };
 		566FC6BF8FF8159A4C6D79B7 /* SystemActionExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemActionExecutor.swift; sourceTree = "<group>"; };
 		5ABFF4D17D59FBFA466F0718 /* SurfaceDialReportParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceDialReportParser.swift; sourceTree = "<group>"; };
 		5C957EB3C5762C96B2C82188 /* ActionRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionRouterTests.swift; sourceTree = "<group>"; };
 		5E6773879CC387C09E72FECB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		60155FFAD1DD7558EBC1264D /* DialMenuSegment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialMenuSegment.swift; sourceTree = "<group>"; };
 		6081FD12C58C5E1684EA2AC0 /* SettingsPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPreviewView.swift; sourceTree = "<group>"; };
 		619B173223D1F78EAD599D5D /* DeviceSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSettingsView.swift; sourceTree = "<group>"; };
 		63EC9AC21C92654B96019AE3 /* AdapterRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterRegistry.swift; sourceTree = "<group>"; };
 		647C38CC6C51A1A4053402F7 /* ActionRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionRouter.swift; sourceTree = "<group>"; };
+		760F0CDCE001B17D6EFF1AA2 /* AccessibilityPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityPermissionView.swift; sourceTree = "<group>"; };
 		77FEF2BB4627F70D59514B76 /* AccessibilityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityManager.swift; sourceTree = "<group>"; };
 		789FADAC7EA44BEE353777CB /* AdapterClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterClientTests.swift; sourceTree = "<group>"; };
 		7B815012F1464316056B9629 /* AdapterActionExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterActionExecutor.swift; sourceTree = "<group>"; };
@@ -121,7 +133,9 @@
 		CDB304D3DE82BED733C7BA06 /* DialTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DialTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D70E35FFE32B4B9E50660011 /* HIDDeviceManagerLifecycleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIDDeviceManagerLifecycleTests.swift; sourceTree = "<group>"; };
 		D97302697A56C66582D68FFA /* SurfaceDialReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceDialReport.swift; sourceTree = "<group>"; };
+		DDB4CBC0E83E7C1E1CA29E20 /* DialMenuGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialMenuGeometry.swift; sourceTree = "<group>"; };
 		E038095C99604A2800CF4E3C /* DialActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialActionTests.swift; sourceTree = "<group>"; };
+		EEDA0B28A7B81008A97D10DB /* AboutSettingsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsModel.swift; sourceTree = "<group>"; };
 		F4CBA88331CD9102F4039452 /* AdapterClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterClient.swift; sourceTree = "<group>"; };
 		F9491C403459953C32D45DCE /* AboutSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsView.swift; sourceTree = "<group>"; };
 		FFF66F88FE805ADA3D6F3BD6 /* DialApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialApp.swift; sourceTree = "<group>"; };
@@ -210,10 +224,21 @@
 				B8EF148CBB9507B406AEADF8 /* Actions */,
 				0E2B39E6C65CC9A12718E12F /* Adapters */,
 				642A56F1A573F30D0AC5D9EA /* Device */,
+				770FF22B69E36D39006AD8B6 /* Dial Menu */,
 				E3325C38E83EFD377B92EB29 /* Gestures */,
+				3208C10372A84E9C1AD9A20D /* Settings */,
 				4D9DA47A7ED077C9ECDDC531 /* DialTests.swift */,
 			);
 			path = DialTests;
+			sourceTree = "<group>";
+		};
+		3208C10372A84E9C1AD9A20D /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				06213A5B8BA41C5C247D5CB8 /* AboutSettingsModelTests.swift */,
+				2236597AD960E8E082C02F6B /* AccessibilityManagerTests.swift */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		3E17A997FFD0F7852BF06CE8 /* Settings */ = {
@@ -233,6 +258,8 @@
 			children = (
 				C9FCB61A22B5B98ED5C8AE19 /* ActivePanel.swift */,
 				BC71D7ADA05176EA67B713CF /* DialMenuController.swift */,
+				DDB4CBC0E83E7C1E1CA29E20 /* DialMenuGeometry.swift */,
+				60155FFAD1DD7558EBC1264D /* DialMenuSegment.swift */,
 				09DB2C7AC6E131910AE796DA /* DialMenuView.swift */,
 			);
 			path = "Dial Menu";
@@ -322,6 +349,14 @@
 			path = "Dial Menu";
 			sourceTree = "<group>";
 		};
+		770FF22B69E36D39006AD8B6 /* Dial Menu */ = {
+			isa = PBXGroup;
+			children = (
+				4A2B96748106520324C7FD3F /* DialMenuGeometryTests.swift */,
+			);
+			path = "Dial Menu";
+			sourceTree = "<group>";
+		};
 		77F6FE9A26B823EE86F6FAB8 /* Adapters */ = {
 			isa = PBXGroup;
 			children = (
@@ -342,6 +377,7 @@
 		84F9FC43AF7BD01F88BC05E8 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				760F0CDCE001B17D6EFF1AA2 /* AccessibilityPermissionView.swift */,
 				C22918A4D4F83493DA9771A7 /* VisualEffectView.swift */,
 			);
 			path = Components;
@@ -350,6 +386,7 @@
 		88463C64B52D2022B4757225 /* About */ = {
 			isa = PBXGroup;
 			children = (
+				EEDA0B28A7B81008A97D10DB /* AboutSettingsModel.swift */,
 				F9491C403459953C32D45DCE /* AboutSettingsView.swift */,
 			);
 			path = About;
@@ -572,8 +609,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				56B51BA038E2132E01DBD5D9 /* AboutSettingsModel.swift in Sources */,
 				C172075E9DDEB4C08E40342B /* AboutSettingsView.swift in Sources */,
 				FF08D2CA82DB0DF8B8F74181 /* AccessibilityManager.swift in Sources */,
+				2FA677900CE370FEEC314DAD /* AccessibilityPermissionView.swift in Sources */,
 				8B9FDFD4E852DA5D67938EBA /* ActionRouter.swift in Sources */,
 				0808F309AA483E701DE2779E /* ActionsSettingsView.swift in Sources */,
 				8BDB87403D72D25840A93170 /* ActivePanel.swift in Sources */,
@@ -593,6 +632,8 @@
 				6C200EA8E0A3EAA677DA38CE /* DialGesture.swift in Sources */,
 				223712D4E32632D886734DDC /* DialGestureRecognizer.swift in Sources */,
 				E0D0E9996AB9BED93F6379A1 /* DialMenuController.swift in Sources */,
+				0E1338A65D65F9DD717A4107 /* DialMenuGeometry.swift in Sources */,
+				0EDFB37D29401A71C0338E8C /* DialMenuSegment.swift in Sources */,
 				8700C15D64C5E0BCFD7C5670 /* DialMenuSettingsView.swift in Sources */,
 				F9AC1238214A886CC964F1ED /* DialMenuView.swift in Sources */,
 				0ACEB6435E753680E5BFA6D9 /* ExtensionBrowserView.swift in Sources */,
@@ -619,10 +660,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7D0D6F9D400CB8132F738822 /* AboutSettingsModelTests.swift in Sources */,
+				A522EE50A116C4AD963C8A11 /* AccessibilityManagerTests.swift in Sources */,
 				3F6727D05EE029BE00C7FEC1 /* ActionRouterTests.swift in Sources */,
 				B5F999300CE121A712B1427F /* AdapterClientTests.swift in Sources */,
 				5F60F5E12B834722BB9E8C5A /* DialActionTests.swift in Sources */,
 				37CA2018C6BE2E0E00E7CD83 /* DialGestureRecognizerTests.swift in Sources */,
+				02085772C8C3E3875EF06D1F /* DialMenuGeometryTests.swift in Sources */,
 				3AE53AF531D0C0452EEB125E /* DialTests.swift in Sources */,
 				8565DC32D436C34B23EEBD22 /* HIDDeviceManagerLifecycleTests.swift in Sources */,
 				68DBE5C0126214E050C11F47 /* SurfaceDialReportParserTests.swift in Sources */,

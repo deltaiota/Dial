@@ -11,6 +11,7 @@ final class ActionRouter {
 
     private(set) var actions: [DialAction] = []
     private(set) var selectedIndex = 0
+    private(set) var selectionPosition = 0
     private(set) var menuIsPresented = false
     private(set) var activeApplicationBundleIdentifier: String?
     private(set) var adapterDisplayValue: String?
@@ -66,7 +67,7 @@ final class ActionRouter {
                 adapterExecutor.perform(gesture, configuration: configuration)
             default:
                 systemExecutor.perform(gesture, for: currentAction)
-                if currentAction.hapticsEnabled, Defaults[.globalHapticsEnabled], gesture.hasRotation {
+                if currentAction.hapticsEnabled, currentAction.emitsRotationHaptics, Defaults[.globalHapticsEnabled], gesture.hasRotation {
                     device.buzz()
                 }
             }
@@ -76,6 +77,11 @@ final class ActionRouter {
     func selectAction(id: UUID) {
         guard let index = actions.firstIndex(where: { $0.id == id }) else { return }
         adapterExecutor.endSession()
+        let count = actions.count
+        let direct = index - selectedIndex
+        let forward = direct >= 0 ? direct : direct + count
+        let backward = direct <= 0 ? direct : direct - count
+        selectionPosition += abs(forward) <= abs(backward) ? forward : backward
         selectedIndex = index
         Defaults[.currentActionID] = id
     }
@@ -105,12 +111,15 @@ final class ActionRouter {
             selectedIndex = 0
             Defaults[.currentActionID] = actions.first?.id
         }
+        selectionPosition = selectedIndex
     }
 
     private func selectRelative(_ delta: Int) {
         guard !actions.isEmpty, delta != 0 else { return }
         adapterExecutor.endSession()
-        selectedIndex = (selectedIndex + delta.signum() + actions.count) % actions.count
+        let step = delta.signum()
+        selectionPosition += step
+        selectedIndex = (selectedIndex + step + actions.count) % actions.count
         Defaults[.currentActionID] = actions[selectedIndex].id
         if Defaults[.globalHapticsEnabled] {
             device.buzz()

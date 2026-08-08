@@ -50,12 +50,22 @@ final class SystemActionExecutor {
             return
         }
 
-        let value = Int32(delta * configuration.pointsPerStep)
+        let units: CGScrollEventUnit
+        let value: Int32
+        switch configuration.mode {
+        case .continuous:
+            units = .pixel
+            value = Int32(delta * configuration.pointsPerStep)
+        case .stepped:
+            units = .line
+            value = Int32(delta.signum())
+        }
+
         let vertical = configuration.axis == .vertical ? -value : 0
         let horizontal = configuration.axis == .horizontal ? value : 0
         let event = CGEvent(
             scrollWheelEvent2Source: nil,
-            units: .pixel,
+            units: units,
             wheelCount: 2,
             wheel1: vertical,
             wheel2: horizontal,

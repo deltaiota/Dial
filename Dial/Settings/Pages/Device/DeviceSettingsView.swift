@@ -1,6 +1,7 @@
 import Defaults
 import Luminare
 import SwiftUI
+import TranslateKit
 
 struct DeviceSettingsView: View {
     @State private var device = SurfaceDialDevice.shared
@@ -50,7 +51,7 @@ struct DeviceSettingsView: View {
 
             if let report = device.lastReport {
                 LuminareSection("Latest report") {
-                    LabeledContent("Button", value: report.buttonState == .pressed ? "Pressed" : "Released")
+                    LabeledContent("Button", value: report.buttonState == .pressed ? #tk("Pressed") : #tk("Released"))
                     LabeledContent("Rotation", value: report.rotationDelta.formatted())
                     LabeledContent("Bytes", value: report.bytes.map { String(format: "%02X", $0) }.joined(separator: " "))
                         .fontDesign(.monospaced)
@@ -65,19 +66,19 @@ struct DeviceSettingsView: View {
 
     private var connectionTitle: String {
         switch device.connectionState {
-        case .stopped: "Stopped"
-        case .discovering: "Looking for Surface Dial"
-        case .connected: "Surface Dial connected"
-        case .failed: "Connection failed"
+        case .stopped: #tk("Stopped")
+        case .discovering: #tk("Looking for Surface Dial")
+        case .connected: #tk("Surface Dial Connected")
+        case .failed: #tk("Connection Failed")
         }
     }
 
     private var connectionDetail: String {
         switch device.connectionState {
-        case .stopped: "The device service is not running."
-        case .discovering: "Pair the dial in Bluetooth settings."
+        case .stopped: #tk("The device service is not running.")
+        case .discovering: #tk("Pair the dial in Bluetooth settings.")
         case let .connected(identity): identity.serialNumber ?? identity.product
-        case let .failed(failure): "\(failure.operation.rawValue): IOKit \(failure.code)"
+        case let .failed(failure): #tk("\(failure.operation.rawValue): IOKit \(failure.code)")
         }
     }
 

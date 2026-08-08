@@ -1,5 +1,6 @@
 import Luminare
 import SwiftUI
+import TranslateKit
 
 @MainActor
 enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
@@ -17,13 +18,13 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
 
     var title: String {
         switch self {
-        case .device: "Device"
-        case .actions: "Actions"
-        case .dialMenu: "Dial Menu"
-        case .adapters: "Adapters"
-        case .general: "General"
-        case .diagnostics: "Diagnostics"
-        case .about: "About"
+        case .device: #tk("Device")
+        case .actions: #tk("Actions")
+        case .dialMenu: #tk("Dial Menu")
+        case .adapters: #tk("Adapters")
+        case .general: #tk("General")
+        case .diagnostics: #tk("Diagnostics")
+        case .about: #tk("About")
         }
     }
 

@@ -27,4 +27,38 @@ struct DialActionTests {
 
         #expect(decoded == action)
     }
+
+    @Test func continuousScrollingNeverEmitsRotationHaptics() {
+        let action = DialAction(
+            name: "Continuous Scroll",
+            symbolName: "arrow.up.and.down",
+            kind: .scroll(.init(mode: .continuous))
+        )
+
+        #expect(!action.emitsRotationHaptics)
+    }
+
+    @Test func steppedScrollingEmitsRotationHaptics() {
+        let action = DialAction(
+            name: "Step Scroll",
+            symbolName: "arrow.up.and.down",
+            kind: .scroll(.init(mode: .stepped))
+        )
+
+        #expect(action.emitsRotationHaptics)
+    }
+
+    @Test func legacyScrollConfigurationDefaultsToContinuous() throws {
+        let data = try #require("""
+        {"axis":"vertical","pointsPerStep":24}
+        """.data(using: .utf8))
+
+        let configuration = try JSONDecoder().decode(
+            DialAction.ScrollConfiguration.self,
+            from: data
+        )
+
+        #expect(configuration.mode == .continuous)
+        #expect(configuration.pointsPerStep == 24)
+    }
 }

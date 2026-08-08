@@ -64,7 +64,7 @@ final class DialMenuController {
         panel.ignoresMouseEvents = true
         panel.level = .screenSaver
         panel.contentView = NSHostingView(rootView: DialMenuView())
-        panel.setContentSize(.init(width: 224, height: 224))
+        panel.setContentSize(.init(width: 164, height: 164))
         controller = NSWindowController(window: panel)
         return panel
     }

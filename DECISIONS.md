@@ -34,6 +34,7 @@
 
 - A short press is deferred until the double-press interval expires. A second press cancels the pending single action instead of executing and undoing it.
 - Rotation while pressed cancels long-press menu activation. Holding without rotation opens the menu; release commits its selection.
+- Continuous scrolling never queues haptic output. Stepped scrolling emits one detent haptic per logical scroll step.
 - Defaults stores stable action IDs and typed action values. Frontmost application assignments resolve to those IDs and fall back to the global action order.
 - Only the host synthesizes system input. Future adapters request bounded host actions rather than receiving Accessibility or raw HID access.
 
@@ -69,3 +70,14 @@
 
 - User-facing SwiftUI literals remain localizable resources. Computed or returned static strings use TranslateKit's `#tk` macro so they receive semantic localization keys.
 - Identifiers such as SF Symbol names, bundle identifiers, adapter IDs, and protocol values remain nonlocalized.
+
+## 2026-08-08 — Dial HUD fidelity
+
+- The HUD follows the original NNN-Studio Dial structure: a 100-point circular HUD material, solid accent selection wedge, two quinary circle strokes, configurable inner inset, and a 10-point shadow.
+- Menu selection uses an unbounded integer position. Crossing the final item advances to the next angle instead of interpolating backward through zero.
+
+## 2026-08-08 — Permission and About UI
+
+- Accessibility state is read with `AXIsProcessTrusted`, refreshed after the system accessibility notification, and refreshed again whenever Dial becomes active.
+- The permission row follows Loop's disabled-after-grant Luminare button pattern with a green seal.
+- About exposes copyable version information, a plain update state machine backed by GitHub Releases, project links, issue reporting, and acknowledgements without novelty update messages.

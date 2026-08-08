@@ -1,6 +1,7 @@
 import DialAdapterKit
 import Luminare
 import SwiftUI
+import TranslateKit
 
 struct AdaptersSettingsView: View {
     @State private var registry = AdapterRegistry.shared
@@ -42,9 +43,9 @@ struct AdaptersSettingsView: View {
 
     private func adapterStatus(_ adapter: AdapterClient) -> String {
         switch adapter.state {
-        case .idle: "Idle"
-        case .connecting: "Connecting…"
-        case .ready: adapter.metadata.map { "Version \($0.version)" } ?? "Ready"
+        case .idle: #tk("Idle")
+        case .connecting: #tk("Connecting…")
+        case .ready: adapter.metadata.map { #tk("Version \($0.version)") } ?? #tk("Ready")
         case let .failed(message): message
         }
     }

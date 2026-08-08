@@ -1,4 +1,5 @@
 import Foundation
+import TranslateKit
 
 nonisolated enum SystemActionCatalog {
     static let scrollID = UUID(uuidString: "9E0BE888-B5AE-4C3E-891C-1586629A374D")!
@@ -10,31 +11,31 @@ nonisolated enum SystemActionCatalog {
     static let defaults: [DialAction] = [
         .init(
             id: scrollID,
-            name: "Scroll",
+            name: #tk("Scroll"),
             symbolName: "arrow.up.and.down",
             kind: .scroll(.init())
         ),
         .init(
             id: volumeID,
-            name: "Volume",
+            name: #tk("Volume"),
             symbolName: "speaker.wave.2.fill",
             kind: .volume
         ),
         .init(
             id: brightnessID,
-            name: "Brightness",
+            name: #tk("Brightness"),
             symbolName: "sun.max.fill",
             kind: .brightness
         ),
         .init(
             id: mediaID,
-            name: "Media",
+            name: #tk("Media"),
             symbolName: "playpause.fill",
             kind: .media
         ),
         .init(
             id: missionControlID,
-            name: "Applications",
+            name: #tk("Applications"),
             symbolName: "square.on.square",
             kind: .missionControl
         )

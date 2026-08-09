@@ -32,7 +32,7 @@ struct DialMenuSettingsView: View {
                     format: .number.precision(.fractionLength(0)),
                     suffix: Text("pt")
                 )
-                VStack(alignment: .leading, spacing: 8) {
+                LuminareSectionStack(hasDividers: false) {
                     Text("Rotate by")
                         .font(.callout.weight(.medium))
 
@@ -42,9 +42,8 @@ struct DialMenuSettingsView: View {
                     ) { mode in
                         Text(mode == .selectionFan ? "Selection Fan" : "Action Ring")
                     }
-                    .luminareRoundingBehavior(top: true, bottom: true)
+                    .luminareRoundingBehavior(top: false, bottom: true)
                 }
-                .padding(4)
                 .luminareSectionDisableInnerPadding(true)
                 .luminareRoundingBehavior(bottom: true)
             }

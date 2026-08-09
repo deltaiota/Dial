@@ -61,12 +61,16 @@ struct DeviceSettingsView: View {
                             HStack {
                                 Image(systemName: connectionSymbol)
                                     .foregroundStyle(connectionColor)
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: 0) {
                                     Text(connectionTitle)
+                                        .font(.callout)
+                                        .lineLimit(1)
                                     Text(connectionDetail)
-                                        .font(.caption)
+                                        .font(.caption2)
                                         .foregroundStyle(.secondary)
+                                        .lineLimit(1)
                                 }
+                                .frame(height: 28, alignment: .leading)
                             }
                         } content: {
                             Text("Reconnect")
@@ -86,11 +90,12 @@ struct DeviceSettingsView: View {
                             format: .number.precision(.fractionLength(1))
                         )
 
-                        VStack(spacing: 4) {
+                        LuminareSectionStack(hasDividers: false) {
                             DialToggle("Haptic feedback", isOn: $hapticsEnabled)
+                                .luminareRoundingBehavior(bottom: false)
 
                             LuminareButtonRow {
-                                Button("Test haptic") {
+                                Button("Test Haptic") {
                                     device.playSteppedHaptic()
                                 }
                                 .disabled(!DeviceSettingsPresentation.canTestHaptic(
@@ -98,10 +103,9 @@ struct DeviceSettingsView: View {
                                     hapticsEnabled: hapticsEnabled
                                 ))
                             }
-                            .padding(.horizontal, 4)
-                            .padding(.bottom, 4)
-                            .luminareRoundingBehavior(bottom: true)
+                            .luminareRoundingBehavior(top: false, bottom: true)
                         }
+                        .luminareSectionDisableInnerPadding(true)
                         .luminareRoundingBehavior(bottom: true)
                     }
 

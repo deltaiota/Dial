@@ -11,6 +11,7 @@ final class DialMenuController {
     private var isObserving = false
     private let cursorHider = BackgroundCursorController()
     private let visibility = DialMenuVisibilityState()
+    private var sizingObservationTask: Task<Void, Never>?
     private var transitionTask: Task<Void, Never>?
     #if DEBUG
         private var testPresentationPoint: CGPoint?
@@ -21,11 +22,14 @@ final class DialMenuController {
     func start() {
         guard !isObserving else { return }
         isObserving = true
+        observeSizing()
         observeVisibility()
     }
 
     func stop() {
         isObserving = false
+        sizingObservationTask?.cancel()
+        sizingObservationTask = nil
         close(animated: false)
     }
 
@@ -135,14 +139,36 @@ final class DialMenuController {
         )
         panel.contentView?.wantsLayer = true
         panel.contentView?.layer?.masksToBounds = false
-        panel.setContentSize(.init(width: DialMenuLayout.windowSize, height: DialMenuLayout.windowSize))
+        resize(panel)
         controller = NSWindowController(window: panel)
         return panel
     }
 
-    private func position(_ panel: NSWindow) {
+    private func observeSizing() {
+        sizingObservationTask?.cancel()
+        sizingObservationTask = Task { [weak self] in
+            guard let self else { return }
+            for await _ in Defaults.updates(.dialMenuStageSize, .dialMenuThickness) {
+                guard !Task.isCancelled else { return }
+                guard let panel = controller?.window else { continue }
+                let target = targetPoint()
+                resize(panel)
+                position(panel, around: target)
+            }
+        }
+    }
+
+    private func resize(_ panel: NSWindow) {
+        let size = DialMenuLayout.windowSize(
+            stageSize: Defaults[.dialMenuStageSize],
+            ringThickness: Defaults[.dialMenuThickness]
+        )
+        panel.setContentSize(.init(width: size, height: size))
+    }
+
+    private func position(_ panel: NSWindow, around target: CGPoint? = nil) {
         let size = panel.frame.size
-        let targetPoint = targetPoint()
+        let targetPoint = target ?? targetPoint()
 
         let screen = NSScreen.screens.first(where: { $0.frame.contains(targetPoint) }) ?? NSScreen.main
         let visibleFrame = screen?.visibleFrame ?? .zero

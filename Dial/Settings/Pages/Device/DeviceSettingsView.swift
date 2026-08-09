@@ -73,7 +73,7 @@ struct DeviceSettingsView: View {
             }
 
             LuminareSection("Input") {
-                DialToggle("Reverse direction", isOn: $directionReversed)
+                DialToggle("Reverse rotation for all actions", isOn: $directionReversed)
                     .luminareRoundingBehavior(top: true)
                 LuminareSlider(
                     "Sensitivity",
@@ -102,6 +102,8 @@ struct DeviceSettingsView: View {
                 : .none
             device.configureRotationFeedback(feedback)
         }
+        .luminareFormLayout(.none)
+        .padding(12)
     }
 
     private var latestReportSection: some View {

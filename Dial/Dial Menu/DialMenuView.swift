@@ -4,9 +4,15 @@ import Observation
 import SwiftUI
 
 nonisolated enum DialMenuLayout {
-    static let diameter: CGFloat = 200
     static let shadowPadding: CGFloat = 12
-    static let windowSize = diameter + shadowPadding * 2
+
+    static func diameter(stageSize: CGFloat, ringThickness: CGFloat) -> CGFloat {
+        stageSize + ringThickness * 2
+    }
+
+    static func windowSize(stageSize: CGFloat, ringThickness: CGFloat) -> CGFloat {
+        diameter(stageSize: stageSize, ringThickness: ringThickness) + shadowPadding * 2
+    }
 }
 
 @MainActor
@@ -54,11 +60,14 @@ struct DialMenuContentView: View {
     var animatesPanRotation: Bool
     var isPresented: Bool
 
+    @Default(.dialMenuStageSize) private var stageSize
     @Default(.dialMenuThickness) private var thickness
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let theme = ThemeColorController.shared
-    private let diameter = DialMenuLayout.diameter
+    private var diameter: CGFloat {
+        DialMenuLayout.diameter(stageSize: stageSize, ringThickness: thickness)
+    }
 
     init(
         actions: [DialAction],
@@ -148,7 +157,7 @@ struct DialMenuContentView: View {
     }
 
     private var innerDiameter: CGFloat {
-        max(20, diameter - thickness * 2)
+        stageSize
     }
 
     private var collapsedRingScale: CGFloat {

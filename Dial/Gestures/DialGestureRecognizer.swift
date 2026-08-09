@@ -10,6 +10,7 @@ final class DialGestureRecognizer {
     var handler: ((DialGesture) -> Void)?
     var menuActionCountProvider: (() -> Int)?
     var menuSensitivityProvider: (() -> Double)?
+    var directionReversedProvider: (() -> Bool)?
 
     private let configuration: Configuration
     private let clock = ContinuousClock()
@@ -72,7 +73,8 @@ final class DialGestureRecognizer {
         }
     }
 
-    private func handleRotation(_ delta: Int) {
+    private func handleRotation(_ physicalDelta: Int) {
+        let delta = (directionReversedProvider?() == true ? -1 : 1) * physicalDelta
         let velocity = rotationVelocity(delta: delta)
 
         if buttonState == .pressed {

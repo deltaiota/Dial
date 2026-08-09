@@ -10,7 +10,6 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
     case adapters
     case theme
     case general
-    case diagnostics
     case about
 
     var id: Self {
@@ -25,20 +24,18 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
         case .adapters: #tk("Adapters")
         case .theme: #tk("Theme")
         case .general: #tk("General")
-        case .diagnostics: #tk("Diagnostics")
         case .about: #tk("About")
         }
     }
 
     var color: Color {
         switch self {
-        case .device: .indigo
-        case .actions: .orange
-        case .dialMenu: .cyan
-        case .adapters: .purple
-        case .theme: .blue
-        case .general: .green
-        case .diagnostics: .pink
+        case .device: Color(red: 0.43, green: 0.45, blue: 0.64)
+        case .actions: Color(red: 0.65, green: 0.50, blue: 0.30)
+        case .dialMenu: Color(red: 0.34, green: 0.57, blue: 0.61)
+        case .adapters: Color(red: 0.55, green: 0.43, blue: 0.60)
+        case .theme: Color(red: 0.38, green: 0.52, blue: 0.68)
+        case .general: Color(red: 0.43, green: 0.58, blue: 0.45)
         case .about: .gray
         }
     }
@@ -51,7 +48,6 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
         case .adapters: Image(systemName: "puzzlepiece.extension.fill")
         case .theme: Image(systemName: "paintpalette.fill")
         case .general: Image(systemName: "gearshape.fill")
-        case .diagnostics: Image(systemName: "stethoscope")
         case .about: Image(systemName: "info.circle.fill")
         }
     }
@@ -80,12 +76,11 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
         case .adapters: AdaptersSettingsView()
         case .theme: ThemeSettingsView()
         case .general: GeneralSettingsView()
-        case .diagnostics: DiagnosticsSettingsView()
         case .about: AboutSettingsView()
         }
     }
 
     static let dialTabs: [Self] = [.device, .actions, .dialMenu]
     static let extensionTabs: [Self] = [.adapters]
-    static let applicationTabs: [Self] = [.theme, .general, .diagnostics, .about]
+    static let applicationTabs: [Self] = [.theme, .general, .about]
 }

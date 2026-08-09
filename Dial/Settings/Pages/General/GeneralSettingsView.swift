@@ -8,7 +8,7 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            LuminareSection("Startup") {
+            LuminareSection {
                 DialToggle(
                     "Launch at login",
                     isOn: Binding(
@@ -16,11 +16,14 @@ struct GeneralSettingsView: View {
                         set: { LaunchAtLogin.isEnabled = $0 }
                     )
                 )
-                .luminareRoundingBehavior(top: true, bottom: true)
+                .luminareRoundingBehavior(top: true)
+
+                DialToggle("Hide menu bar icon", isOn: $hideMenuBarIcon)
+                    .luminareRoundingBehavior(bottom: true)
             }
 
-            LuminareSection("Menu Bar") {
-                DialToggle("Hide menu bar icon", isOn: $hideMenuBarIcon)
+            LuminareSection("Permissions") {
+                AccessibilityPermissionView()
                     .luminareRoundingBehavior(top: true, bottom: true)
             }
         }

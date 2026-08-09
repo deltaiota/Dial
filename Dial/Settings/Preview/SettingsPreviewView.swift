@@ -9,6 +9,14 @@ enum SettingsPreviewAppearance {
     }
 }
 
+nonisolated enum SettingsPreviewModel {
+    static func actions(catalog: [DialAction], activeIDs: [UUID]) -> [DialAction] {
+        activeIDs.compactMap { id in
+            catalog.first(where: { $0.id == id })
+        }
+    }
+}
+
 struct SettingsPreviewView: View {
     @Default(.systemActions) private var actions
     @Default(.activeActionIDs) private var activeActionIDs
@@ -37,25 +45,34 @@ struct SettingsPreviewView: View {
                 endPoint: .bottomTrailing
             )
 
-            DialMenuContentView(
-                actions: previewActions,
-                selectedIndex: previewState.selectedIndex,
-                selectionPosition: previewState.selectionPosition,
-                rotationMode: previewState.rotationMode,
-                previewFanAngle: previewState.fanAngle,
-                previewPanAngle: previewState.panAngle,
-                animatesPanRotation: animatesPanRotation,
-                isPresented: isPreviewPresented,
-                colorOverride: SettingsPreviewAppearance.accentColor(
-                    appearsActive: appearsActive,
-                    themeColor: theme.primary
+            if previewActions.isEmpty {
+                ContentUnavailableView(
+                    "No Actions Enabled",
+                    systemImage: "switch.2",
+                    description: Text("Enable an action in Actions to preview the Dial menu.")
                 )
-            )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Dial menu preview")
-            .accessibilityValue(previewAccessibilityValue)
-            .accessibilityHidden(!isPreviewPresented)
-            .animation(.smooth(duration: 0.2), value: appearsActive)
+                .frame(maxWidth: 300)
+            } else {
+                DialMenuContentView(
+                    actions: previewActions,
+                    selectedIndex: previewState.selectedIndex,
+                    selectionPosition: previewState.selectionPosition,
+                    rotationMode: previewState.rotationMode,
+                    previewFanAngle: previewState.fanAngle,
+                    previewPanAngle: previewState.panAngle,
+                    animatesPanRotation: animatesPanRotation,
+                    isPresented: isPreviewPresented,
+                    colorOverride: SettingsPreviewAppearance.accentColor(
+                        appearsActive: appearsActive,
+                        themeColor: theme.primary
+                    )
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Dial menu preview")
+                .accessibilityValue(previewAccessibilityValue)
+                .accessibilityHidden(!isPreviewPresented)
+                .animation(.smooth(duration: 0.2), value: appearsActive)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: previewTaskID) {
@@ -64,10 +81,7 @@ struct SettingsPreviewView: View {
     }
 
     private var previewActions: [DialAction] {
-        let configured = activeActionIDs.compactMap { id in
-            actions.first(where: { $0.id == id })
-        }
-        return configured.isEmpty ? actions : configured
+        SettingsPreviewModel.actions(catalog: actions, activeIDs: activeActionIDs)
     }
 
     private var previewTaskID: PreviewTaskID {
@@ -84,6 +98,10 @@ struct SettingsPreviewView: View {
     }
 
     private func runPreviewSequence() async {
+        guard !previewActions.isEmpty else {
+            isPreviewPresented = false
+            return
+        }
         animatesPanRotation = false
         isPreviewPresented = false
         updatePreview {

@@ -5,6 +5,7 @@ import TranslateKit
 
 struct AdaptersSettingsView: View {
     @State private var registry = AdapterRegistry.shared
+    @State private var isManagingAdapters = false
 
     var body: some View {
         LuminareForm {
@@ -39,11 +40,33 @@ struct AdaptersSettingsView: View {
                 }
             }
 
-            LuminareSection("Manage Adapters") {
-                ExtensionBrowserView()
-                    .frame(height: 240)
-                    .luminareRoundingBehavior(top: true, bottom: true)
+            LuminareSection {
+                LuminareButtonRow {
+                    Button("Manage Adapters") {
+                        isManagingAdapters = true
+                    }
+                }
+                .luminareRoundingBehavior(top: true, bottom: true)
             }
+            .luminareModal(isPresented: $isManagingAdapters) {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text("Manage Adapters")
+                            .font(.title2.weight(.semibold))
+                        Spacer()
+                        Button("Done") {
+                            isManagingAdapters = false
+                        }
+                    }
+                    .padding(16)
+
+                    Divider()
+
+                    ExtensionBrowserView()
+                }
+                .frame(width: 520, height: 420)
+            }
+            .luminareModalCornerRadius(20)
         }
     }
 

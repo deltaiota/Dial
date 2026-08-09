@@ -33,6 +33,9 @@ final class DialController {
         recognizer.menuSensitivityProvider = {
             Defaults[.dialMenuSensitivity]
         }
+        recognizer.directionReversedProvider = {
+            Defaults[.globalDirectionReversed]
+        }
         device.onReport = { [weak recognizer] report in
             recognizer?.process(report)
         }

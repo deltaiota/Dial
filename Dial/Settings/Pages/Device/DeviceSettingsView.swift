@@ -40,61 +40,71 @@ struct DeviceSettingsView: View {
     @Default(.dialMenuSensitivity) private var sensitivity
     @Default(.globalHapticsEnabled) private var hapticsEnabled
 
+    @Environment(\.luminareFormSpacing) private var formSpacing
+
     var body: some View {
-        LuminareForm {
-            Image("DialModel")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 72)
-                .frame(maxWidth: .infinity)
-                .saturation(DeviceSettingsPresentation.artworkSaturation(isConnected: isConnected))
-                .opacity(DeviceSettingsPresentation.artworkOpacity(isConnected: isConnected))
-                .accessibilityHidden(true)
-                .animation(.smooth(duration: 0.2), value: isConnected)
+        GeometryReader { geometry in
+            LuminareForm {
+                VStack(alignment: .leading, spacing: formSpacing) {
+                    Image("DialModel")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 64)
+                        .frame(maxWidth: .infinity)
+                        .saturation(DeviceSettingsPresentation.artworkSaturation(isConnected: isConnected))
+                        .opacity(DeviceSettingsPresentation.artworkOpacity(isConnected: isConnected))
+                        .accessibilityHidden(true)
+                        .animation(.smooth(duration: 0.2), value: isConnected)
 
-            LuminareSection {
-                LuminareButton {
-                    HStack {
-                        Image(systemName: connectionSymbol)
-                            .foregroundStyle(connectionColor)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(connectionTitle)
-                            Text(connectionDetail)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    LuminareSection {
+                        LuminareButton {
+                            HStack {
+                                Image(systemName: connectionSymbol)
+                                    .foregroundStyle(connectionColor)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(connectionTitle)
+                                    Text(connectionDetail)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        } content: {
+                            Text("Reconnect")
+                        } action: {
+                            device.reconnect()
                         }
+                        .luminareRoundingBehavior(top: true, bottom: true)
                     }
-                } content: {
-                    Text("Reconnect")
-                } action: {
-                    device.reconnect()
-                }
-                .luminareRoundingBehavior(top: true, bottom: true)
-            }
 
-            LuminareSection("Input") {
-                DialToggle("Reverse rotation for all actions", isOn: $directionReversed)
-                    .luminareRoundingBehavior(top: true)
-                LuminareSlider(
-                    "Sensitivity",
-                    value: $sensitivity,
-                    in: 0.1 ... 10,
-                    format: .number.precision(.fractionLength(1))
-                )
-                DialToggle("Haptic feedback", isOn: $hapticsEnabled)
-                LuminareButtonRow {
-                    Button("Test haptic") {
-                        device.playSteppedHaptic()
+                    LuminareSection("Input") {
+                        DialToggle("Reverse rotation for all actions", isOn: $directionReversed)
+                            .luminareRoundingBehavior(top: true)
+                        LuminareSlider(
+                            "Sensitivity",
+                            value: $sensitivity,
+                            in: 0.1 ... 10,
+                            format: .number.precision(.fractionLength(1))
+                        )
+                        DialToggle("Haptic feedback", isOn: $hapticsEnabled)
+                        LuminareButtonRow {
+                            Button("Test haptic") {
+                                device.playSteppedHaptic()
+                            }
+                            .disabled(!DeviceSettingsPresentation.canTestHaptic(
+                                isConnected: isConnected,
+                                hapticsEnabled: hapticsEnabled
+                            ))
+                        }
+                        .luminareRoundingBehavior(bottom: true)
                     }
-                    .disabled(!DeviceSettingsPresentation.canTestHaptic(
-                        isConnected: isConnected,
-                        hapticsEnabled: hapticsEnabled
-                    ))
-                }
-                .luminareRoundingBehavior(bottom: true)
-            }
 
-            latestReportSection
+                    latestReportSection
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: max(0, geometry.size.height - 24), alignment: .top)
+                .padding(12)
+            }
+            .luminareFormLayout(.none)
         }
         .onChange(of: hapticsEnabled) {
             let feedback = hapticsEnabled
@@ -102,8 +112,6 @@ struct DeviceSettingsView: View {
                 : .none
             device.configureRotationFeedback(feedback)
         }
-        .luminareFormLayout(.none)
-        .padding(12)
     }
 
     private var latestReportSection: some View {

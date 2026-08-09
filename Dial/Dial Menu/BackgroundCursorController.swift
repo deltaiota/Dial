@@ -41,14 +41,16 @@ private enum BackgroundCursorAPI {
 @MainActor
 final class BackgroundCursorController {
     private weak var trackedWindow: NSWindow?
+    private var trackedWindowInset: CGFloat = 0
     private var eventMonitors: [Any] = []
     private var cursorIsHidden = false
     private(set) var backgroundUpdatesEnabled = false
 
-    func start(tracking window: NSWindow) {
+    func start(tracking window: NSWindow, inset: CGFloat = 0) {
         stop()
         backgroundUpdatesEnabled = BackgroundCursorAPI.enable()
         trackedWindow = window
+        trackedWindowInset = inset
         update()
 
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
@@ -71,6 +73,7 @@ final class BackgroundCursorController {
         eventMonitors.forEach(NSEvent.removeMonitor)
         eventMonitors.removeAll()
         trackedWindow = nil
+        trackedWindowInset = 0
         setCursorHidden(false)
     }
 
@@ -89,7 +92,7 @@ final class BackgroundCursorController {
         setCursorHidden(
             Self.shouldHideCursor(
                 at: NSEvent.mouseLocation,
-                within: trackedWindow.frame
+                within: trackedWindow.frame.insetBy(dx: trackedWindowInset, dy: trackedWindowInset)
             )
         )
     }

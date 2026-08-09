@@ -137,6 +137,11 @@ struct DialMenuGeometryTests {
         #expect(!BackgroundCursorController.shouldHideCursor(at: CGPoint(x: 100, y: 100), within: frame))
     }
 
+    @Test func liveHUDWindowIncludesShadowPadding() {
+        #expect(DialMenuLayout.windowSize == 224)
+        #expect(DialMenuLayout.windowSize - DialMenuLayout.shadowPadding * 2 == DialMenuLayout.diameter)
+    }
+
     @Test func selectionBandIsInsetFromBothRingEdges() {
         let band = DialMenuGeometry.selectionBand(
             outerRadius: 100,

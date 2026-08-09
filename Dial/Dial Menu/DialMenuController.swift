@@ -76,7 +76,7 @@ final class DialMenuController {
         }
         position(panel)
         panel.orderFrontRegardless()
-        cursorHider.start(tracking: panel)
+        cursorHider.start(tracking: panel, inset: DialMenuLayout.shadowPadding)
 
         if wasVisible {
             visibility.isPresented = true
@@ -129,11 +129,13 @@ final class DialMenuController {
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.level = .screenSaver
-        panel.contentView = NSHostingView(rootView: DialMenuView(visibility: visibility))
+        panel.contentView = NSHostingView(
+            rootView: DialMenuView(visibility: visibility)
+                .padding(DialMenuLayout.shadowPadding)
+        )
         panel.contentView?.wantsLayer = true
-        panel.contentView?.layer?.cornerRadius = 100
-        panel.contentView?.layer?.masksToBounds = true
-        panel.setContentSize(.init(width: 200, height: 200))
+        panel.contentView?.layer?.masksToBounds = false
+        panel.setContentSize(.init(width: DialMenuLayout.windowSize, height: DialMenuLayout.windowSize))
         controller = NSWindowController(window: panel)
         return panel
     }

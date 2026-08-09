@@ -3,6 +3,12 @@ import Defaults
 import Observation
 import SwiftUI
 
+nonisolated enum DialMenuLayout {
+    static let diameter: CGFloat = 200
+    static let shadowPadding: CGFloat = 12
+    static let windowSize = diameter + shadowPadding * 2
+}
+
 @MainActor
 @Observable
 final class DialMenuVisibilityState {
@@ -52,7 +58,7 @@ struct DialMenuContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let theme = ThemeColorController.shared
-    private let diameter: CGFloat = 200
+    private let diameter = DialMenuLayout.diameter
 
     init(
         actions: [DialAction],
@@ -83,11 +89,15 @@ struct DialMenuContentView: View {
     var body: some View {
         ZStack {
             outerRing
+                .compositingGroup()
+                .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
                 .scaleEffect(reduceMotion || isPresented ? 1 : collapsedRingScale)
                 .opacity(isPresented ? 1 : 0)
                 .animation(ringAnimation, value: isPresented)
 
             centralCircle
+                .compositingGroup()
+                .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
                 .scaleEffect(reduceMotion || isPresented ? 1 : 0.94)
                 .opacity(isPresented ? 1 : 0)
                 .animation(centerAnimation, value: isPresented)
@@ -95,7 +105,6 @@ struct DialMenuContentView: View {
         }
         .frame(width: diameter, height: diameter)
         .contentShape(.circle)
-        .shadow(radius: 10)
         .fixedSize()
         .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: fanAngle)
         .animation(reduceMotion || !animatesPanRotation ? nil : .smooth(duration: 0.24), value: panAngle)
@@ -104,15 +113,8 @@ struct DialMenuContentView: View {
 
     private var outerRing: some View {
         ZStack {
-            VisualEffectView(
-                material: .hudWindow,
-                blendingMode: .behindWindow,
-                state: .active
-            )
-            .mask {
-                Circle()
-                    .strokeBorder(.white, lineWidth: thickness)
-            }
+            Circle()
+                .strokeBorder(.regularMaterial, lineWidth: thickness)
 
             DialMenuSegment(
                 angle: fanAngle,
@@ -138,15 +140,11 @@ struct DialMenuContentView: View {
 
     private var centralCircle: some View {
         ZStack {
-            VisualEffectView(
-                material: .hudWindow,
-                blendingMode: .behindWindow,
-                state: .active
-            )
+            Circle()
+                .fill(.regularMaterial)
             centerContent
         }
         .frame(width: innerDiameter, height: innerDiameter)
-        .clipShape(Circle())
     }
 
     private var innerDiameter: CGFloat {

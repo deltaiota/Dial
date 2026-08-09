@@ -5,12 +5,12 @@ import Testing
 
 @MainActor
 struct SettingsPreviewAppearanceTests {
-    @Test func activePreviewUsesThemeColor() {
-        #expect(SettingsPreviewAppearance.accentColor(appearsActive: true, themeColor: .red) == .red)
+    @Test func activePreviewUsesThemeStyle() {
+        #expect(SettingsPreviewAppearance.colorOverride(appearsActive: true) == nil)
     }
 
     @Test func inactivePreviewUsesSystemDisabledGrey() {
         let expected = Color(nsColor: .disabledControlTextColor)
-        #expect(SettingsPreviewAppearance.accentColor(appearsActive: false, themeColor: .red) == expected)
+        #expect(SettingsPreviewAppearance.colorOverride(appearsActive: false) == expected)
     }
 }

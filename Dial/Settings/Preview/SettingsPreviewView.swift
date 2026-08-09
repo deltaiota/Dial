@@ -4,8 +4,8 @@ import SwiftUI
 
 @MainActor
 enum SettingsPreviewAppearance {
-    static func accentColor(appearsActive: Bool, themeColor: Color) -> Color {
-        appearsActive ? themeColor : Color(nsColor: .disabledControlTextColor)
+    static func colorOverride(appearsActive: Bool) -> Color? {
+        appearsActive ? nil : Color(nsColor: .disabledControlTextColor)
     }
 }
 
@@ -62,9 +62,8 @@ struct SettingsPreviewView: View {
                     previewPanAngle: previewState.panAngle,
                     animatesPanRotation: animatesPanRotation,
                     isPresented: isPreviewPresented,
-                    colorOverride: SettingsPreviewAppearance.accentColor(
-                        appearsActive: appearsActive,
-                        themeColor: theme.primary
+                    colorOverride: SettingsPreviewAppearance.colorOverride(
+                        appearsActive: appearsActive
                     )
                 )
                 .accessibilityElement(children: .ignore)

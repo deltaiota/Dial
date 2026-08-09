@@ -4,35 +4,43 @@ import Testing
 
 @MainActor
 struct ThemeColorControllerTests {
-    @Test("System mode uses the system accent")
-    func systemModeUsesSystemAccent() {
-        let accent = Color.orange
-        let color = ThemeColorController.resolveColor(
+    @Test("System solid uses one accent color")
+    func systemSolidUsesAccent() {
+        let colors = ThemeColorController.resolveColors(
             mode: .system,
-            customColor: .red,
-            systemAccent: accent
+            usesGradient: false,
+            customPrimary: .red,
+            customSecondary: .green,
+            systemAccent: .orange,
+            systemSecondary: .purple
         )
 
-        #expect(color == accent)
+        #expect(colors == .init(primary: .orange, secondary: .orange))
     }
 
-    @Test("System mode defaults to the app blue")
-    func systemModeDefaultsToAppBlue() {
-        let color = ThemeColorController.resolveColor(
+    @Test("System gradient uses blended secondary")
+    func systemGradientUsesSecondary() {
+        let colors = ThemeColorController.resolveColors(
             mode: .system,
-            customColor: .red
+            usesGradient: true,
+            customPrimary: .red,
+            customSecondary: .green,
+            systemAccent: .orange,
+            systemSecondary: .purple
         )
 
-        #expect(color == .blue)
+        #expect(colors == .init(primary: .orange, secondary: .purple))
     }
 
-    @Test("Custom mode uses the selected color")
-    func customModeUsesSelectedColor() {
-        let color = ThemeColorController.resolveColor(
+    @Test("Custom gradient uses both selected colors")
+    func customGradientUsesSelectedColors() {
+        let colors = ThemeColorController.resolveColors(
             mode: .custom,
-            customColor: .red
+            usesGradient: true,
+            customPrimary: .red,
+            customSecondary: .green
         )
 
-        #expect(color == .red)
+        #expect(colors == .init(primary: .red, secondary: .green))
     }
 }

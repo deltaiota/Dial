@@ -1,6 +1,106 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Accessibility access" : {
+
+    },
+    "Center diameter" : {
+
+    },
+    "DialMenuRotationMode.Title.actionRing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action Ring"
+          }
+        }
+      }
+    },
+    "DialMenuRotationMode.Title.selectionFan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selection Fan"
+          }
+        }
+      }
+    },
+    "Dial" : {
+
+    },
+    "Enable an action in Actions to preview the Dial menu." : {
+
+    },
+    "Granted" : {
+
+    },
+    "Custom Colors" : {
+
+    },
+    "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection." : {
+
+    },
+    "Install an adapter application to add actions for apps such as DaVinci Resolve or Krita." : {
+
+    },
+    "Gradient" : {
+
+    },
+    "Manage Adapters" : {
+
+    },
+    "ThemeColorMode.Title.custom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        }
+      }
+    },
+    "ThemeColorMode.Title.system" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        }
+      }
+    },
+    "Primary" : {
+
+    },
+    "Primary color" : {
+
+    },
+    "pt" : {
+
+    },
+    "Reconnect" : {
+
+    },
+    "Ring thickness" : {
+
+    },
+    "Report problems, suggest integrations, or contribute improvements on GitHub." : {
+
+    },
+    "Request…" : {
+
+    },
+    "Secondary" : {
+
+    },
+    "Secondary color" : {
+
+    },
+    "Rotate by" : {
+
+    }
   },
   "version" : "1.0"
 }

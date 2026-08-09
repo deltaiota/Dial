@@ -7,10 +7,14 @@ import SwiftUI
         @ViewBuilder let content: () -> Content
 
         var body: some View {
-            LuminarePane(title) {
-                content()
+            LuminareView {
+                LuminarePane(title) {
+                    content()
+                }
+                .frame(width: 390, height: 620)
+                .luminareFormLayout(.form)
+                .environment(\.appearsActive, true)
             }
-            .frame(width: 390, height: 620)
             .luminareTint(overridingWith: .blue)
         }
     }

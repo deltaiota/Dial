@@ -35,19 +35,11 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0365BA798832FCE930966B09 /* DialTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = DialTests;
 			sourceTree = "<group>";
 		};
 		A0AE89A42261CA48A116835B /* Dial */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = Dial;
 			sourceTree = "<group>";
 		};
@@ -168,8 +160,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2630;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 94212438E4D0739CFDF52D92 /* Build configuration list for PBXProject "Dial" */;
 			developmentRegion = en;

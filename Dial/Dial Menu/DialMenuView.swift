@@ -133,7 +133,7 @@ struct DialMenuContentView: View {
                 tangentialPadding: 3,
                 cornerRadius: 5
             )
-            .fill(effectiveThemeColor)
+            .fill(effectiveThemeStyle)
 
             Circle()
                 .strokeBorder(.quinary, lineWidth: 1)
@@ -182,8 +182,8 @@ struct DialMenuContentView: View {
             : .smooth(duration: 0.16)
     }
 
-    private var effectiveThemeColor: Color {
-        colorOverride ?? theme.primary
+    private var effectiveThemeStyle: AnyShapeStyle {
+        colorOverride.map(AnyShapeStyle.init) ?? theme.accentStyle
     }
 
     private var actionIcons: some View {
@@ -196,6 +196,10 @@ struct DialMenuContentView: View {
                 Image(systemName: action.symbolName)
                     .font(.system(size: isSelected ? 14 : 12, weight: .semibold))
                     .foregroundStyle(isSelected ? AnyShapeStyle(selectedIconColor) : AnyShapeStyle(.primary.opacity(0.8)))
+                    .shadow(
+                        color: isSelected ? .black.opacity(0.55) : .clear,
+                        radius: isSelected ? 1 : 0
+                    )
                     .frame(width: 24, height: 24)
                     .rotationEffect(.degrees(-panAngle))
                     .offset(iconOffset(for: slot))

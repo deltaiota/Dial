@@ -17,7 +17,7 @@ struct DialMenuSettingsView: View {
 
             LuminareSection("Appearance") {
                 LuminareSlider(
-                    "Center Diameter",
+                    "Center diameter",
                     value: $stageSize,
                     in: 84 ... 148,
                     format: .number.precision(.fractionLength(0)),
@@ -26,7 +26,7 @@ struct DialMenuSettingsView: View {
                 .luminareRoundingBehavior(top: true)
 
                 LuminareSlider(
-                    "Ring Thickness",
+                    "Ring thickness",
                     value: $thickness,
                     in: 28 ... 60,
                     format: .number.precision(.fractionLength(0)),
@@ -35,12 +35,21 @@ struct DialMenuSettingsView: View {
                 LuminareSectionStack(hasDividers: false) {
                     Text("Rotate by")
                         .font(.callout.weight(.medium))
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
                     LuminarePicker(
-                        compactElements: DialMenuRotationMode.allCases,
-                        selection: $rotationMode
+                        elements: DialMenuRotationMode.allCases,
+                        selection: $rotationMode,
+                        columns: 2
                     ) { mode in
-                        Text(mode == .selectionFan ? "Selection Fan" : "Action Ring")
+                        VStack(spacing: 6) {
+                            mode.image
+                                .font(.title2)
+                            Text(mode.title)
+                                .font(.callout)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 72)
                     }
                     .luminareRoundingBehavior(top: false, bottom: true)
                 }

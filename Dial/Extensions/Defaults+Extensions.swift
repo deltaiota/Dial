@@ -21,6 +21,9 @@ extension Defaults.Keys {
     static let dialMenuRotationMode = Key<DialMenuRotationMode>("dialMenuRotationMode", default: .selectionFan)
     static let themeColorMode = Key<ThemeColorMode>("themeColorMode", default: .system)
     static let customThemeColorPrimary = Key<Color>("customThemeColorPrimary", default: .blue)
+    static let themeUsesGradient = Key<Bool>("themeUsesGradientV2", default: false)
+    static let customThemeColorSecondary = Key<Color>("customThemeColorSecondaryV2", default: .purple)
+    static let lastUsedThemeColorSecondary = Key<Color>("lastUsedThemeColorSecondaryV2", default: .blue)
     static let lastUsedThemeColorPrimary = Key<Color>("lastUsedThemeColorPrimary", default: .accentColor)
 
     static let showSettingsInspector = Key<Bool>("showSettingsInspector", default: true)

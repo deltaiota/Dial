@@ -11,6 +11,13 @@ struct SettingsPreviewView: View {
 
     @State private var previewState = DialMenuPreviewState(actionCount: 1)
     @State private var animatesPanRotation = true
+    @State private var isPreviewPresented = false
+
+    private struct PreviewTaskID: Hashable {
+        let rotationMode: DialMenuRotationMode
+        let actionIDs: [UUID]
+        let reduceMotion: Bool
+    }
 
     var body: some View {
         ZStack {
@@ -27,18 +34,17 @@ struct SettingsPreviewView: View {
                 rotationMode: previewState.rotationMode,
                 previewFanAngle: previewState.fanAngle,
                 previewPanAngle: previewState.panAngle,
-                animatesPanRotation: animatesPanRotation
+                animatesPanRotation: animatesPanRotation,
+                isPresented: isPreviewPresented
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Dial menu preview")
+            .accessibilityValue(previewAccessibilityValue)
+            .accessibilityHidden(!isPreviewPresented)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: rotationMode) {
+        .task(id: previewTaskID) {
             await runPreviewSequence()
-        }
-        .onChange(of: previewActions.map(\.id)) {
-            updatePreview {
-                previewState.normalizeSelection(actionCount: previewActions.count)
-                previewState.transition(to: rotationMode, actionCount: previewActions.count)
-            }
         }
     }
 
@@ -49,30 +55,61 @@ struct SettingsPreviewView: View {
         return configured.isEmpty ? actions : configured
     }
 
+    private var previewTaskID: PreviewTaskID {
+        PreviewTaskID(
+            rotationMode: rotationMode,
+            actionIDs: previewActions.map(\.id),
+            reduceMotion: reduceMotion
+        )
+    }
+
+    private var previewAccessibilityValue: String {
+        guard previewActions.indices.contains(previewState.selectedIndex) else { return "" }
+        return previewActions[previewState.selectedIndex].name
+    }
+
     private func runPreviewSequence() async {
         animatesPanRotation = false
+        isPreviewPresented = false
         updatePreview {
             previewState.switchMode(to: rotationMode, actionCount: previewActions.count)
         }
         await Task.yield()
         animatesPanRotation = true
 
+        if reduceMotion {
+            isPreviewPresented = true
+            return
+        }
         do {
-            try await Task.sleep(for: .seconds(1.2))
             while !Task.isCancelled {
-                guard NSApp.isActive else {
-                    try await Task.sleep(for: .seconds(0.5))
-                    continue
+                try await waitUntilActive()
+                isPreviewPresented = true
+                try await Task.sleep(for: .seconds(0.8))
+
+                let actionCount = previewActions.count
+                for _ in 0 ..< actionCount {
+                    try await waitUntilActive()
+                    updatePreview {
+                        previewState.advance(actionCount: actionCount)
+                    }
+                    try await Task.sleep(for: .seconds(1.0))
                 }
-                updatePreview {
-                    previewState.advance(actionCount: previewActions.count)
-                }
-                try await Task.sleep(for: .seconds(1.2))
+
+                try await Task.sleep(for: .seconds(0.25))
+                isPreviewPresented = false
+                try await Task.sleep(for: .seconds(0.8))
             }
         } catch is CancellationError {
             return
         } catch {
             return
+        }
+    }
+
+    private func waitUntilActive() async throws {
+        while !NSApp.isActive {
+            try await Task.sleep(for: .seconds(0.5))
         }
     }
 

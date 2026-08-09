@@ -3,6 +3,20 @@ import Luminare
 import SwiftUI
 import TranslateKit
 
+nonisolated enum DeviceSettingsPresentation {
+    static func artworkOpacity(isConnected: Bool) -> Double {
+        isConnected ? 1 : 0.35
+    }
+
+    static func artworkSaturation(isConnected: Bool) -> Double {
+        isConnected ? 1 : 0.15
+    }
+
+    static func canTestHaptic(isConnected: Bool, hapticsEnabled: Bool) -> Bool {
+        isConnected && hapticsEnabled
+    }
+}
+
 struct DeviceSettingsView: View {
     @State private var device = SurfaceDialDevice.shared
 
@@ -12,7 +26,17 @@ struct DeviceSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            LuminareSection("Surface Dial") {
+            Image("DialModel")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 110)
+                .frame(maxWidth: .infinity)
+                .saturation(DeviceSettingsPresentation.artworkSaturation(isConnected: isConnected))
+                .opacity(DeviceSettingsPresentation.artworkOpacity(isConnected: isConnected))
+                .accessibilityHidden(true)
+                .animation(.smooth(duration: 0.2), value: isConnected)
+
+            LuminareSection {
                 LuminareButton {
                     HStack {
                         Image(systemName: connectionSymbol)
@@ -29,13 +53,6 @@ struct DeviceSettingsView: View {
                 } action: {
                     device.reconnect()
                 }
-
-                LuminareButtonRow {
-                    Button("Test haptic") {
-                        device.playSteppedHaptic()
-                    }
-                    .disabled(!isConnected)
-                }
             }
 
             LuminareSection("Input") {
@@ -47,10 +64,19 @@ struct DeviceSettingsView: View {
                     format: .number.precision(.fractionLength(1))
                 )
                 DialToggle("Haptic feedback", isOn: $hapticsEnabled)
+                LuminareButtonRow {
+                    Button("Test haptic") {
+                        device.playSteppedHaptic()
+                    }
+                    .disabled(!DeviceSettingsPresentation.canTestHaptic(
+                        isConnected: isConnected,
+                        hapticsEnabled: hapticsEnabled
+                    ))
+                }
             }
 
             if let report = device.lastReport {
-                LuminareSection("Latest report") {
+                LuminareSection("Latest Report") {
                     LabeledContent("Button", value: report.buttonState == .pressed ? #tk("Pressed") : #tk("Released"))
                     LabeledContent("Rotation", value: report.rotationDelta.formatted())
                     LabeledContent("Bytes", value: report.bytes.map { String(format: "%02X", $0) }.joined(separator: " "))

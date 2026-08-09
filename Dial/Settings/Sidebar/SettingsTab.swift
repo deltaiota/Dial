@@ -45,7 +45,7 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
 
     var image: Image {
         switch self {
-        case .device: Image(systemName: "dial.medium")
+        case .device: Image(systemName: "hockey.puck.fill")
         case .actions: Image(systemName: "switch.2")
         case .dialMenu: Image(systemName: "circle.circle")
         case .adapters: Image(systemName: "puzzlepiece.extension.fill")

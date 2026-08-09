@@ -8,7 +8,7 @@ struct ActionsSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            LuminareSection("Available actions") {
+            LuminareSection("Available Actions") {
                 ForEach(actions) { action in
                     DialToggle(
                         isOn: Binding(

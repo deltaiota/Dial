@@ -42,6 +42,6 @@ struct MenuBarContent: View {
     }
 
     private var connectionSymbol: String {
-        if case .connected = device.connectionState { "dial.medium.fill" } else { "dial.medium" }
+        "hockey.puck.fill"
     }
 }

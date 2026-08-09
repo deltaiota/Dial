@@ -65,6 +65,24 @@ struct DialMenuGeometryTests {
         #expect(panState.panAngle == 90)
     }
 
+    @Test func previewCompletesFullRoundBeforeReset() {
+        let count = 5
+        var fanState = DialMenuPreviewState(rotationMode: .selectionFan, actionCount: count)
+        var panState = DialMenuPreviewState(rotationMode: .dialPan, actionCount: count)
+
+        for _ in 0 ..< count {
+            fanState.advance(actionCount: count)
+            panState.advance(actionCount: count)
+        }
+
+        #expect(fanState.selectedIndex == 0)
+        #expect(fanState.selectionPosition == count)
+        #expect(fanState.fanAngle == 270)
+        #expect(panState.selectedIndex == 0)
+        #expect(panState.selectionPosition == count)
+        #expect(panState.panAngle == 360)
+    }
+
     @Test func previewFanTakesShortestPathToTopBeforePanning() {
         var state = DialMenuPreviewState(
             selectedIndex: 3,

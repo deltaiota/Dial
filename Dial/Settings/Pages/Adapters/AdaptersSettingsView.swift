@@ -8,7 +8,7 @@ struct AdaptersSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            LuminareSection("Installed adapters") {
+            LuminareSection("Installed Adapters") {
                 if registry.adapters.isEmpty {
                     ContentUnavailableView(
                         "No adapters installed",
@@ -34,7 +34,7 @@ struct AdaptersSettingsView: View {
                 }
             }
 
-            LuminareSection("Manage adapters") {
+            LuminareSection("Manage Adapters") {
                 ExtensionBrowserView()
                     .frame(height: 240)
             }

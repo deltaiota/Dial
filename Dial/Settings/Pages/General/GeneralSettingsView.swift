@@ -18,7 +18,7 @@ struct GeneralSettingsView: View {
                 )
             }
 
-            LuminareSection("Menu bar") {
+            LuminareSection("Menu Bar") {
                 DialToggle("Hide menu bar icon", isOn: $hideMenuBarIcon)
             }
         }

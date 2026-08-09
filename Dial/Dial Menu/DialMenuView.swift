@@ -207,7 +207,7 @@ struct DialMenuContentView: View {
                     }
                 }
             } else {
-                Image(systemName: selectedAction?.symbolName ?? "dial.medium")
+                Image(systemName: selectedAction?.symbolName ?? "hockey.puck")
                     .font(.system(size: 28, weight: .semibold))
                     .frame(width: 32, height: 32)
                     .foregroundStyle(.primary)

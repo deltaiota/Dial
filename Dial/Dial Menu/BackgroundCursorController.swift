@@ -52,17 +52,17 @@ final class BackgroundCursorController {
         update()
 
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
-        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self] _ in
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.update()
             }
-        } {
+        }) {
             eventMonitors.append(monitor)
         }
-        if let monitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
+        if let monitor = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
             self?.update()
             return event
-        } {
+        }) {
             eventMonitors.append(monitor)
         }
     }

@@ -9,7 +9,7 @@ struct DialApp: App {
     var body: some Scene {
         MenuBarExtra(
             "Dial",
-            systemImage: "dial.medium",
+            systemImage: "hockey.puck.fill",
             isInserted: Binding(
                 get: { !hideMenuBarIcon },
                 set: { hideMenuBarIcon = !$0 }

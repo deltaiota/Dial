@@ -44,6 +44,7 @@ struct DialMenuContentView: View {
     let adapterDisplaySubtitle: String?
     var previewFanAngle: Double?
     var previewPanAngle: Double?
+    var colorOverride: Color?
     var animatesPanRotation: Bool
     var isPresented: Bool
 
@@ -63,7 +64,8 @@ struct DialMenuContentView: View {
         previewFanAngle: Double? = nil,
         previewPanAngle: Double? = nil,
         animatesPanRotation: Bool = true,
-        isPresented: Bool = true
+        isPresented: Bool = true,
+        colorOverride: Color? = nil
     ) {
         self.actions = actions
         self.selectedIndex = selectedIndex
@@ -75,6 +77,7 @@ struct DialMenuContentView: View {
         self.previewPanAngle = previewPanAngle
         self.animatesPanRotation = animatesPanRotation
         self.isPresented = isPresented
+        self.colorOverride = colorOverride
     }
 
     var body: some View {
@@ -119,7 +122,7 @@ struct DialMenuContentView: View {
                 tangentialPadding: 3,
                 cornerRadius: 5
             )
-            .fill(theme.primary)
+            .fill(effectiveThemeColor)
 
             Circle()
                 .strokeBorder(.quinary, lineWidth: 1)
@@ -170,6 +173,10 @@ struct DialMenuContentView: View {
         return isPresented
             ? .smooth(duration: 0.22).delay(0.035)
             : .smooth(duration: 0.16)
+    }
+
+    private var effectiveThemeColor: Color {
+        colorOverride ?? theme.primary
     }
 
     private var actionIcons: some View {

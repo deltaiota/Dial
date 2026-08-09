@@ -2,16 +2,26 @@ import AppKit
 import Defaults
 import SwiftUI
 
+@MainActor
+enum SettingsPreviewAppearance {
+    static func accentColor(appearsActive: Bool, themeColor: Color) -> Color {
+        appearsActive ? themeColor : Color(nsColor: .disabledControlTextColor)
+    }
+}
+
 struct SettingsPreviewView: View {
     @Default(.systemActions) private var actions
     @Default(.activeActionIDs) private var activeActionIDs
     @Default(.dialMenuRotationMode) private var rotationMode
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appearsActive) private var appearsActive
 
     @State private var previewState = DialMenuPreviewState(actionCount: 1)
     @State private var animatesPanRotation = true
     @State private var isPreviewPresented = false
+
+    private let theme = ThemeColorController.shared
 
     private struct PreviewTaskID: Hashable {
         let rotationMode: DialMenuRotationMode
@@ -35,12 +45,17 @@ struct SettingsPreviewView: View {
                 previewFanAngle: previewState.fanAngle,
                 previewPanAngle: previewState.panAngle,
                 animatesPanRotation: animatesPanRotation,
-                isPresented: isPreviewPresented
+                isPresented: isPreviewPresented,
+                colorOverride: SettingsPreviewAppearance.accentColor(
+                    appearsActive: appearsActive,
+                    themeColor: theme.primary
+                )
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Dial menu preview")
             .accessibilityValue(previewAccessibilityValue)
             .accessibilityHidden(!isPreviewPresented)
+            .animation(.smooth(duration: 0.2), value: appearsActive)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: previewTaskID) {

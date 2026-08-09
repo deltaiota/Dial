@@ -77,7 +77,6 @@ final class DialMenuController {
         position(panel)
         panel.orderFrontRegardless()
         cursorHider.start(tracking: panel)
-        WindowEffects.setBackgroundBlur(16, on: panel)
 
         if wasVisible {
             visibility.isPresented = true

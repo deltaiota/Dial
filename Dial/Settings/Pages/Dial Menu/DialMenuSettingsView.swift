@@ -32,12 +32,20 @@ struct DialMenuSettingsView: View {
                     format: .number.precision(.fractionLength(0)),
                     suffix: Text("pt")
                 )
-                LuminarePicker(
-                    compactElements: DialMenuRotationMode.allCases,
-                    selection: $rotationMode
-                ) { mode in
-                    Text(mode == .selectionFan ? "Selection Highlight Rotates" : "Action Ring Rotates")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Rotate by")
+                        .font(.callout.weight(.medium))
+
+                    LuminarePicker(
+                        compactElements: DialMenuRotationMode.allCases,
+                        selection: $rotationMode
+                    ) { mode in
+                        Text(mode == .selectionFan ? "Selection Fan" : "Action Ring")
+                    }
+                    .luminareRoundingBehavior(top: true, bottom: true)
                 }
+                .padding(4)
+                .luminareSectionDisableInnerPadding(true)
                 .luminareRoundingBehavior(bottom: true)
             }
         }

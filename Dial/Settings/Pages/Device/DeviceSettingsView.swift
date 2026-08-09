@@ -77,7 +77,7 @@ struct DeviceSettingsView: View {
                     }
 
                     LuminareSection("Input") {
-                        DialToggle("Reverse rotation for all actions", isOn: $directionReversed)
+                        DialToggle("Reverse direction", isOn: $directionReversed)
                             .luminareRoundingBehavior(top: true)
                         LuminareSlider(
                             "Sensitivity",
@@ -85,15 +85,22 @@ struct DeviceSettingsView: View {
                             in: 0.1 ... 10,
                             format: .number.precision(.fractionLength(1))
                         )
-                        DialToggle("Haptic feedback", isOn: $hapticsEnabled)
-                        LuminareButtonRow {
-                            Button("Test haptic") {
-                                device.playSteppedHaptic()
+
+                        VStack(spacing: 4) {
+                            DialToggle("Haptic feedback", isOn: $hapticsEnabled)
+
+                            LuminareButtonRow {
+                                Button("Test haptic") {
+                                    device.playSteppedHaptic()
+                                }
+                                .disabled(!DeviceSettingsPresentation.canTestHaptic(
+                                    isConnected: isConnected,
+                                    hapticsEnabled: hapticsEnabled
+                                ))
                             }
-                            .disabled(!DeviceSettingsPresentation.canTestHaptic(
-                                isConnected: isConnected,
-                                hapticsEnabled: hapticsEnabled
-                            ))
+                            .padding(.horizontal, 4)
+                            .padding(.bottom, 4)
+                            .luminareRoundingBehavior(bottom: true)
                         }
                         .luminareRoundingBehavior(bottom: true)
                     }

@@ -19,38 +19,6 @@ struct DialGestureRecognizerTests {
         #expect(delta == 1)
     }
 
-    @Test func releasedRotationHonorsReversedDirection() {
-        let recognizer = DialGestureRecognizer()
-        recognizer.directionReversedProvider = { true }
-        var gestures: [DialGesture] = []
-        recognizer.handler = { gestures.append($0) }
-
-        recognizer.process(report(button: .released, delta: 2))
-
-        guard case let .rotate(delta, _) = gestures.first else {
-            Issue.record("Expected rotate")
-            return
-        }
-        #expect(delta == -2)
-    }
-
-    @Test func menuRotationHonorsReversedDirection() async {
-        let recognizer = DialGestureRecognizer(
-            configuration: .init(longPressDelay: .milliseconds(5), doublePressInterval: .milliseconds(10))
-        )
-        recognizer.menuActionCountProvider = { 4 }
-        recognizer.menuSensitivityProvider = { 1 }
-        recognizer.directionReversedProvider = { true }
-        var gestures: [DialGesture] = []
-        recognizer.handler = { gestures.append($0) }
-
-        recognizer.process(report(button: .pressed))
-        try? await Task.sleep(for: .milliseconds(15))
-        recognizer.process(report(button: .pressed, delta: 90))
-
-        #expect(gestures == [.menuBegan, .menuChanged(delta: -1)])
-    }
-
     @Test func pressedRotationCancelsMenuAndEmitsModifiedRotation() async {
         let recognizer = DialGestureRecognizer(
             configuration: .init(longPressDelay: .milliseconds(10), doublePressInterval: .milliseconds(10))

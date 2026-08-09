@@ -1,3 +1,4 @@
+import Defaults
 import Foundation
 import Observation
 
@@ -30,13 +31,18 @@ final class SurfaceDialDevice {
     @ObservationIgnored private let rotationIdleDelay: Duration
     @ObservationIgnored private var rotationIdleTask: Task<Void, Never>?
     @ObservationIgnored private var reportGeneration = 0
+    @ObservationIgnored private let directionReversedProvider: @MainActor () -> Bool
 
     init(
         manager: HIDDeviceManager = .init(),
-        rotationIdleDelay: Duration = .milliseconds(300)
+        rotationIdleDelay: Duration = .milliseconds(300),
+        directionReversedProvider: @escaping @MainActor () -> Bool = {
+            Defaults[.globalDirectionReversed]
+        }
     ) {
         self.manager = manager
         self.rotationIdleDelay = rotationIdleDelay
+        self.directionReversedProvider = directionReversedProvider
         manager.eventHandler = { [weak self] event in
             Task { @MainActor [weak self] in
                 self?.handle(event)
@@ -85,11 +91,15 @@ final class SurfaceDialDevice {
                 connectionState = .discovering
             }
         case let .report(report):
-            accept(report)
-            onReport?(report)
+            process(report)
         case let .failure(failure):
             connectionState = .failed(failure)
         }
+    }
+
+    func process(_ report: SurfaceDialReport) {
+        accept(report)
+        onReport?(Self.routedReport(report, directionReversed: directionReversedProvider()))
     }
 
     func accept(_ report: SurfaceDialReport) {
@@ -115,6 +125,19 @@ final class SurfaceDialDevice {
             displayedRotationDelta = 0
             rotationIdleTask = nil
         }
+    }
+
+    nonisolated static func routedReport(
+        _ report: SurfaceDialReport,
+        directionReversed: Bool
+    ) -> SurfaceDialReport {
+        guard directionReversed, report.rotationDelta != 0 else { return report }
+        return SurfaceDialReport(
+            buttonState: report.buttonState,
+            rotationDelta: -report.rotationDelta,
+            timestamp: report.timestamp,
+            bytes: report.bytes
+        )
     }
 
     private func cancelRotationIdleReset() {

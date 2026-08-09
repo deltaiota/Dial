@@ -61,6 +61,7 @@ struct AboutSettingsView: View {
             .onHover { model.isHoveringHeader = $0 }
             .animation(animation, value: model.isHoveringHeader)
             .animation(animation, value: model.didCopyVersion)
+            .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 
@@ -76,6 +77,7 @@ struct AboutSettingsView: View {
                 }
                 .disabled(model.updateState == .checking)
             }
+            .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 
@@ -85,6 +87,7 @@ struct AboutSettingsView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(8)
+                .luminareRoundingBehavior(top: true)
 
             LuminareButtonRow {
                 Button("Open GitHub") {
@@ -94,12 +97,14 @@ struct AboutSettingsView: View {
                     openURL(model.repositoryURL.appending(path: "issues/new"))
                 }
             }
+            .luminareRoundingBehavior(bottom: true)
         }
     }
 
     private var creditsSection: some View {
         LuminareSection("Acknowledgements") {
             creditRow("Luminare", detail: "Settings design system", url: "https://github.com/MrKai77/Luminare")
+                .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 

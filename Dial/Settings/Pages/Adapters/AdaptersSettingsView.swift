@@ -17,8 +17,9 @@ struct AdaptersSettingsView: View {
                     )
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 32)
+                    .luminareRoundingBehavior(top: true, bottom: true)
                 } else {
-                    ForEach(registry.adapters) { adapter in
+                    ForEach(Array(registry.adapters.enumerated()), id: \.element.id) { index, adapter in
                         HStack {
                             Image(systemName: "puzzlepiece.extension.fill")
                                 .foregroundStyle(.tint)
@@ -30,6 +31,10 @@ struct AdaptersSettingsView: View {
                             }
                             Spacer()
                         }
+                        .luminareRoundingBehavior(
+                            top: index == registry.adapters.startIndex,
+                            bottom: index == registry.adapters.index(before: registry.adapters.endIndex)
+                        )
                     }
                 }
             }
@@ -37,6 +42,7 @@ struct AdaptersSettingsView: View {
             LuminareSection("Manage Adapters") {
                 ExtensionBrowserView()
                     .frame(height: 240)
+                    .luminareRoundingBehavior(top: true, bottom: true)
             }
         }
     }

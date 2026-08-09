@@ -9,7 +9,8 @@ struct ActionsSettingsView: View {
     var body: some View {
         LuminareForm {
             LuminareSection("Available Actions") {
-                ForEach(actions) { action in
+                ForEach(actions.indices, id: \.self) { index in
+                    let action = actions[index]
                     DialToggle(
                         isOn: Binding(
                             get: { activeActionIDs.contains(action.id) },
@@ -18,6 +19,10 @@ struct ActionsSettingsView: View {
                     ) {
                         Label(action.name, systemImage: action.symbolName)
                     }
+                    .luminareRoundingBehavior(
+                        top: index == actions.startIndex,
+                        bottom: index == actions.index(before: actions.endIndex)
+                    )
                 }
             }
 
@@ -25,6 +30,7 @@ struct ActionsSettingsView: View {
                 Text("Hold the dial to open the menu, rotate to choose an action, and release to commit the selection.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .luminareRoundingBehavior(top: true, bottom: true)
             }
         }
     }

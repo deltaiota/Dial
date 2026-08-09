@@ -16,10 +16,12 @@ struct GeneralSettingsView: View {
                         set: { LaunchAtLogin.isEnabled = $0 }
                     )
                 )
+                .luminareRoundingBehavior(top: true, bottom: true)
             }
 
             LuminareSection("Menu Bar") {
                 DialToggle("Hide menu bar icon", isOn: $hideMenuBarIcon)
+                    .luminareRoundingBehavior(top: true, bottom: true)
             }
         }
     }

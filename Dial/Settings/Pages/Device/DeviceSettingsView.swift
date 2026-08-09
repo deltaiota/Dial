@@ -4,6 +4,12 @@ import SwiftUI
 import TranslateKit
 
 nonisolated enum DeviceSettingsPresentation {
+    enum RotationDirection: Equatable {
+        case none
+        case clockwise
+        case counterclockwise
+    }
+
     static func artworkOpacity(isConnected: Bool) -> Double {
         isConnected ? 1 : 0.35
     }
@@ -14,6 +20,16 @@ nonisolated enum DeviceSettingsPresentation {
 
     static func canTestHaptic(isConnected: Bool, hapticsEnabled: Bool) -> Bool {
         isConnected && hapticsEnabled
+    }
+
+    static func isPressed(_ report: SurfaceDialReport?) -> Bool {
+        report?.buttonState == .pressed
+    }
+
+    static func rotationDirection(_ delta: Int) -> RotationDirection {
+        if delta > 0 { return .clockwise }
+        if delta < 0 { return .counterclockwise }
+        return .none
     }
 }
 
@@ -29,7 +45,7 @@ struct DeviceSettingsView: View {
             Image("DialModel")
                 .resizable()
                 .scaledToFit()
-                .frame(height: 110)
+                .frame(height: 72)
                 .frame(maxWidth: .infinity)
                 .saturation(DeviceSettingsPresentation.artworkSaturation(isConnected: isConnected))
                 .opacity(DeviceSettingsPresentation.artworkOpacity(isConnected: isConnected))
@@ -53,10 +69,12 @@ struct DeviceSettingsView: View {
                 } action: {
                     device.reconnect()
                 }
+                .luminareRoundingBehavior(top: true, bottom: true)
             }
 
             LuminareSection("Input") {
                 DialToggle("Reverse direction", isOn: $directionReversed)
+                    .luminareRoundingBehavior(top: true)
                 LuminareSlider(
                     "Sensitivity",
                     value: $sensitivity,
@@ -73,22 +91,107 @@ struct DeviceSettingsView: View {
                         hapticsEnabled: hapticsEnabled
                     ))
                 }
+                .luminareRoundingBehavior(bottom: true)
             }
 
-            if let report = device.lastReport {
-                LuminareSection("Latest Report") {
-                    LabeledContent("Button", value: report.buttonState == .pressed ? #tk("Pressed") : #tk("Released"))
-                    LabeledContent("Rotation", value: report.rotationDelta.formatted())
-                    LabeledContent("Bytes", value: report.bytes.map { String(format: "%02X", $0) }.joined(separator: " "))
-                        .fontDesign(.monospaced)
-                }
-            }
+            latestReportSection
         }
         .onChange(of: hapticsEnabled) {
             let feedback = hapticsEnabled
                 ? ActionRouter.shared.currentAction?.rotationFeedback ?? .none
                 : .none
             device.configureRotationFeedback(feedback)
+        }
+    }
+
+    private var latestReportSection: some View {
+        LuminareSection("Latest Report") {
+            HStack(spacing: 28) {
+                rotationKnob
+
+                VStack(alignment: .leading, spacing: 8) {
+                    reportRow(symbol: buttonSymbol, title: #tk("Button"), value: buttonValue)
+                    reportRow(symbol: rotationSymbol, title: #tk("Rotation"), value: rotationValue)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity)
+            .frame(height: 116)
+            .opacity(isConnected ? 1 : 0.4)
+            .disabled(!isConnected)
+            .animation(.smooth(duration: 0.2), value: isConnected)
+            .luminareRoundingBehavior(top: true, bottom: true)
+        }
+    }
+
+    private var rotationKnob: some View {
+        ZStack {
+            Circle()
+                .fill(isButtonPressed ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+
+            ForEach(0 ..< 18, id: \.self) { marker in
+                Capsule()
+                    .fill(isButtonPressed ? AnyShapeStyle(selectedMarkerColor) : AnyShapeStyle(.secondary.opacity(0.45)))
+                    .frame(width: 2, height: 6)
+                    .offset(y: -35)
+                    .rotationEffect(.degrees(Double(marker) * 20))
+            }
+        }
+        .frame(width: 88, height: 88)
+        .rotationEffect(.degrees(Double(device.rawRotationDegrees)))
+        .animation(.smooth(duration: 0.15), value: isButtonPressed)
+        .accessibilityHidden(true)
+    }
+
+    private func reportRow(symbol: String, title: String, value: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 28, height: 18)
+            Text(title)
+                .font(.callout.weight(.semibold))
+                .frame(width: 64, alignment: .leading)
+            Text(value)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .frame(height: 22)
+    }
+
+    private var selectedMarkerColor: Color {
+        Color(nsColor: .alternateSelectedControlTextColor)
+    }
+
+    private var isButtonPressed: Bool {
+        DeviceSettingsPresentation.isPressed(device.lastReport)
+    }
+
+    private var buttonSymbol: String {
+        isButtonPressed ? "circle.fill" : "circle"
+    }
+
+    private var buttonValue: String {
+        isButtonPressed ? #tk("Pressing") : #tk("Released")
+    }
+
+    private var rotationDirection: DeviceSettingsPresentation.RotationDirection {
+        DeviceSettingsPresentation.rotationDirection(device.displayedRotationDelta)
+    }
+
+    private var rotationSymbol: String {
+        switch rotationDirection {
+        case .none: "pause"
+        case .clockwise: "chevron.right.2"
+        case .counterclockwise: "chevron.left.2"
+        }
+    }
+
+    private var rotationValue: String {
+        switch rotationDirection {
+        case .none: #tk("None")
+        case .clockwise: #tk("Clockwise")
+        case .counterclockwise: #tk("Counterclockwise")
         }
     }
 

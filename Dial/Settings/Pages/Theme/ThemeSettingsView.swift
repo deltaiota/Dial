@@ -15,11 +15,13 @@ struct ThemeSettingsView: View {
                 ) { mode in
                     Text(mode.title)
                 }
+                .luminareRoundingBehavior(top: true, bottom: true)
             }
 
             if colorMode == .custom {
                 LuminareSection("Custom Color") {
                     LuminareColorPicker(color: $customPrimary, style: .textFieldWithColorWell())
+                        .luminareRoundingBehavior(top: true, bottom: true)
                 }
             }
         }

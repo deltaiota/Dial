@@ -8,13 +8,9 @@ import SwiftUI
 
         var body: some View {
             LuminareView {
-                LuminarePane(title) {
-                    content()
-                }
-                .frame(width: 390, height: 620)
-                .luminareFormLayout(.form)
-                .environment(\.appearsActive, true)
+                content()
             }
+            .frame(width: 390, height: 620)
             .luminareTint(overridingWith: .blue)
         }
     }

@@ -10,8 +10,8 @@ enum DialMenuRotationMode: String, CaseIterable, Codable, Defaults.Serializable,
 
     var image: Image {
         switch self {
-        case .selectionFan: Image("Symbols/dial.selectionfan.rotate.fill")
-        case .dialPan: Image(systemSymbol: .arrowTrianglehead2ClockwiseRotate90)
+        case .selectionFan: Image("Symbols/dial.selectionfan.rotate")
+        case .dialPan: Image(systemSymbol: .arrowTrianglehead2ClockwiseRotate90Circle)
         }
     }
 

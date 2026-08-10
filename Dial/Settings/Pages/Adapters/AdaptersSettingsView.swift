@@ -49,24 +49,10 @@ struct AdaptersSettingsView: View {
                 .luminareRoundingBehavior(top: true, bottom: true)
             }
             .luminareModal(isPresented: $isManagingAdapters) {
-                VStack(spacing: 0) {
-                    HStack {
-                        Text("Manage Adapters")
-                            .font(.title2.weight(.semibold))
-                        Spacer()
-                        Button("Done") {
-                            isManagingAdapters = false
-                        }
-                    }
-                    .padding(16)
-
-                    Divider()
-
-                    ExtensionBrowserView()
-                }
-                .frame(width: 520, height: 420)
+                ExtensionBrowserSheet(isManagingAdapters: $isManagingAdapters)
             }
             .luminareModalCornerRadius(20)
+            .luminareModalClosesOnDefocus()
         }
     }
 

@@ -16,48 +16,34 @@ struct ExtensionBrowserView: NSViewControllerRepresentable {
 
 struct ExtensionBrowserSheet: View {
     @Binding var isManagingAdapters: Bool
-    @Environment(\.luminareCornerRadii) private var cornerRadii
+    let height: CGFloat = 420
 
     var body: some View {
-        LuminareSection {
-            ExtensionBrowserView()
-                .clipShape(
-                    UnevenRoundedRectangle(
-                        cornerRadii: .init(
-                            topLeading: cornerRadii.topLeading,
-                            bottomLeading: 4,
-                            bottomTrailing: 4,
-                            topTrailing: cornerRadii.topTrailing
-                        )
-                    )
-                )
-                .luminareSectionDisableInnerPadding(true)
-
-            HStack {
+        LuminareForm {
+            VStack(alignment: .center) {
                 Text("Manage Adapters")
-                    .font(.title2.weight(.semibold))
-
-                Spacer()
-
-                Button {
-                    isManagingAdapters = false
-                } label: {
-                    Text(TK.Action.done)
-                        .padding(.horizontal)
-                        .keyboardShortcut(.escape, modifiers: [])
-                }
-                .aspectRatio(contentMode: .fit)
+                    .bold()
             }
-            .frame(height: 32)
-            .padding()
-            .luminareSectionDisableInnerPadding(true)
+            .frame(maxWidth: .infinity)
+            
+            LuminareSection(outerPadding: 0) {
+                ExtensionBrowserView()
+                    .background {
+                        Rectangle()
+                            .fill(.windowBackground)
+                    }
+                    .clipShape(.rect(cornerRadius: 8))
+            }
+            .frame(height: height - 112)
+            .fixedSize(horizontal: false, vertical: true)
+
+            Button(TK.Action.done) {
+                isManagingAdapters = false
+            }
+            .buttonStyle(.luminare(overrideUseMainStyle: true))
+            .luminareCornerRadius(8)
         }
-        .background {
-            UnevenRoundedRectangle(cornerRadii: cornerRadii)
-                .fill(.windowBackground)
-        }
-        .luminareFilledStates(.none)
-        .frame(width: 520, height: 420)
+        .frame(width: 520, height: height)
     }
 }
 

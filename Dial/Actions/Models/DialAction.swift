@@ -76,24 +76,99 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         var configuration: [String: DialAdapterConfigurationValue] = [:]
     }
 
+    struct ApplicationCompatibility: Codable, Hashable {
+        enum Mode: String, CaseIterable, Codable {
+            case blacklist
+            case whitelist
+        }
+
+        static let allApplications = Self(mode: .blacklist, bundleIdentifiers: [])
+
+        var mode: Mode
+        var bundleIdentifiers: [String]
+
+        func allows(bundleIdentifier: String?) -> Bool {
+            guard let bundleIdentifier else { return mode == .blacklist }
+            let containsApplication = bundleIdentifiers.contains(bundleIdentifier)
+            return mode == .whitelist ? containsApplication : !containsApplication
+        }
+    }
+
     let id: UUID
     var name: String
     var symbolName: String
     var kind: Kind
+    var directionReversed: Bool
+    var sensitivity: Double
     var hapticsEnabled: Bool
+    var defaultApplicationCompatibility: ApplicationCompatibility
+    var applicationCompatibilityOverride: ApplicationCompatibility?
 
     init(
         id: UUID = UUID(),
         name: String,
         symbolName: String,
         kind: Kind,
-        hapticsEnabled: Bool = true
+        directionReversed: Bool = false,
+        sensitivity: Double = 1,
+        hapticsEnabled: Bool = true,
+        defaultApplicationCompatibility: ApplicationCompatibility = .allApplications,
+        applicationCompatibilityOverride: ApplicationCompatibility? = nil
     ) {
         self.id = id
         self.name = name
         self.symbolName = symbolName
         self.kind = kind
+        self.directionReversed = directionReversed
+        self.sensitivity = sensitivity
         self.hapticsEnabled = hapticsEnabled
+        self.defaultApplicationCompatibility = defaultApplicationCompatibility
+        self.applicationCompatibilityOverride = applicationCompatibilityOverride
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.symbolName = try container.decode(String.self, forKey: .symbolName)
+        self.kind = try container.decode(Kind.self, forKey: .kind)
+        self.directionReversed = try container.decodeIfPresent(Bool.self, forKey: .directionReversed) ?? false
+        self.sensitivity = try container.decodeIfPresent(Double.self, forKey: .sensitivity) ?? 1
+        self.hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
+        self.defaultApplicationCompatibility = try container.decodeIfPresent(
+            ApplicationCompatibility.self,
+            forKey: .defaultApplicationCompatibility
+        ) ?? .allApplications
+        self.applicationCompatibilityOverride = try container.decodeIfPresent(
+            ApplicationCompatibility.self,
+            forKey: .applicationCompatibilityOverride
+        )
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(symbolName, forKey: .symbolName)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(directionReversed, forKey: .directionReversed)
+        try container.encode(sensitivity, forKey: .sensitivity)
+        try container.encode(hapticsEnabled, forKey: .hapticsEnabled)
+        try container.encode(defaultApplicationCompatibility, forKey: .defaultApplicationCompatibility)
+        try container.encodeIfPresent(applicationCompatibilityOverride, forKey: .applicationCompatibilityOverride)
+    }
+
+    var effectiveSensitivity: Double {
+        min(max(sensitivity, 0.1), 10)
+    }
+
+    var applicationCompatibility: ApplicationCompatibility {
+        get { applicationCompatibilityOverride ?? defaultApplicationCompatibility }
+        set { applicationCompatibilityOverride = newValue }
+    }
+
+    func isCompatible(with bundleIdentifier: String?) -> Bool {
+        applicationCompatibility.allows(bundleIdentifier: bundleIdentifier)
     }
 
     var rotationFeedback: DialRotationFeedback {
@@ -106,6 +181,18 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case .adapter, .none:
             .none
         }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case symbolName
+        case kind
+        case directionReversed
+        case sensitivity
+        case hapticsEnabled
+        case defaultApplicationCompatibility
+        case applicationCompatibilityOverride
     }
 }
 

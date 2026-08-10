@@ -28,8 +28,14 @@ struct DialAdapterProtocolTests {
             identifier: "example.adapter",
             name: "Example",
             version: "1.0",
-            supportedBundleIdentifiers: ["com.example.Editor"],
-            actions: [.init(id: "timeline", name: "Timeline", symbolName: "film.stack")],
+            actions: [
+                .init(
+                    id: "timeline",
+                    name: "Timeline",
+                    symbolName: "film.stack",
+                    availability: .applications(["com.example.Editor"])
+                )
+            ],
             configuration: [
                 .init(
                     id: "step",

@@ -35,9 +35,9 @@
 - A short press is deferred until the double-press interval expires. A second press cancels the pending single action instead of executing and undoing it.
 - Rotation while pressed cancels long-press menu activation. Holding without rotation opens the menu; release commits its selection.
 - While the menu is active, raw physical degrees accumulate until crossing `360 / actionCount`; only then does selection advance and haptics fire.
-- Dial menu sensitivity scales physical degrees into virtual degrees (`virtual = physical × sensitivity`). It defaults to `2.0`, is constrained to `0.1...10.0`, and remains a menu-wide preference until per-action configuration is redesigned.
-- Continuous scrolling never queues haptic output. Stepped scrolling emits one detent haptic per logical scroll step.
-- Defaults stores stable action IDs and typed action values. Frontmost application assignments resolve to those IDs and fall back to the global action order.
+- Dial-menu sensitivity scales physical degrees into virtual menu degrees (`virtual = physical × sensitivity`). Action execution instead uses each action's `0.1...10.0` sensitivity with fractional carry, so stepped and continuous actions share deterministic scaling.
+- Global direction is applied at device ingress. The Actions-scope and per-action reverse toggles then compose by parity for action execution without changing menu navigation. Action haptics require both the global and per-action toggles.
+- Defaults stores stable action IDs and typed action values. Frontmost application assignments resolve to those IDs and fall back to the global action order. Each action also carries a provider compatibility default plus an optional user blacklist/whitelist override; the router excludes incompatible actions.
 - Only the host synthesizes system input. Future adapters request bounded host actions rather than receiving Accessibility or raw HID access.
 
 ## 2026-08-07 — Settings and dial menu
@@ -52,6 +52,7 @@
 - The host defines the external `d.iota.Dial.adapter` extension point and discovers adapters with the macOS 15 identity sequence or the macOS 26 monitor.
 - Extensions run sandboxed and exchange versioned binary property-list messages through one `NSXPCConnection` interface from `DialAdapterKit`.
 - The host owns process lifetime and invalidation. Extension metadata and actions are negotiated before a session begins.
+- Adapter actions declare either general availability or a default application whitelist. The Add picker groups unconfigured actions by provider, with Builtin first and adapter providers sorted by name.
 
 ## 2026-08-07 — DaVinci Resolve adapter
 

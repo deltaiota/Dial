@@ -1,0 +1,240 @@
+import AppKit
+import Luminare
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct ActionDetailsView: View {
+    private enum Tab: CaseIterable, Equatable {
+        case input
+        case applications
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .input: "Input"
+            case .applications: "Applications"
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .input: "dial.medium"
+            case .applications: "app.badge"
+            }
+        }
+    }
+
+    @Binding var action: DialAction
+    @State private var selectedTab = Tab.input
+    @State private var selectedApplications: Set<String> = []
+
+    @Environment(\.luminareAnimation) private var animation
+
+    var body: some View {
+        LuminareForm {
+            LuminareSection {
+                LuminarePicker(elements: Tab.allCases, selection: $selectedTab, columns: 2) { tab in
+                    HStack(spacing: 6) {
+                        Image(systemName: tab.systemImage)
+                        Text(tab.title)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .luminareRoundingBehavior(top: true, bottom: true)
+            }
+
+            switch selectedTab {
+            case .input:
+                inputSettings
+            case .applications:
+                applicationSettings
+            }
+        }
+        .animation(animation, value: selectedTab)
+    }
+
+    private var inputSettings: some View {
+        LuminareSection("Input") {
+            DialToggle("Reverse direction", isOn: $action.directionReversed)
+                .luminareRoundingBehavior(top: true)
+
+            LuminareSlider(
+                "Sensitivity",
+                value: $action.sensitivity,
+                in: 0.1 ... 10,
+                format: .number.precision(.fractionLength(1))
+            )
+
+            DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
+                .luminareRoundingBehavior(bottom: true)
+        }
+    }
+
+    @ViewBuilder
+    private var applicationSettings: some View {
+        LuminareSection("Mode") {
+            LuminarePicker(
+                elements: DialAction.ApplicationCompatibility.Mode.allCases,
+                selection: compatibilityMode,
+                columns: 2
+            ) { mode in
+                Text(mode.title)
+                    .frame(maxWidth: .infinity)
+            }
+            .luminareRoundingBehavior(top: true, bottom: true)
+        }
+
+        LuminareSection {
+            LuminareButtonRow {
+                Button("Add", action: showApplicationChooser)
+
+                Button("Remove", role: .destructive, action: removeSelectedApplications)
+                    .disabled(selectedApplications.isEmpty)
+                    .keyboardShortcut(.delete)
+            }
+            .luminareRoundingBehavior(top: true)
+
+            LuminareList(
+                items: compatibilityBundleIdentifiers,
+                selection: $selectedApplications,
+                id: \.self
+            ) { bundleIdentifier in
+                ActionApplicationRow(bundleIdentifier: bundleIdentifier.wrappedValue)
+            } emptyView: {
+                HStack {
+                    Spacer()
+                    VStack {
+                        Text("No applications")
+                            .font(.title3)
+                        Text("Press \"Add\" to add an application")
+                            .font(.caption)
+                    }
+                    Spacer()
+                }
+                .foregroundStyle(.secondary)
+                .padding()
+            }
+            .luminareRoundingBehavior(bottom: true)
+        }
+
+        LuminareSection {
+            LuminareButtonRow {
+                Button("Revert to Default", action: revertCompatibility)
+                    .disabled(action.applicationCompatibilityOverride == nil)
+            }
+            .luminareRoundingBehavior(top: true, bottom: true)
+        }
+    }
+
+    private var compatibilityMode: Binding<DialAction.ApplicationCompatibility.Mode> {
+        Binding(
+            get: { action.applicationCompatibility.mode },
+            set: { mode in
+                var compatibility = action.applicationCompatibility
+                compatibility.mode = mode
+                action.applicationCompatibilityOverride = compatibility
+            }
+        )
+    }
+
+    private var compatibilityBundleIdentifiers: Binding<[String]> {
+        Binding(
+            get: { action.applicationCompatibility.bundleIdentifiers },
+            set: { bundleIdentifiers in
+                var compatibility = action.applicationCompatibility
+                compatibility.bundleIdentifiers = bundleIdentifiers
+                action.applicationCompatibilityOverride = compatibility
+            }
+        )
+    }
+
+    private func showApplicationChooser() {
+        Task { @MainActor in
+            guard let window = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first(where: \.isVisible) else { return }
+            let panel = NSOpenPanel()
+            panel.worksWhenModal = true
+            panel.allowsMultipleSelection = true
+            panel.canChooseDirectories = false
+            panel.canChooseFiles = true
+            panel.allowedContentTypes = [.application]
+            panel.allowsOtherFileTypes = false
+            panel.resolvesAliases = true
+            panel.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
+
+            guard await panel.beginSheetModal(for: window) == .OK else { return }
+            var bundleIdentifiers = action.applicationCompatibility.bundleIdentifiers
+            for url in panel.urls {
+                guard let bundleIdentifier = Bundle(url: url)?.bundleIdentifier,
+                      !bundleIdentifiers.contains(bundleIdentifier)
+                else { continue }
+                bundleIdentifiers.append(bundleIdentifier)
+            }
+            var compatibility = action.applicationCompatibility
+            compatibility.bundleIdentifiers = bundleIdentifiers
+            action.applicationCompatibilityOverride = compatibility
+        }
+    }
+
+    private func removeSelectedApplications() {
+        var compatibility = action.applicationCompatibility
+        compatibility.bundleIdentifiers.removeAll(where: selectedApplications.contains)
+        action.applicationCompatibilityOverride = compatibility
+        selectedApplications = []
+    }
+
+    private func revertCompatibility() {
+        action.applicationCompatibilityOverride = nil
+        selectedApplications = []
+    }
+}
+
+private struct ActionApplicationRow: View {
+    let bundleIdentifier: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(nsImage: icon)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 28, height: 28)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(displayName)
+                    .lineLimit(1)
+                Text(bundleIdentifier)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private var applicationURL: URL? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier)
+    }
+
+    private var displayName: String {
+        guard let applicationURL else { return bundleIdentifier }
+        return Bundle(url: applicationURL)?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? Bundle(url: applicationURL)?.object(forInfoDictionaryKey: "CFBundleName") as? String
+            ?? applicationURL.deletingPathExtension().lastPathComponent
+    }
+
+    private var icon: NSImage {
+        guard let applicationURL else {
+            return NSWorkspace.shared.icon(for: .applicationBundle)
+        }
+        return NSWorkspace.shared.icon(forFile: applicationURL.path)
+    }
+}
+
+private extension DialAction.ApplicationCompatibility.Mode {
+    var title: LocalizedStringKey {
+        switch self {
+        case .blacklist: "Blacklist"
+        case .whitelist: "Whitelist"
+        }
+    }
+}

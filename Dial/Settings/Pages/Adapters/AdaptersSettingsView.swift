@@ -52,7 +52,7 @@ struct AdaptersSettingsView: View {
                 ExtensionBrowserSheet(isManagingAdapters: $isManagingAdapters)
             }
             .luminareModalCornerRadius(20)
-            .luminareModalClosesOnDefocus()
+            .luminareModalClosesOnDefocus(false)
         }
     }
 

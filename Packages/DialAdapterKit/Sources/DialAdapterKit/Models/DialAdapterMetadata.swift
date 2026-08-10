@@ -4,7 +4,6 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
     public let identifier: String
     public let name: String
     public let version: String
-    public let supportedBundleIdentifiers: [String]
     public let actions: [DialAdapterAction]
     public let configuration: [DialAdapterConfigurationField]
 
@@ -12,35 +11,67 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         identifier: String,
         name: String,
         version: String,
-        supportedBundleIdentifiers: [String],
         actions: [DialAdapterAction],
         configuration: [DialAdapterConfigurationField] = []
     ) {
         self.identifier = identifier
         self.name = name
         self.version = version
-        self.supportedBundleIdentifiers = supportedBundleIdentifiers
         self.actions = actions
         self.configuration = configuration
     }
 }
 
 public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
+    public enum Availability: Codable, Equatable, Sendable {
+        case general
+        case applications([String])
+    }
+
     public let id: String
     public let name: String
     public let symbolName: String
     public let description: String?
+    public let availability: Availability
 
     public init(
         id: String,
         name: String,
         symbolName: String,
-        description: String? = nil
+        description: String? = nil,
+        availability: Availability = .general
     ) {
         self.id = id
         self.name = name
         self.symbolName = symbolName
         self.description = description
+        self.availability = availability
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.symbolName = try container.decode(String.self, forKey: .symbolName)
+        self.description = try container.decodeIfPresent(String.self, forKey: .description)
+        self.availability = try container.decodeIfPresent(Availability.self, forKey: .availability) ?? .general
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(symbolName, forKey: .symbolName)
+        try container.encodeIfPresent(description, forKey: .description)
+        try container.encode(availability, forKey: .availability)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case symbolName
+        case description
+        case availability
     }
 }
 

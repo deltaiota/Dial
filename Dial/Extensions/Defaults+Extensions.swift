@@ -5,6 +5,7 @@ import SwiftUI
 extension Defaults.Keys {
     static let globalDirectionReversed = Key<Bool>("globalDirectionReversed", default: false)
     static let globalHapticsEnabled = Key<Bool>("globalHapticsEnabled", default: true)
+    static let actionsDirectionReversed = Key<Bool>("actionsDirectionReversed", default: false)
 
     static let systemActions = Key<[DialAction]>("systemActions", default: SystemActionCatalog.defaults)
     static let activeActionIDs = Key<[UUID]>(

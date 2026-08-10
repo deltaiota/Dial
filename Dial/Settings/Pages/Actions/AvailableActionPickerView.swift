@@ -7,6 +7,40 @@ nonisolated enum AvailableActionPickerModel {
         catalog.filter { $0.kind != .none && !existingIDs.contains($0.id) }
     }
 
+    static func availableProviders(
+        _ providers: [ActionProvider],
+        existingIDs: Set<UUID>
+    ) -> [ActionProvider] {
+        providers.compactMap { provider in
+            let actions = availableActions(catalog: provider.actions, existingIDs: existingIDs)
+            guard !actions.isEmpty else { return nil }
+            return ActionProvider(
+                id: provider.id,
+                name: provider.name,
+                actions: actions,
+                isBuiltin: provider.isBuiltin
+            )
+        }
+        .sorted { lhs, rhs in
+            if lhs.isBuiltin != rhs.isBuiltin { return lhs.isBuiltin }
+            let comparison = lhs.name.localizedStandardCompare(rhs.name)
+            return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
+        }
+    }
+
+    static func filteredProviders(_ providers: [ActionProvider], query: String) -> [ActionProvider] {
+        providers.compactMap { provider in
+            let actions = filteredActions(provider.actions, query: query)
+            guard !actions.isEmpty else { return nil }
+            return ActionProvider(
+                id: provider.id,
+                name: provider.name,
+                actions: actions,
+                isBuiltin: provider.isBuiltin
+            )
+        }
+    }
+
     static func filteredActions(_ actions: [DialAction], query: String) -> [DialAction] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return actions }
@@ -38,14 +72,14 @@ nonisolated enum AvailableActionPickerModel {
 }
 
 struct AvailableActionPickerView: View {
-    let actions: [DialAction]
+    let providers: [ActionProvider]
     let onSelect: (DialAction) -> Void
 
     @State private var searchText = ""
     @FocusState private var isSearchFocused: Bool
 
-    private var filteredActions: [DialAction] {
-        AvailableActionPickerModel.filteredActions(actions, query: searchText)
+    private var filteredProviders: [ActionProvider] {
+        AvailableActionPickerModel.filteredProviders(providers, query: searchText)
     }
 
     var body: some View {
@@ -57,7 +91,7 @@ struct AvailableActionPickerView: View {
 
             Divider()
 
-            if filteredActions.isEmpty {
+            if filteredProviders.isEmpty {
                 ContentUnavailableView(
                     searchText.isEmpty ? "All Actions Added" : "No Results",
                     systemImage: "magnifyingglass"
@@ -65,25 +99,34 @@ struct AvailableActionPickerView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(showsIndicators: false) {
-                    LazyVStack(spacing: 4) {
-                        ForEach(filteredActions) { action in
-                            Button {
-                                onSelect(action)
-                            } label: {
-                                HStack(spacing: 8) {
-                                    Image(systemName: action.symbolName)
-                                        .frame(width: 18)
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(filteredProviders) { provider in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(provider.name)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 8)
 
-                                    Text(action.name)
-                                        .lineLimit(1)
+                                ForEach(provider.actions) { action in
+                                    Button {
+                                        onSelect(action)
+                                    } label: {
+                                        HStack(spacing: 8) {
+                                            Image(systemName: action.symbolName)
+                                                .frame(width: 18)
 
-                                    Spacer()
+                                            Text(action.name)
+                                                .lineLimit(1)
+
+                                            Spacer()
+                                        }
+                                        .padding(.horizontal, 8)
+                                    }
+                                    .buttonStyle(.luminare)
+                                    .luminareRoundingBehavior(top: true, bottom: true)
+                                    .luminareMinHeight(32)
                                 }
-                                .padding(.horizontal, 8)
                             }
-                            .buttonStyle(.luminare)
-                            .luminareRoundingBehavior(top: true, bottom: true)
-                            .luminareMinHeight(32)
                         }
                     }
                     .padding(8)

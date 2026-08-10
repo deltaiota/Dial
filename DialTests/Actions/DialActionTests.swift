@@ -35,6 +35,157 @@ struct DialActionTests {
         #expect(matches.map(\.id) == [SystemActionCatalog.brightnessID])
     }
 
+    @Test func availableProvidersKeepBuiltinFirstAndSortAdapters() {
+        let builtin = ActionProvider.builtin(actions: [SystemActionCatalog.defaults[0]])
+        let beta = ActionProvider(
+            id: "beta",
+            name: "Beta",
+            actions: [SystemActionCatalog.defaults[1]],
+            isBuiltin: false
+        )
+        let alpha = ActionProvider(
+            id: "alpha",
+            name: "Alpha",
+            actions: [SystemActionCatalog.defaults[2]],
+            isBuiltin: false
+        )
+
+        let providers = AvailableActionPickerModel.availableProviders(
+            [beta, builtin, alpha],
+            existingIDs: []
+        )
+
+        #expect(providers.map(\.id) == [ActionProvider.builtinID, "alpha", "beta"])
+    }
+
+    @Test func availableProvidersHideFullyAddedCategoriesAndEmptySearchResults() {
+        let builtin = ActionProvider.builtin(actions: [SystemActionCatalog.defaults[0]])
+        let adapter = ActionProvider(
+            id: "adapter",
+            name: "Adapter",
+            actions: [SystemActionCatalog.defaults[1]],
+            isBuiltin: false
+        )
+        let available = AvailableActionPickerModel.availableProviders(
+            [builtin, adapter],
+            existingIDs: [SystemActionCatalog.scrollID]
+        )
+
+        #expect(available.map(\.id) == ["adapter"])
+        #expect(AvailableActionPickerModel.filteredProviders(available, query: "missing").isEmpty)
+    }
+
+    @Test func scopedDirectionUsesGlobalActionsAndPerActionParity() {
+        #expect(!ActionInputResolver.directionIsReversed(
+            globalDirectionReversed: false,
+            actionsDirectionReversed: false,
+            actionDirectionReversed: false
+        ))
+        #expect(ActionInputResolver.directionIsReversed(
+            globalDirectionReversed: true,
+            actionsDirectionReversed: false,
+            actionDirectionReversed: false
+        ))
+        #expect(!ActionInputResolver.directionIsReversed(
+            globalDirectionReversed: true,
+            actionsDirectionReversed: true,
+            actionDirectionReversed: false
+        ))
+        #expect(ActionInputResolver.directionIsReversed(
+            globalDirectionReversed: true,
+            actionsDirectionReversed: true,
+            actionDirectionReversed: true
+        ))
+    }
+
+    @Test func perActionSensitivityAccumulatesFractionalRotation() {
+        var transformer = ActionInputTransformer()
+        let action = DialAction(
+            name: "Slow",
+            symbolName: "tortoise",
+            kind: .volume,
+            sensitivity: 0.5
+        )
+
+        #expect(transformer.transform(
+            .rotate(delta: 1, velocity: 4),
+            for: action,
+            actionsDirectionReversed: false
+        ) == nil)
+        #expect(transformer.transform(
+            .rotate(delta: 1, velocity: 4),
+            for: action,
+            actionsDirectionReversed: false
+        ) == .rotate(delta: 1, velocity: 2))
+    }
+
+    @Test func actionAndActionsDirectionReversalsCancel() {
+        var transformer = ActionInputTransformer()
+        let action = DialAction(
+            name: "Reverse",
+            symbolName: "arrow.left.arrow.right",
+            kind: .volume,
+            directionReversed: true
+        )
+
+        #expect(transformer.transform(
+            .rotate(delta: 1, velocity: 4),
+            for: action,
+            actionsDirectionReversed: true
+        ) == .rotate(delta: 1, velocity: 4))
+    }
+
+    @Test func hapticsRequireGlobalAndPerActionEnablement() {
+        #expect(ActionInputResolver.hapticsEnabled(globalEnabled: true, actionEnabled: true))
+        #expect(!ActionInputResolver.hapticsEnabled(globalEnabled: false, actionEnabled: true))
+        #expect(!ActionInputResolver.hapticsEnabled(globalEnabled: true, actionEnabled: false))
+    }
+
+    @Test func compatibilityOverrideCoversProviderDefaultAndCanRevert() {
+        var action = DialAction(
+            name: "Timeline",
+            symbolName: "film.stack",
+            kind: .volume,
+            defaultApplicationCompatibility: .init(
+                mode: .whitelist,
+                bundleIdentifiers: ["com.example.Editor"]
+            )
+        )
+        #expect(action.isCompatible(with: "com.example.Editor"))
+        #expect(!action.isCompatible(with: "com.example.Other"))
+
+        action.applicationCompatibility = .init(
+            mode: .blacklist,
+            bundleIdentifiers: ["com.example.Blocked"]
+        )
+        #expect(action.isCompatible(with: "com.example.Editor"))
+        #expect(!action.isCompatible(with: "com.example.Blocked"))
+
+        action.applicationCompatibilityOverride = nil
+        #expect(!action.isCompatible(with: "com.example.Other"))
+    }
+
+    @Test func legacyActionsReceiveScopedInputAndCompatibilityDefaults() throws {
+        let original = DialAction(name: "Legacy", symbolName: "clock", kind: .volume)
+        let encoded = try JSONEncoder().encode(original)
+        var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "directionReversed")
+        object.removeValue(forKey: "sensitivity")
+        object.removeValue(forKey: "hapticsEnabled")
+        object.removeValue(forKey: "defaultApplicationCompatibility")
+        object.removeValue(forKey: "applicationCompatibilityOverride")
+
+        let decoded = try JSONDecoder().decode(
+            DialAction.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+
+        #expect(!decoded.directionReversed)
+        #expect(decoded.sensitivity == 1)
+        #expect(decoded.hapticsEnabled)
+        #expect(decoded.applicationCompatibility == .allApplications)
+    }
+
     @Test func keyboardActionRoundTripsThroughCodable() throws {
         let action = DialAction(
             name: "Timeline",

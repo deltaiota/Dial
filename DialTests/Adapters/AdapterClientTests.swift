@@ -40,6 +40,49 @@ struct AdapterClientTests {
         }
         #expect(transport.didInvalidate)
     }
+
+    @Test func adapterActionAvailabilityDefaultsToGeneralWhenMissing() throws {
+        let action = DialAdapterAction(id: "general", name: "General", symbolName: "dial.medium")
+        let encoded = try JSONEncoder().encode(action)
+        var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "availability")
+
+        let decoded = try JSONDecoder().decode(
+            DialAdapterAction.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+
+        #expect(decoded.availability == .general)
+    }
+
+    @Test func appSpecificAdapterActionCreatesWhitelistDefault() async throws {
+        let metadata = DialAdapterMetadata(
+            identifier: "test.adapter",
+            name: "Test Adapter",
+            version: "1.0",
+            actions: [
+                .init(
+                    id: "timeline",
+                    name: "Timeline",
+                    symbolName: "film.stack",
+                    availability: .applications(["com.example.Editor"])
+                )
+            ]
+        )
+        let client = AdapterClient(
+            id: "test.adapter",
+            transport: MockAdapterTransport(metadataResponse: .metadata(metadata))
+        )
+        await client.connect()
+
+        let action = try #require(ActionProviderCatalog.providers(adapters: [client]).last?.actions.first)
+
+        #expect(action.defaultApplicationCompatibility == .init(
+            mode: .whitelist,
+            bundleIdentifiers: ["com.example.Editor"]
+        ))
+        #expect(action.applicationCompatibilityOverride == nil)
+    }
 }
 
 @MainActor
@@ -54,7 +97,6 @@ private final class MockAdapterTransport: AdapterTransport {
                 identifier: "test.adapter",
                 name: "Test Adapter",
                 version: "1.0",
-                supportedBundleIdentifiers: ["com.example.Editor"],
                 actions: [.init(id: "timeline", name: "Timeline", symbolName: "film.stack")]
             )
         )

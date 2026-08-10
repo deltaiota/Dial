@@ -55,10 +55,10 @@ final class SystemActionExecutor {
         switch configuration.mode {
         case .continuous:
             units = .pixel
-            value = Int32(delta * configuration.pointsPerStep)
+            value = Int32(clamping: delta * configuration.pointsPerStep)
         case .stepped:
             units = .line
-            value = Int32(delta.signum())
+            value = Int32(clamping: delta)
         }
 
         let vertical = configuration.axis == .vertical ? -value : 0
@@ -76,7 +76,9 @@ final class SystemActionExecutor {
 
     private func performVolume(_ gesture: DialGesture) {
         if let delta = gesture.rotationDelta {
-            postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_SOUND_UP : NX_KEYTYPE_SOUND_DOWN)
+            repeatRotation(delta) {
+                postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_SOUND_UP : NX_KEYTYPE_SOUND_DOWN)
+            }
         } else if gesture == .press {
             postAuxiliaryKey(NX_KEYTYPE_MUTE)
         }
@@ -84,7 +86,9 @@ final class SystemActionExecutor {
 
     private func performBrightness(_ gesture: DialGesture) {
         if let delta = gesture.rotationDelta {
-            postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_BRIGHTNESS_UP : NX_KEYTYPE_BRIGHTNESS_DOWN)
+            repeatRotation(delta) {
+                postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_BRIGHTNESS_UP : NX_KEYTYPE_BRIGHTNESS_DOWN)
+            }
         } else if gesture == .press {
             postAuxiliaryKey(NX_KEYTYPE_ILLUMINATION_TOGGLE)
         }
@@ -92,7 +96,9 @@ final class SystemActionExecutor {
 
     private func performMedia(_ gesture: DialGesture) {
         if let delta = gesture.rotationDelta {
-            postKey(delta > 0 ? 0x7C : 0x7B)
+            repeatRotation(delta) {
+                postKey(delta > 0 ? 0x7C : 0x7B)
+            }
         } else if gesture == .press {
             postAuxiliaryKey(NX_KEYTYPE_PLAY)
         } else if gesture == .doublePress {
@@ -102,7 +108,9 @@ final class SystemActionExecutor {
 
     private func performMissionControl(_ gesture: DialGesture) {
         if let delta = gesture.rotationDelta {
-            postKey(0x30, flags: delta > 0 ? .maskCommand : [.maskCommand, .maskShift])
+            repeatRotation(delta) {
+                postKey(0x30, flags: delta > 0 ? .maskCommand : [.maskCommand, .maskShift])
+            }
         } else if gesture == .press {
             postKey(0x24)
         }
@@ -112,21 +120,36 @@ final class SystemActionExecutor {
         _ gesture: DialGesture,
         configuration: DialAction.KeyboardConfiguration
     ) {
-        let chord: KeyChord? = switch gesture {
+        let chord: KeyChord?
+        let repetitions: Int
+        switch gesture {
         case let .rotate(delta, _):
-            delta > 0 ? configuration.clockwise : configuration.counterclockwise
+            chord = delta > 0 ? configuration.clockwise : configuration.counterclockwise
+            repetitions = abs(delta)
         case let .pressAndRotate(delta, _):
-            delta > 0 ? configuration.pressClockwise : configuration.pressCounterclockwise
+            chord = delta > 0 ? configuration.pressClockwise : configuration.pressCounterclockwise
+            repetitions = abs(delta)
         case .press:
-            configuration.press
+            chord = configuration.press
+            repetitions = 1
         case .doublePress:
-            configuration.doublePress
+            chord = configuration.doublePress
+            repetitions = 1
         default:
-            nil
+            chord = nil
+            repetitions = 0
         }
 
         if let chord {
-            postKey(CGKeyCode(chord.keyCode), flags: chord.modifiers.cgEventFlags)
+            for _ in 0 ..< repetitions {
+                postKey(CGKeyCode(chord.keyCode), flags: chord.modifiers.cgEventFlags)
+            }
+        }
+    }
+
+    private func repeatRotation(_ delta: Int, action: () -> Void) {
+        for _ in 0 ..< abs(delta) {
+            action()
         }
     }
 

@@ -4,14 +4,21 @@ import SwiftUI
 
 struct ActionsSettingsView: View {
     @Bindable var manager: SettingsWindowManager
+    @Default(.actionsDirectionReversed) private var actionsDirectionReversed
 
     @Default(.systemActions) private var actions
     @Default(.activeActionIDs) private var activeActionIDs
     @State private var selectedActions: Set<DialAction> = []
     @State private var isActionPickerPresented = false
+    @State private var adapterRegistry = AdapterRegistry.shared
 
     var body: some View {
         LuminareForm {
+            LuminareSection("Input") {
+                DialToggle("Reverse action direction", isOn: $actionsDirectionReversed)
+                    .luminareRoundingBehavior(top: true, bottom: true)
+            }
+
             LuminareSection(
                 footerKey: "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection."
             ) {
@@ -25,13 +32,13 @@ struct ActionsSettingsView: View {
                                 .font(.caption)
                         }
                     }
-                    .disabled(availableActions.isEmpty)
+                    .disabled(availableProviders.isEmpty)
                     .luminarePopover(
                         isPresented: $isActionPickerPresented,
                         arrowEdge: .top,
                         shouldAnimate: false
                     ) {
-                        AvailableActionPickerView(actions: availableActions) { action in
+                        AvailableActionPickerView(providers: availableProviders) { action in
                             addAction(action)
                             isActionPickerPresented = false
                         }
@@ -81,9 +88,9 @@ struct ActionsSettingsView: View {
         }
     }
 
-    private var availableActions: [DialAction] {
-        AvailableActionPickerModel.availableActions(
-            catalog: SystemActionCatalog.defaults,
+    private var availableProviders: [ActionProvider] {
+        AvailableActionPickerModel.availableProviders(
+            ActionProviderCatalog.providers(adapters: adapterRegistry.adapters),
             existingIDs: Set(actions.map(\.id))
         )
     }
@@ -129,8 +136,9 @@ struct ActionsSettingsView: View {
     private func synchronizeActiveActionOrder() {
         let enabledIDs = Set(activeActionIDs)
         let orderedIDs = actions.map(\.id).filter(enabledIDs.contains)
-        guard activeActionIDs != orderedIDs else { return }
-        activeActionIDs = orderedIDs
+        if activeActionIDs != orderedIDs {
+            activeActionIDs = orderedIDs
+        }
         ActionRouter.shared.reloadActions()
     }
 
@@ -188,9 +196,8 @@ private struct ActionSettingsRow: View {
         .luminareMinHeight(24)
         .padding(.leading, -4)
         .luminareModal(isPresented: $isDetailsPresented) {
-            Rectangle()
-                .fill(.windowBackground)
-                .frame(width: 400, height: 300)
+            ActionDetailsView(action: $action)
+                .frame(width: 400, height: 420)
         }
         .luminareModalClosesOnDefocus()
     }

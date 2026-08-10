@@ -18,6 +18,39 @@ struct ActionRouterTests {
         #expect(router.actions.map(\.id) == [SystemActionCatalog.mediaID])
     }
 
+    @Test func actionCompatibilityFiltersForFrontmostApplication() {
+        let action = DialAction(
+            id: SystemActionCatalog.mediaID,
+            name: "Editor",
+            symbolName: "film.stack",
+            kind: .media,
+            defaultApplicationCompatibility: .init(
+                mode: .whitelist,
+                bundleIdentifiers: ["com.example.Editor"]
+            )
+        )
+        Defaults[.systemActions] = [action]
+        Defaults[.activeActionIDs] = [action.id]
+        defer { Defaults.removeAll() }
+
+        let router = ActionRouter()
+        router.applicationDidChange(to: "com.example.Other")
+        #expect(router.actions.isEmpty)
+
+        router.applicationDidChange(to: "com.example.Editor")
+        #expect(router.actions.map(\.id) == [action.id])
+    }
+
+    @Test func emptyActiveActionSelectionStaysEmpty() {
+        Defaults[.systemActions] = SystemActionCatalog.defaults
+        Defaults[.activeActionIDs] = []
+        defer { Defaults.removeAll() }
+
+        let router = ActionRouter()
+
+        #expect(router.actions.isEmpty)
+    }
+
     @Test func menuRotationWrapsSelection() {
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID]

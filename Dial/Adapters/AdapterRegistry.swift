@@ -42,12 +42,6 @@ final class AdapterRegistry {
         adapters = []
     }
 
-    func adapterSupporting(bundleIdentifier: String) -> AdapterClient? {
-        adapters.first { client in
-            client.metadata?.supportedBundleIdentifiers.contains(bundleIdentifier) == true
-        }
-    }
-
     @available(macOS 26.0, *)
     private func startModernDiscovery() async {
         do {

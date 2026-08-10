@@ -23,12 +23,16 @@ final class AdapterActionExecutor {
         self.device = device
     }
 
-    func perform(_ gesture: DialGesture, configuration: DialAction.AdapterConfiguration) {
+    func perform(
+        _ gesture: DialGesture,
+        configuration: DialAction.AdapterConfiguration,
+        hapticsEnabled: Bool
+    ) {
         let previousTask = operationTask
         operationTask = Task { [weak self] in
             await previousTask?.value
             guard !Task.isCancelled, let self else { return }
-            await execute(gesture, configuration: configuration)
+            await execute(gesture, configuration: configuration, hapticsEnabled: hapticsEnabled)
         }
     }
 
@@ -57,13 +61,17 @@ final class AdapterActionExecutor {
         }
     }
 
-    private func execute(_ gesture: DialGesture, configuration: DialAction.AdapterConfiguration) async {
+    private func execute(
+        _ gesture: DialGesture,
+        configuration: DialAction.AdapterConfiguration,
+        hapticsEnabled: Bool
+    ) async {
         do {
             let adapter = try await prepareAdapter(configuration)
             guard let event = adapterEvent(for: gesture) else { return }
             if let output = try await adapter.handle(event) {
                 outputHandler?(output)
-                apply(output)
+                apply(output, hapticsEnabled: hapticsEnabled)
             }
         } catch {
             outputHandler?(
@@ -73,7 +81,9 @@ final class AdapterActionExecutor {
                     haptic: .error
                 )
             )
-            device.playSteppedHaptic(repetitions: 2)
+            if hapticsEnabled {
+                device.playSteppedHaptic(repetitions: 2)
+            }
         }
     }
 
@@ -127,11 +137,12 @@ final class AdapterActionExecutor {
         }
     }
 
-    private func apply(_ output: DialAdapterOutput) {
+    private func apply(_ output: DialAdapterOutput, hapticsEnabled: Bool) {
         if let hostAction = output.hostAction {
             systemExecutor.perform(hostAction)
         }
 
+        guard hapticsEnabled else { return }
         switch output.haptic {
         case .none:
             break

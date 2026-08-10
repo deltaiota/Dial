@@ -10,6 +10,9 @@
     "All Actions Added" : {
 
     },
+    "All Applications" : {
+
+    },
     "Applications" : {
 
     },
@@ -19,7 +22,13 @@
     "Builtin" : {
 
     },
+    "Compatibility" : {
+
+    },
     "Dial" : {
+
+    },
+    "Done" : {
 
     },
     "DialMenuRotationMode.Title.actionRing" : {
@@ -83,6 +92,9 @@
     "Press \"Add\" to add an application" : {
 
     },
+    "Preview application" : {
+
+    },
     "pt" : {
 
     },
@@ -95,7 +107,7 @@
     "Revert to Default" : {
 
     },
-    "Reverse action direction" : {
+    "Reverse direction for all actions" : {
 
     },
     "Reverse direction" : {

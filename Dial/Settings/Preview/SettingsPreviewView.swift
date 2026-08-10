@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import Luminare
 import SFSafeSymbols
 import SwiftUI
 
@@ -11,7 +12,12 @@ enum SettingsPreviewAppearance {
 }
 
 nonisolated enum SettingsPreviewModel {
-    static func actions(catalog: [DialAction], activeIDs: [UUID], selectedID: UUID? = nil) -> [DialAction] {
+    static func actions(
+        catalog: [DialAction],
+        activeIDs: [UUID],
+        selectedID: UUID? = nil,
+        mockedApplicationBundleIdentifier: String? = nil
+    ) -> [DialAction] {
         var actions = activeIDs.compactMap { id in
             catalog.first(where: { $0.id == id })
         }
@@ -20,12 +26,28 @@ nonisolated enum SettingsPreviewModel {
            let selectedAction = catalog.first(where: { $0.id == selectedID }) {
             actions.append(selectedAction)
         }
+        if selectedID == nil, let mockedApplicationBundleIdentifier {
+            actions.removeAll { !$0.isCompatible(with: mockedApplicationBundleIdentifier) }
+        }
         return actions
     }
 }
 
 struct SettingsPreviewView: View {
     let selectedActionID: UUID?
+    @Binding var mockedApplicationBundleIdentifier: String?
+    let showsMockApplicationPicker: Bool
+
+    init(
+        selectedActionID: UUID?,
+        mockedApplicationBundleIdentifier: Binding<String?> = .constant(nil),
+        showsMockApplicationPicker: Bool = false
+    ) {
+        self.selectedActionID = selectedActionID
+        self._mockedApplicationBundleIdentifier = mockedApplicationBundleIdentifier
+        self.showsMockApplicationPicker = showsMockApplicationPicker
+    }
+
     @Default(.systemActions) private var actions
     @Default(.activeActionIDs) private var activeActionIDs
     @Default(.dialMenuRotationMode) private var rotationMode
@@ -44,6 +66,7 @@ struct SettingsPreviewView: View {
         let actionIDs: [UUID]
         let reduceMotion: Bool
         let selectedActionID: UUID?
+        let mockedApplicationBundleIdentifier: String?
     }
 
     var body: some View {
@@ -77,6 +100,25 @@ struct SettingsPreviewView: View {
                 .accessibilityHidden(!isPreviewPresented)
                 .animation(.smooth(duration: 0.2), value: appearsActive)
             }
+
+            if showsMockApplicationPicker {
+                VStack {
+                    Spacer()
+                    LuminareSection {
+                        LuminarePickerMenu(
+                            "Preview application",
+                            selection: mockApplicationSelection,
+                            items: mockApplications
+                        ) { application in
+                            MockApplicationLabel(application: application)
+                        }
+                        .luminareRoundingBehavior(top: true, bottom: true)
+                    }
+                    .frame(width: 300)
+                    .padding(.bottom, 16)
+                }
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: previewTaskID) {
@@ -88,7 +130,23 @@ struct SettingsPreviewView: View {
         SettingsPreviewModel.actions(
             catalog: actions,
             activeIDs: activeActionIDs,
-            selectedID: selectedActionID
+            selectedID: selectedActionID,
+            mockedApplicationBundleIdentifier: mockedApplicationBundleIdentifier
+        )
+    }
+
+    private var mockApplications: [MockApplication] {
+        MockApplicationCatalog.applications(actions: actions)
+    }
+
+    private var mockApplicationSelection: Binding<MockApplication> {
+        Binding(
+            get: {
+                mockApplications.first { application in
+                    application.bundleIdentifier == mockedApplicationBundleIdentifier
+                } ?? .allApplications
+            },
+            set: { mockedApplicationBundleIdentifier = $0.bundleIdentifier }
         )
     }
 
@@ -103,7 +161,8 @@ struct SettingsPreviewView: View {
             rotationMode: rotationMode,
             actionIDs: previewActions.map(\.id),
             reduceMotion: reduceMotion,
-            selectedActionID: selectedActionID
+            selectedActionID: selectedActionID,
+            mockedApplicationBundleIdentifier: mockedApplicationBundleIdentifier
         )
     }
 

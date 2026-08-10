@@ -7,24 +7,25 @@ import UniformTypeIdentifiers
 struct ActionDetailsView: View {
     private enum Tab: CaseIterable, Equatable {
         case input
-        case applications
+        case compatibility
 
         var title: LocalizedStringKey {
             switch self {
             case .input: "Input"
-            case .applications: "Applications"
+            case .compatibility: "Compatibility"
             }
         }
 
         var symbol: SFSymbol {
             switch self {
             case .input: .dialMedium
-            case .applications: .appBadge
+            case .compatibility: .appBadge
             }
         }
     }
 
     @Binding var action: DialAction
+    @Binding var isPresented: Bool
     @State private var selectedTab = Tab.input
     @State private var selectedApplications: Set<String> = []
 
@@ -46,15 +47,24 @@ struct ActionDetailsView: View {
             switch selectedTab {
             case .input:
                 inputSettings
-            case .applications:
-                applicationSettings
+            case .compatibility:
+                compatibilitySettings
+            }
+
+            LuminareSection {
+                LuminareButtonRow {
+                    Button("Done") {
+                        isPresented = false
+                    }
+                }
+                .luminareRoundingBehavior(top: true, bottom: true)
             }
         }
         .animation(animation, value: selectedTab)
     }
 
     private var inputSettings: some View {
-        LuminareSection("Input") {
+        LuminareSection {
             DialToggle("Reverse direction", isOn: $action.directionReversed)
                 .luminareRoundingBehavior(top: true)
 
@@ -71,8 +81,8 @@ struct ActionDetailsView: View {
     }
 
     @ViewBuilder
-    private var applicationSettings: some View {
-        LuminareSection("Mode") {
+    private var compatibilitySettings: some View {
+        LuminareSection {
             LuminarePicker(
                 elements: DialAction.ApplicationCompatibility.Mode.allCases,
                 selection: compatibilityMode,
@@ -84,7 +94,7 @@ struct ActionDetailsView: View {
             .luminareRoundingBehavior(top: true, bottom: true)
         }
 
-        LuminareSection {
+        LuminareSection("Applications") {
             LuminareButtonRow {
                 Button("Add", action: showApplicationChooser)
 

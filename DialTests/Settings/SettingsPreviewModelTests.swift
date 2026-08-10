@@ -28,4 +28,64 @@ struct SettingsPreviewModelTests {
 
         #expect(resolved.map(\.id) == [SystemActionCatalog.scrollID, SystemActionCatalog.mediaID])
     }
+
+    @Test func mockedApplicationFiltersAnimatedPreview() {
+        let general = SystemActionCatalog.defaults[0]
+        var editorOnly = SystemActionCatalog.defaults[3]
+        editorOnly.defaultApplicationCompatibility = .init(
+            mode: .whitelist,
+            bundleIdentifiers: ["com.example.Editor"]
+        )
+        let catalog = [general, editorOnly]
+        let activeIDs = catalog.map(\.id)
+
+        let editorPreview = SettingsPreviewModel.actions(
+            catalog: catalog,
+            activeIDs: activeIDs,
+            mockedApplicationBundleIdentifier: "com.example.Editor"
+        )
+        let otherPreview = SettingsPreviewModel.actions(
+            catalog: catalog,
+            activeIDs: activeIDs,
+            mockedApplicationBundleIdentifier: "com.example.Other"
+        )
+
+        #expect(editorPreview.map(\.id) == activeIDs)
+        #expect(otherPreview.map(\.id) == [general.id])
+    }
+
+    @Test func explicitActionSelectionBypassesMockedApplicationFilter() {
+        let general = SystemActionCatalog.defaults[0]
+        var editorOnly = SystemActionCatalog.defaults[3]
+        editorOnly.defaultApplicationCompatibility = .init(
+            mode: .whitelist,
+            bundleIdentifiers: ["com.example.Editor"]
+        )
+
+        let preview = SettingsPreviewModel.actions(
+            catalog: [general, editorOnly],
+            activeIDs: [general.id],
+            selectedID: editorOnly.id,
+            mockedApplicationBundleIdentifier: "com.example.Other"
+        )
+
+        #expect(preview.map(\.id) == [general.id, editorOnly.id])
+    }
+
+    @MainActor
+    @Test func mockApplicationMenuIncludesConfiguredApplications() {
+        var editorOnly = SystemActionCatalog.defaults[3]
+        editorOnly.defaultApplicationCompatibility = .init(
+            mode: .whitelist,
+            bundleIdentifiers: ["com.example.Editor"]
+        )
+
+        let applications = MockApplicationCatalog.applications(
+            actions: [editorOnly],
+            runningApplications: []
+        )
+
+        #expect(applications.first == .allApplications)
+        #expect(applications.contains(where: { $0.bundleIdentifier == "com.example.Editor" }))
+    }
 }

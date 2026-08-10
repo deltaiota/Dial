@@ -15,8 +15,8 @@ struct ActionsSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            LuminareSection("Input") {
-                DialToggle("Reverse action direction", isOn: $actionsDirectionReversed)
+            LuminareSection {
+                DialToggle("Reverse direction for all actions", isOn: $actionsDirectionReversed)
                     .luminareRoundingBehavior(top: true, bottom: true)
             }
 
@@ -86,6 +86,7 @@ struct ActionsSettingsView: View {
         }
         .onDisappear {
             manager.previewedActionID = nil
+            manager.mockedApplicationBundleIdentifier = nil
         }
     }
 
@@ -197,10 +198,10 @@ private struct ActionSettingsRow: View {
         .luminareMinHeight(24)
         .padding(.leading, -4)
         .luminareModal(isPresented: $isDetailsPresented) {
-            ActionDetailsView(action: $action)
-                .frame(width: 400, height: 420)
+            ActionDetailsView(action: $action, isPresented: $isDetailsPresented)
+                .frame(width: 400, height: 460)
         }
-        .luminareModalClosesOnDefocus()
+        .luminareModalClosesOnDefocus(false)
     }
 
     private func moveButton(symbol: SFSymbol, action: @escaping () -> Void) -> some View {

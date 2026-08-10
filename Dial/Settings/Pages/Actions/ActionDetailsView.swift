@@ -45,30 +45,36 @@ struct ActionDetailsView: View {
     @Environment(\.luminareAnimation) private var animation
 
     var body: some View {
-        LuminareForm {
-            LuminareSection {
-                LuminarePicker(elements: Tab.allCases, selection: $selectedTab, columns: 2) { tab in
-                    HStack(spacing: 6) {
-                        Image(systemSymbol: tab.symbol)
-                        Text(tab.title)
+        VStack(spacing: 0) {
+            LuminareForm {
+                LuminareSection {
+                    LuminarePicker(elements: Tab.allCases, selection: $selectedTab, columns: 2) { tab in
+                        HStack(spacing: 6) {
+                            Image(systemSymbol: tab.symbol)
+                            Text(tab.title)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
+                    .luminareRoundingBehavior(top: true, bottom: true)
                 }
-                .luminareRoundingBehavior(top: true, bottom: true)
+
+                switch selectedTab {
+                case .input:
+                    inputSettings
+                case .compatibility:
+                    compatibilitySettings
+                }
             }
 
-            switch selectedTab {
-            case .input:
-                inputSettings
-            case .compatibility:
-                compatibilitySettings
-            }
+            Divider()
 
             Button(TK.Action.done) {
                 isPresented = false
             }
             .buttonStyle(.luminare(overrideUseMainStyle: true))
             .luminareCornerRadius(8)
+            .frame(height: 32)
+            .padding(16)
         }
         .animation(animation, value: selectedTab)
         .onChange(of: action) { _, action in

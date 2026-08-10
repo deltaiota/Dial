@@ -57,9 +57,8 @@ enum AdapterSettingsPresentation {
 }
 
 struct AdaptersSettingsView: View {
-    @State private var registry = AdapterRegistry.shared
+    @Bindable private var registry = AdapterRegistry.shared
     @State private var isManagingAdapters = false
-    @State private var selection: Set<AdapterListItem> = []
 
     private var adapters: [AdapterListItem] {
         AdapterSettingsPresentation.items(adapters: registry.adapters)
@@ -67,39 +66,23 @@ struct AdaptersSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            LuminareSection {
+            VStack(spacing: 0) {
                 LuminareButtonRow {
                     Button("Manage Adapters") {
                         isManagingAdapters = true
                     }
                 }
-                .luminareRoundingBehavior(top: true)
+                .luminareRoundingBehavior(top: true, bottom: false)
+                .padding(4)
 
-                LuminareList(
-                    items: .constant(adapters),
-                    selection: $selection,
-                    id: \.id
-                ) { adapter in
-                    AdapterListRow(adapter: adapter.wrappedValue)
-                } emptyView: {
-                    HStack {
-                        Spacer()
-                        VStack(spacing: 8) {
-                            Image(systemSymbol: .puzzlepieceExtension)
-                                .font(.title2)
-                            Text("No adapters installed")
-                                .font(.title3)
-                            Text("Choose Manage Adapters to enable an adapter.")
-                                .font(.caption)
-                        }
-                        Spacer()
-                    }
-                    .foregroundStyle(.secondary)
-                    .padding()
-                }
-                .luminareRoundingBehavior(bottom: true)
-                .luminareListFixedHeight(until: .infinity)
+                Divider()
+                    .padding(.horizontal, 1)
+
+                AdapterRowsContent(adapters: adapters)
             }
+            .luminareSurface()
+            .luminareCornerRadius(12)
+            .clipShape(.rect(cornerRadius: 12))
             .luminareModal(isPresented: $isManagingAdapters) {
                 ExtensionBrowserSheet(isManagingAdapters: $isManagingAdapters)
             }
@@ -109,11 +92,61 @@ struct AdaptersSettingsView: View {
     }
 }
 
+private struct AdapterRowsContent: View {
+    let adapters: [AdapterListItem]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if adapters.isEmpty {
+                HStack {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemSymbol: .puzzlepieceExtension)
+                            .font(.title2)
+                        Text("No adapters installed")
+                            .font(.title3)
+                        Text("Choose Manage Adapters to enable an adapter.")
+                            .font(.caption)
+                    }
+                    Spacer()
+                }
+                .foregroundStyle(.secondary)
+                .padding()
+            } else {
+                ForEach(adapters.indices, id: \.self) { index in
+                    AdapterListRow(adapter: adapters[index])
+                        .frame(height: 50)
+
+                    if index < adapters.count - 1 {
+                        Divider()
+                            .padding(.horizontal, 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
 private struct AdapterListRow: View {
     let adapter: AdapterListItem
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        if let description = adapter.description {
+            rowContent
+                .luminareToolTip(arrowEdge: .trailing) {
+                    Text(description)
+                        .multilineTextAlignment(.leading)
+                        .frame(width: 240, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(8)
+                }
+        } else {
+            rowContent
+        }
+    }
+
+    private var rowContent: some View {
         HStack(spacing: 10) {
             Image(systemSymbol: adapter.symbol)
                 .font(.title3)
@@ -144,12 +177,5 @@ private struct AdapterListRow: View {
             }
         }
         .padding(.horizontal, 12)
-        .luminareToolTip(arrowEdge: .trailing, hidden: adapter.description == nil) {
-            Text(adapter.description ?? "")
-                .multilineTextAlignment(.leading)
-                .frame(width: 240, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(8)
-        }
     }
 }

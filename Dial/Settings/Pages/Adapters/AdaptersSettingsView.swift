@@ -10,6 +10,8 @@ nonisolated struct AdapterListItem: Hashable, Identifiable {
     let registeredName: String
     let detail: String
     let symbol: SFSymbol
+    let description: String?
+    let link: URL?
 
     var subtitle: String {
         providerName == registeredName ? detail : "\(registeredName) · \(detail)"
@@ -25,7 +27,9 @@ enum AdapterSettingsPresentation {
                 providerName: adapter.providerName,
                 registeredName: adapter.metadata?.name ?? adapter.id,
                 detail: status(adapter),
-                symbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill
+                symbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill,
+                description: adapter.metadata?.description,
+                link: adapter.metadata?.link
             )
         })
     }
@@ -107,6 +111,7 @@ struct AdaptersSettingsView: View {
 
 private struct AdapterListRow: View {
     let adapter: AdapterListItem
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         HStack(spacing: 10) {
@@ -124,7 +129,27 @@ private struct AdapterListRow: View {
             }
 
             Spacer()
+
+            if let link = adapter.link {
+                Button {
+                    openURL(link)
+                } label: {
+                    Image(systemSymbol: .link)
+                        .padding(4)
+                        .contentShape(.rect)
+                }
+                .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
+                .luminareRoundingBehavior(top: true, bottom: true)
+                .luminareSurfaceStyle(.flat)
+            }
         }
         .padding(.horizontal, 12)
+        .luminareToolTip(arrowEdge: .trailing, hidden: adapter.description == nil) {
+            Text(adapter.description ?? "")
+                .multilineTextAlignment(.leading)
+                .frame(width: 240, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(8)
+        }
     }
 }

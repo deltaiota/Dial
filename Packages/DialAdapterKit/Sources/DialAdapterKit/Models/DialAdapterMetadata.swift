@@ -6,6 +6,8 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
     public let name: String
     public let version: String
     private let symbolName: String
+    public let description: String?
+    public let link: URL?
     public let actions: [DialAdapterAction]
     public let configuration: [DialAdapterConfigurationField]
 
@@ -14,6 +16,8 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         name: String,
         version: String,
         symbol: SFSymbol = .puzzlepieceExtensionFill,
+        description: String? = nil,
+        link: URL? = nil,
         actions: [DialAdapterAction],
         configuration: [DialAdapterConfigurationField] = []
     ) {
@@ -21,6 +25,8 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         self.name = name
         self.version = version
         self.symbolName = symbol.rawValue
+        self.description = description
+        self.link = link
         self.actions = actions
         self.configuration = configuration
     }
@@ -36,6 +42,8 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         self.version = try container.decode(String.self, forKey: .version)
         self.symbolName = try container.decodeIfPresent(String.self, forKey: .symbolName)
             ?? SFSymbol.puzzlepieceExtensionFill.rawValue
+        self.description = try container.decodeIfPresent(String.self, forKey: .description)
+        self.link = try container.decodeIfPresent(URL.self, forKey: .link)
         self.actions = try container.decode([DialAdapterAction].self, forKey: .actions)
         self.configuration = try container.decodeIfPresent(
             [DialAdapterConfigurationField].self,
@@ -51,6 +59,8 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         try container.encode(symbolName, forKey: .symbolName)
         try container.encode(actions, forKey: .actions)
         try container.encode(configuration, forKey: .configuration)
+        try container.encodeIfPresent(description, forKey: .description)
+        try container.encodeIfPresent(link, forKey: .link)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -60,6 +70,8 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         case symbolName
         case actions
         case configuration
+        case description
+        case link
     }
 }
 

@@ -30,6 +30,8 @@ struct DialAdapterProtocolTests {
             name: "Example",
             version: "1.0",
             symbol: .filmStack,
+            description: "Controls an editor timeline.",
+            link: URL(string: "https://example.com/adapter"),
             actions: [
                 .init(
                     id: "timeline",

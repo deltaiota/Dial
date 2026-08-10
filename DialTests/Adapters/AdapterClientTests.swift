@@ -62,6 +62,8 @@ struct AdapterClientTests {
             name: "Test Adapter",
             version: "1.0",
             symbol: .filmStack,
+            description: "Controls the active Resolve timeline.",
+            link: URL(string: "https://example.com/resolve-adapter"),
             actions: [
                 .init(
                     id: "timeline",
@@ -90,6 +92,8 @@ struct AdapterClientTests {
         #expect(item.providerName == "Resolve Provider")
         #expect(item.registeredName == "Test Adapter")
         #expect(item.symbol == .filmStack)
+        #expect(item.description == "Controls the active Resolve timeline.")
+        #expect(item.link == URL(string: "https://example.com/resolve-adapter"))
     }
 
     @Test func adapterSettingsSortProviderRows() {
@@ -99,21 +103,27 @@ struct AdapterClientTests {
                 providerName: "Beta",
                 registeredName: "Second",
                 detail: "Ready",
-                symbol: .puzzlepieceExtensionFill
+                symbol: .puzzlepieceExtensionFill,
+                description: nil,
+                link: nil
             ),
             .init(
                 id: "alpha.first",
                 providerName: "Alpha",
                 registeredName: "First",
                 detail: "Ready",
-                symbol: .puzzlepieceExtensionFill
+                symbol: .puzzlepieceExtensionFill,
+                description: nil,
+                link: nil
             ),
             .init(
                 id: "beta.first",
                 providerName: "Beta",
                 registeredName: "First",
                 detail: "Ready",
-                symbol: .puzzlepieceExtensionFill
+                symbol: .puzzlepieceExtensionFill,
+                description: nil,
+                link: nil
             )
         ])
 

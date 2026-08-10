@@ -12,7 +12,9 @@ struct ActionsSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            LuminareSection {
+            LuminareSection(
+                footerKey: "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection."
+            ) {
                 LuminareButtonRow {
                     Button {
                         isActionPickerPresented = true
@@ -56,24 +58,22 @@ struct ActionsSettingsView: View {
                         moveDown: { moveAction(action.wrappedValue, down: true) }
                     )
                 } emptyView: {
-                    ContentUnavailableView(
-                        "No Actions",
-                        systemImage: "switch.2",
-                        description: Text("Press Add to create an action.")
-                    )
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
+                    HStack {
+                        Spacer()
+                        VStack {
+                            Text("No actions")
+                                .font(.title3)
+                            Text("Press \"Add\" to add an action")
+                                .font(.caption)
+                        }
+                        Spacer()
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding()
                 }
                 .luminareRoundingBehavior(bottom: true)
                 .onChange(of: actions) { _ in synchronizeActiveActionOrder() }
                 .onChange(of: selectedActions) { selectionChanged($0) }
-            }
-
-            LuminareSection {
-                Text("Hold the dial to open the menu, rotate to choose an action, and release to commit the selection.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .luminareRoundingBehavior(top: true, bottom: true)
             }
         }
         .onDisappear {

@@ -7,9 +7,6 @@
     "Add" : {
 
     },
-    "All Actions Added" : {
-
-    },
     "Dial" : {
 
     },
@@ -50,13 +47,10 @@
     "Manage Adapters" : {
 
     },
-    "No Actions" : {
+    "No actions" : {
 
     },
-    "No Results" : {
-
-    },
-    "Press Add to create an action." : {
+    "Press \"Add\" to add an action" : {
 
     },
     "pt" : {
@@ -65,16 +59,10 @@
     "Reconnect" : {
 
     },
-    "Remove" : {
-
-    },
     "Report problems, suggest integrations, or contribute improvements on GitHub." : {
 
     },
     "Request…" : {
-
-    },
-    "Search actions…" : {
 
     },
     "ThemeColorMode.Title.custom" : {

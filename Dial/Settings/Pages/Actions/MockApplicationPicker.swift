@@ -62,7 +62,7 @@ struct MockApplicationLabel: View {
     var body: some View {
         HStack(spacing: 6) {
             icon
-                .frame(width: 18, height: 18)
+                .frame(width: 14, height: 14)
             Text(application.name)
                 .lineLimit(1)
         }

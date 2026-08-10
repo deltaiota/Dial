@@ -2,6 +2,7 @@ import AppKit
 import Luminare
 import SFSafeSymbols
 import SwiftUI
+import TranslateKit
 import UniformTypeIdentifiers
 
 struct ActionDetailsView: View {
@@ -24,10 +25,22 @@ struct ActionDetailsView: View {
         }
     }
 
-    @Binding var action: DialAction
     @Binding var isPresented: Bool
+    @State private var action: DialAction
     @State private var selectedTab = Tab.input
     @State private var selectedApplications: Set<String> = []
+
+    private let onActionChange: (DialAction) -> Void
+
+    init(
+        action: DialAction,
+        isPresented: Binding<Bool>,
+        onActionChange: @escaping (DialAction) -> Void
+    ) {
+        self._action = State(initialValue: action)
+        self._isPresented = isPresented
+        self.onActionChange = onActionChange
+    }
 
     @Environment(\.luminareAnimation) private var animation
 
@@ -51,16 +64,16 @@ struct ActionDetailsView: View {
                 compatibilitySettings
             }
 
-            LuminareSection {
-                LuminareButtonRow {
-                    Button("Done") {
-                        isPresented = false
-                    }
-                }
-                .luminareRoundingBehavior(top: true, bottom: true)
+            Button(TK.Action.done) {
+                isPresented = false
             }
+            .buttonStyle(.luminare(overrideUseMainStyle: true))
+            .luminareCornerRadius(8)
         }
         .animation(animation, value: selectedTab)
+        .onChange(of: action) { _, action in
+            onActionChange(action)
+        }
     }
 
     private var inputSettings: some View {
@@ -160,6 +173,7 @@ struct ActionDetailsView: View {
 
     private func showApplicationChooser() {
         Task { @MainActor in
+            guard let detailWindow = NSApp.keyWindow else { return }
             let panel = NSOpenPanel()
             panel.worksWhenModal = true
             panel.allowsMultipleSelection = true
@@ -171,7 +185,7 @@ struct ActionDetailsView: View {
             panel.prompt = "Add"
             panel.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
 
-            guard await panel.begin() == .OK else { return }
+            guard await panel.beginSheetModal(for: detailWindow) == .OK else { return }
             let selectedBundleIdentifiers = panel.urls.compactMap { url in
                 ActionApplicationSelection.bundleIdentifier(for: url)
             }

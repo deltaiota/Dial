@@ -3,6 +3,15 @@ import Luminare
 import SFSafeSymbols
 import SwiftUI
 
+nonisolated enum ActionsSettingsModel {
+    static func replacing(_ action: DialAction, in actions: [DialAction]) -> [DialAction] {
+        guard let index = actions.firstIndex(where: { $0.id == action.id }) else { return actions }
+        var actions = actions
+        actions[index] = action
+        return actions
+    }
+}
+
 struct ActionsSettingsView: View {
     @Bindable var manager: SettingsWindowManager
     @Default(.actionsDirectionReversed) private var actionsDirectionReversed
@@ -63,7 +72,8 @@ struct ActionsSettingsView: View {
                             set: { setAction(action.wrappedValue.id, isEnabled: $0) }
                         ),
                         moveUp: { moveAction(action.wrappedValue, down: false) },
-                        moveDown: { moveAction(action.wrappedValue, down: true) }
+                        moveDown: { moveAction(action.wrappedValue, down: true) },
+                        onActionChange: updateAction
                     )
                 } emptyView: {
                     HStack {
@@ -144,6 +154,13 @@ struct ActionsSettingsView: View {
         ActionRouter.shared.reloadActions()
     }
 
+    private func updateAction(_ action: DialAction) {
+        let updatedActions = ActionsSettingsModel.replacing(action, in: actions)
+        guard updatedActions != actions else { return }
+        actions = updatedActions
+        ActionRouter.shared.reloadActions()
+    }
+
     private func selectionChanged(_ selection: Set<DialAction>) {
         manager.previewedActionID = selection.count == 1 ? selection.first?.id : nil
     }
@@ -157,6 +174,7 @@ private struct ActionSettingsRow: View {
     let isEnabled: Binding<Bool>
     let moveUp: () -> Void
     let moveDown: () -> Void
+    let onActionChange: (DialAction) -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -198,8 +216,12 @@ private struct ActionSettingsRow: View {
         .luminareMinHeight(24)
         .padding(.leading, -4)
         .luminareModal(isPresented: $isDetailsPresented) {
-            ActionDetailsView(action: $action, isPresented: $isDetailsPresented)
-                .frame(width: 400, height: 460)
+            ActionDetailsView(
+                action: action,
+                isPresented: $isDetailsPresented,
+                onActionChange: onActionChange
+            )
+            .frame(width: 400, height: 460)
         }
         .luminareModalClosesOnDefocus(false)
     }

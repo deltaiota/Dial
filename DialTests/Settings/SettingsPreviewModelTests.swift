@@ -97,4 +97,24 @@ struct SettingsPreviewModelTests {
 
         #expect(merged == ["com.example.First", "com.example.Second"])
     }
+
+    @Test func detailEditsReplacePersistedActionByID() {
+        let original = SystemActionCatalog.defaults
+        var updated = original[0]
+        updated.applicationCompatibilityOverride = .init(
+            mode: .whitelist,
+            bundleIdentifiers: ["com.example.Editor"]
+        )
+
+        let result = ActionsSettingsModel.replacing(updated, in: original)
+
+        #expect(result[0] == updated)
+        #expect(Array(result.dropFirst()) == Array(original.dropFirst()))
+    }
+
+    @Test func applicationChooserResolvesSelectedBundleURL() {
+        let bundleIdentifier = ActionApplicationSelection.bundleIdentifier(for: Bundle.main.bundleURL)
+
+        #expect(bundleIdentifier == Bundle.main.bundleIdentifier)
+    }
 }

@@ -104,21 +104,27 @@ struct SettingsPreviewView: View {
             if showsMockApplicationPicker {
                 VStack {
                     Spacer()
-                    LuminareSection {
-                        LuminareCompose("Preview application") {
-                            Picker("", selection: mockApplicationSelection) {
-                                ForEach(mockApplications) { application in
+                    LuminareCompose {
+                        Picker("", selection: mockApplicationSelection) {
+                            MockApplicationLabel(application: .allApplications)
+                                .tag(MockApplication.allApplications)
+
+                            if mockApplications.count > 1 {
+                                Divider()
+                                ForEach(mockApplications.dropFirst()) { application in
                                     MockApplicationLabel(application: application)
                                         .tag(application)
                                 }
                             }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            .frame(width: 170)
                         }
-                        .luminareRoundingBehavior(top: true, bottom: true)
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 170)
+                    } label: {
+                        Text("Preview application")
+                            .fixedSize()
                     }
-                    .frame(width: 300)
+                    .frame(width: 310)
                     .padding(.bottom, 16)
                 }
                 .transition(.opacity.combined(with: .move(edge: .bottom)))

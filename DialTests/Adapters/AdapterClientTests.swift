@@ -1,6 +1,7 @@
 @testable import Dial
 import DialAdapterKit
 import Foundation
+import SFSafeSymbols
 import Testing
 
 @MainActor
@@ -42,7 +43,7 @@ struct AdapterClientTests {
     }
 
     @Test func adapterActionAvailabilityDefaultsToGeneralWhenMissing() throws {
-        let action = DialAdapterAction(id: "general", name: "General", symbolName: "dial.medium")
+        let action = DialAdapterAction(id: "general", name: "General", symbol: .dialMedium)
         let encoded = try JSONEncoder().encode(action)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "availability")
@@ -64,7 +65,7 @@ struct AdapterClientTests {
                 .init(
                     id: "timeline",
                     name: "Timeline",
-                    symbolName: "film.stack",
+                    symbol: .filmStack,
                     availability: .applications(["com.example.Editor"])
                 )
             ]
@@ -97,7 +98,7 @@ private final class MockAdapterTransport: AdapterTransport {
                 identifier: "test.adapter",
                 name: "Test Adapter",
                 version: "1.0",
-                actions: [.init(id: "timeline", name: "Timeline", symbolName: "film.stack")]
+                actions: [.init(id: "timeline", name: "Timeline", symbol: .filmStack)]
             )
         )
     ) {

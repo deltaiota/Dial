@@ -1,0 +1,15 @@
+{
+  "originHash" : "9c15f2c004c20a880d1f8c044434c4642ae2b438a3cd8486aaa4cfc51d3bf79c",
+  "pins" : [
+    {
+      "identity" : "sfsafesymbols",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SFSafeSymbols/SFSafeSymbols",
+      "state" : {
+        "revision" : "e01b3d4f861412f8dcee8d93c417d2c2b0cdfd77",
+        "version" : "7.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

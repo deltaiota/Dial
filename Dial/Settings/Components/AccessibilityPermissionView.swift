@@ -1,5 +1,6 @@
 import AppKit
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 
 struct AccessibilityPermissionView: View {
@@ -11,7 +12,7 @@ struct AccessibilityPermissionView: View {
         LuminareButton {
             HStack {
                 if manager.isTrusted {
-                    Image(systemName: "checkmark.seal.fill")
+                    Image(systemSymbol: .checkmarkSealFill)
                         .foregroundStyle(.green)
                 }
                 Text("Accessibility access")

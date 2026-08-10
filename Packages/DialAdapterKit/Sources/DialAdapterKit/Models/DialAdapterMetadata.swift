@@ -1,4 +1,5 @@
 import Foundation
+import SFSafeSymbols
 
 public struct DialAdapterMetadata: Codable, Equatable, Sendable {
     public let identifier: String
@@ -30,22 +31,26 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
 
     public let id: String
     public let name: String
-    public let symbolName: String
+    private let symbolName: String
     public let description: String?
     public let availability: Availability
 
     public init(
         id: String,
         name: String,
-        symbolName: String,
+        symbol: SFSymbol,
         description: String? = nil,
         availability: Availability = .general
     ) {
         self.id = id
         self.name = name
-        self.symbolName = symbolName
+        self.symbolName = symbol.rawValue
         self.description = description
         self.availability = availability
+    }
+
+    public var symbol: SFSymbol {
+        SFSymbol(rawValue: symbolName)
     }
 
     public init(from decoder: any Decoder) throws {

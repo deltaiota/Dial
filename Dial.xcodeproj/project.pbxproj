@@ -11,6 +11,7 @@
 		30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 8B239E328E2E101E6F0DE018 /* Luminare */; };
 		648AAB1F9FAF7C8485111E28 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = 3385781DD5862009470A61AA /* Defaults */; };
 		6DFC65CFC276E1BC15E5B012 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = 70E1E66291C92A7F9C386889 /* SFSafeSymbols */; };
+		ABB4D2543BD0F43488B5D3F4 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = DF8BF4E501F20580197D7653 /* SFSafeSymbols */; };
 		B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */; };
 		C763E3A83C1A36AFDF24266E /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 227DE15CB72E9789BE891AF2 /* DialAdapterKit */; };
 		D605951571FA8E9A324855A5 /* TranslateKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA6CD57D09D4E127B7875C27 /* TranslateKit */; };
@@ -35,11 +36,19 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0365BA798832FCE930966B09 /* DialTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = DialTests;
 			sourceTree = "<group>";
 		};
 		A0AE89A42261CA48A116835B /* Dial */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = Dial;
 			sourceTree = "<group>";
 		};
@@ -64,6 +73,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2FF130B2F8E57633BE94FDC4 /* DialAdapterKit in Frameworks */,
+				ABB4D2543BD0F43488B5D3F4 /* SFSafeSymbols in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -147,6 +157,7 @@
 			name = DialTests;
 			packageProductDependencies = (
 				95014DB7C14D480936F5EFD6 /* DialAdapterKit */,
+				DF8BF4E501F20580197D7653 /* SFSafeSymbols */,
 			);
 			productName = DialTests;
 			productReference = CDB304D3DE82BED733C7BA06 /* DialTests.xctest */;
@@ -160,6 +171,8 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+				};
 			};
 			buildConfigurationList = 94212438E4D0739CFDF52D92 /* Build configuration list for PBXProject "Dial" */;
 			developmentRegion = en;
@@ -556,6 +569,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */;
 			productName = LaunchAtLogin;
+		};
+		DF8BF4E501F20580197D7653 /* SFSafeSymbols */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */;
+			productName = SFSafeSymbols;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

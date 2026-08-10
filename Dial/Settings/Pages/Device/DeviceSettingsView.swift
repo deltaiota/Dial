@@ -1,5 +1,6 @@
 import Defaults
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 import TranslateKit
 
@@ -59,7 +60,7 @@ struct DeviceSettingsView: View {
                     LuminareSection {
                         LuminareButton {
                             HStack {
-                                Image(systemName: connectionSymbol)
+                                Image(systemSymbol: connectionSymbol)
                                     .foregroundStyle(connectionColor)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(connectionTitle)
@@ -165,9 +166,9 @@ struct DeviceSettingsView: View {
         .accessibilityHidden(true)
     }
 
-    private func reportRow(symbol: String, title: String, value: String) -> some View {
+    private func reportRow(symbol: SFSymbol, title: String, value: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol)
+            Image(systemSymbol: symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .frame(width: 28, height: 18)
             Text(title)
@@ -188,8 +189,8 @@ struct DeviceSettingsView: View {
         DeviceSettingsPresentation.isPressed(device.lastReport)
     }
 
-    private var buttonSymbol: String {
-        isButtonPressed ? "circle.fill" : "circle"
+    private var buttonSymbol: SFSymbol {
+        isButtonPressed ? .circleFill : .circle
     }
 
     private var buttonValue: String {
@@ -200,11 +201,11 @@ struct DeviceSettingsView: View {
         DeviceSettingsPresentation.rotationDirection(device.displayedRotationDelta)
     }
 
-    private var rotationSymbol: String {
+    private var rotationSymbol: SFSymbol {
         switch rotationDirection {
-        case .none: "pause"
-        case .clockwise: "chevron.right.2"
-        case .counterclockwise: "chevron.left.2"
+        case .none: .pause
+        case .clockwise: .chevronRight2
+        case .counterclockwise: .chevronLeft2
         }
     }
 
@@ -238,11 +239,11 @@ struct DeviceSettingsView: View {
         }
     }
 
-    private var connectionSymbol: String {
+    private var connectionSymbol: SFSymbol {
         switch device.connectionState {
-        case .connected: "checkmark.circle.fill"
-        case .failed: "exclamationmark.triangle.fill"
-        default: "circle.dotted"
+        case .connected: .checkmarkCircleFill
+        case .failed: .exclamationmarkTriangleFill
+        default: .circleDotted
         }
     }
 

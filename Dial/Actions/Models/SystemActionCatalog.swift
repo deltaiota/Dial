@@ -1,4 +1,5 @@
 import Foundation
+import SFSafeSymbols
 import TranslateKit
 
 nonisolated enum SystemActionCatalog {
@@ -12,31 +13,31 @@ nonisolated enum SystemActionCatalog {
         .init(
             id: scrollID,
             name: #tk("Scroll"),
-            symbolName: "arrow.up.and.down",
+            symbol: .arrowUpAndDown,
             kind: .scroll(.init())
         ),
         .init(
             id: volumeID,
             name: #tk("Volume"),
-            symbolName: "speaker.wave.2.fill",
+            symbol: .speakerWave2Fill,
             kind: .volume
         ),
         .init(
             id: brightnessID,
             name: #tk("Brightness"),
-            symbolName: "sun.max.fill",
+            symbol: .sunMaxFill,
             kind: .brightness
         ),
         .init(
             id: mediaID,
             name: #tk("Media"),
-            symbolName: "playpause.fill",
+            symbol: .playpauseFill,
             kind: .media
         ),
         .init(
             id: missionControlID,
             name: #tk("Applications"),
-            symbolName: "square.on.square",
+            symbol: .squareOnSquare,
             kind: .missionControl
         )
     ]

@@ -1,6 +1,7 @@
 import Defaults
 @testable import Dial
 import Foundation
+import SFSafeSymbols
 import Testing
 
 struct DialActionTests {
@@ -102,7 +103,7 @@ struct DialActionTests {
         var transformer = ActionInputTransformer()
         let action = DialAction(
             name: "Slow",
-            symbolName: "tortoise",
+            symbol: .tortoise,
             kind: .volume,
             sensitivity: 0.5
         )
@@ -123,7 +124,7 @@ struct DialActionTests {
         var transformer = ActionInputTransformer()
         let action = DialAction(
             name: "Reverse",
-            symbolName: "arrow.left.arrow.right",
+            symbol: .arrowLeftArrowRight,
             kind: .volume,
             directionReversed: true
         )
@@ -144,7 +145,7 @@ struct DialActionTests {
     @Test func compatibilityOverrideCoversProviderDefaultAndCanRevert() {
         var action = DialAction(
             name: "Timeline",
-            symbolName: "film.stack",
+            symbol: .filmStack,
             kind: .volume,
             defaultApplicationCompatibility: .init(
                 mode: .whitelist,
@@ -166,7 +167,7 @@ struct DialActionTests {
     }
 
     @Test func legacyActionsReceiveScopedInputAndCompatibilityDefaults() throws {
-        let original = DialAction(name: "Legacy", symbolName: "clock", kind: .volume)
+        let original = DialAction(name: "Legacy", symbol: .clock, kind: .volume)
         let encoded = try JSONEncoder().encode(original)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "directionReversed")
@@ -189,7 +190,7 @@ struct DialActionTests {
     @Test func keyboardActionRoundTripsThroughCodable() throws {
         let action = DialAction(
             name: "Timeline",
-            symbolName: "film.stack",
+            symbol: .filmStack,
             kind: .keyboard(
                 .init(
                     clockwise: .init(keyCode: 0x7C, modifiers: [.shift]),
@@ -206,7 +207,7 @@ struct DialActionTests {
     @Test func continuousScrollingUsesContinuousFeedback() {
         let action = DialAction(
             name: "Continuous Scroll",
-            symbolName: "arrow.up.and.down",
+            symbol: .arrowUpAndDown,
             kind: .scroll(.init(mode: .continuous))
         )
 
@@ -216,7 +217,7 @@ struct DialActionTests {
     @Test func steppedScrollingUsesDetentFeedback() {
         let action = DialAction(
             name: "Step Scroll",
-            symbolName: "arrow.up.and.down",
+            symbol: .arrowUpAndDown,
             kind: .scroll(.init(mode: .stepped))
         )
 
@@ -226,7 +227,7 @@ struct DialActionTests {
     @Test func disabledActionHapticsProduceNoFeedback() {
         let action = DialAction(
             name: "Volume",
-            symbolName: "speaker.wave.2",
+            symbol: .speakerWave2,
             kind: .volume,
             hapticsEnabled: false
         )

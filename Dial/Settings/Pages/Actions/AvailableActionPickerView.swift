@@ -1,5 +1,6 @@
 import Foundation
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 
 nonisolated enum AvailableActionPickerModel {
@@ -92,11 +93,8 @@ struct AvailableActionPickerView: View {
             Divider()
 
             if filteredProviders.isEmpty {
-                ContentUnavailableView(
-                    searchText.isEmpty ? "All Actions Added" : "No Results",
-                    systemImage: "magnifyingglass"
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ContentUnavailableView(searchText.isEmpty ? "All Actions Added" : "No Results", systemSymbol: .magnifyingglass)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 10) {
@@ -112,7 +110,7 @@ struct AvailableActionPickerView: View {
                                         onSelect(action)
                                     } label: {
                                         HStack(spacing: 8) {
-                                            Image(systemName: action.symbolName)
+                                            Image(systemSymbol: action.symbol)
                                                 .frame(width: 18)
 
                                             Text(action.name)

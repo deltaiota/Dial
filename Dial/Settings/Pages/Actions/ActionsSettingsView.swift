@@ -1,5 +1,6 @@
 import Defaults
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 
 struct ActionsSettingsView: View {
@@ -28,7 +29,7 @@ struct ActionsSettingsView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Text("Add")
-                            Image(systemName: "chevron.down")
+                            Image(systemSymbol: .chevronDown)
                                 .font(.caption)
                         }
                     }
@@ -79,8 +80,8 @@ struct ActionsSettingsView: View {
                     .padding()
                 }
                 .luminareRoundingBehavior(bottom: true)
-                .onChange(of: actions) { _ in synchronizeActiveActionOrder() }
-                .onChange(of: selectedActions) { selectionChanged($0) }
+                .onChange(of: actions) { _, _ in synchronizeActiveActionOrder() }
+                .onChange(of: selectedActions) { _, selection in selectionChanged(selection) }
             }
         }
         .onDisappear {
@@ -168,8 +169,8 @@ private struct ActionSettingsRow: View {
             Spacer()
 
             HStack(spacing: 8) {
-                moveButton(systemName: "arrow.up", action: moveUp)
-                moveButton(systemName: "arrow.down", action: moveDown)
+                moveButton(symbol: .arrowUp, action: moveUp)
+                moveButton(symbol: .arrowDown, action: moveDown)
             }
             .foregroundStyle(isHovering ? .primary : .secondary)
         }
@@ -181,7 +182,7 @@ private struct ActionSettingsRow: View {
             isDetailsPresented = true
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: action.symbolName)
+                Image(systemSymbol: action.symbol)
                     .frame(width: 18, alignment: .center)
 
                 Text(action.name)
@@ -202,9 +203,9 @@ private struct ActionSettingsRow: View {
         .luminareModalClosesOnDefocus()
     }
 
-    private func moveButton(systemName: String, action: @escaping () -> Void) -> some View {
+    private func moveButton(symbol: SFSymbol, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
+            Image(systemSymbol: symbol)
                 .frame(width: 27, height: 27)
                 .font(.callout)
                 .contentShape(.rect)

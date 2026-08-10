@@ -1,6 +1,7 @@
 import Defaults
 import DialAdapterKit
 import Foundation
+import SFSafeSymbols
 
 nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identifiable {
     enum Kind: Codable, Hashable {
@@ -96,7 +97,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
 
     let id: UUID
     var name: String
-    var symbolName: String
+    private var symbolName: String
     var kind: Kind
     var directionReversed: Bool
     var sensitivity: Double
@@ -107,7 +108,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     init(
         id: UUID = UUID(),
         name: String,
-        symbolName: String,
+        symbol: SFSymbol,
         kind: Kind,
         directionReversed: Bool = false,
         sensitivity: Double = 1,
@@ -117,13 +118,17 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     ) {
         self.id = id
         self.name = name
-        self.symbolName = symbolName
+        self.symbolName = symbol.rawValue
         self.kind = kind
         self.directionReversed = directionReversed
         self.sensitivity = sensitivity
         self.hapticsEnabled = hapticsEnabled
         self.defaultApplicationCompatibility = defaultApplicationCompatibility
         self.applicationCompatibilityOverride = applicationCompatibilityOverride
+    }
+
+    var symbol: SFSymbol {
+        SFSymbol(rawValue: symbolName)
     }
 
     init(from decoder: any Decoder) throws {

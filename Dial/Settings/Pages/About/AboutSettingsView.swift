@@ -1,5 +1,6 @@
 import AppKit
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 
 struct AboutSettingsView: View {
@@ -42,7 +43,7 @@ struct AboutSettingsView: View {
                     Button {
                         model.copyVersion()
                     } label: {
-                        Image(systemName: model.didCopyVersion ? "checkmark" : "document.on.clipboard")
+                        Image(systemSymbol: model.didCopyVersion ? .checkmark : .documentOnClipboard)
                             .padding(4)
                             .contentShape(.rect)
                             .contentTransition(.symbolEffect(.replace))
@@ -126,7 +127,7 @@ struct AboutSettingsView: View {
                     openURL(url)
                 }
             } label: {
-                Image(systemName: "link")
+                Image(systemSymbol: .link)
             }
             .luminareContentSize(
                 aspectRatio: 1,

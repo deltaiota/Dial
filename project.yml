@@ -71,6 +71,7 @@ targets:
     dependencies:
       - target: Dial
       - package: DialAdapterKit
+      - package: SFSafeSymbols
 schemes:
   Dial:
     build:

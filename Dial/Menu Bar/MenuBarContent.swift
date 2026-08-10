@@ -1,3 +1,4 @@
+import SFSafeSymbols
 import SwiftUI
 import TranslateKit
 
@@ -11,12 +12,12 @@ struct MenuBarContent: View {
                 guard !isConnected else { return }
                 device.reconnect()
             } label: {
-                Label(connectionTitle, systemImage: connectionSymbol)
+                Label(connectionTitle, systemSymbol: connectionSymbol)
             }
             .disabled(isConnected)
 
             if let action = router.currentAction {
-                Label(action.name, systemImage: action.symbolName)
+                Label(action.name, systemSymbol: action.symbol)
             }
         }
 
@@ -41,7 +42,7 @@ struct MenuBarContent: View {
         isConnected ? #tk("Surface Dial Connected") : #tk("Connect to Surface Dial")
     }
 
-    private var connectionSymbol: String {
-        "hockey.puck.fill"
+    private var connectionSymbol: SFSymbol {
+        .hockeyPuckFill
     }
 }

@@ -1,4 +1,5 @@
 import Defaults
+import SFSafeSymbols
 import SwiftUI
 
 @main
@@ -9,7 +10,7 @@ struct DialApp: App {
     var body: some Scene {
         MenuBarExtra(
             "Dial",
-            systemImage: "hockey.puck.fill",
+            systemSymbol: .hockeyPuckFill,
             isInserted: Binding(
                 get: { !hideMenuBarIcon },
                 set: { hideMenuBarIcon = !$0 }

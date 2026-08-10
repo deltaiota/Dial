@@ -1,5 +1,6 @@
 @testable import DialAdapterKit
 import Foundation
+import SFSafeSymbols
 import Testing
 
 struct DialAdapterProtocolTests {
@@ -32,7 +33,7 @@ struct DialAdapterProtocolTests {
                 .init(
                     id: "timeline",
                     name: "Timeline",
-                    symbolName: "film.stack",
+                    symbol: .filmStack,
                     availability: .applications(["com.example.Editor"])
                 )
             ],

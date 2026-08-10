@@ -1,4 +1,5 @@
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 import TranslateKit
 
@@ -42,13 +43,13 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
 
     var image: Image {
         switch self {
-        case .device: Image(systemName: "hockey.puck.fill")
-        case .actions: Image(systemName: "switch.2")
-        case .dialMenu: Image(systemName: "circle.circle")
-        case .adapters: Image(systemName: "puzzlepiece.extension.fill")
-        case .theme: Image(systemName: "paintpalette.fill")
-        case .general: Image(systemName: "gearshape.fill")
-        case .about: Image(systemName: "info.circle.fill")
+        case .device: Image(systemSymbol: .hockeyPuckFill)
+        case .actions: Image(systemSymbol: .switch2)
+        case .dialMenu: Image(systemSymbol: .circleCircle)
+        case .adapters: Image(systemSymbol: .puzzlepieceExtensionFill)
+        case .theme: Image(systemSymbol: .paintpaletteFill)
+        case .general: Image(systemSymbol: .gearshapeFill)
+        case .about: Image(systemSymbol: .infoCircleFill)
         }
     }
 

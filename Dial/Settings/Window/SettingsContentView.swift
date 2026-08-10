@@ -1,6 +1,7 @@
 import Defaults
 import Luminare
 import Observation
+import SFSafeSymbols
 import SwiftUI
 
 struct SettingsContentView: View {
@@ -32,7 +33,7 @@ struct SettingsContentView: View {
                     Button {
                         manager.showsInspector.toggle()
                     } label: {
-                        Image(systemName: "sidebar.right")
+                        Image(systemSymbol: .sidebarRight)
                     }
                     .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
                 }

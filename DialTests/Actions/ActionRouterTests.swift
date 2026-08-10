@@ -1,6 +1,7 @@
 import Defaults
 @testable import Dial
 import Foundation
+import SFSafeSymbols
 import Testing
 
 @MainActor
@@ -22,7 +23,7 @@ struct ActionRouterTests {
         let action = DialAction(
             id: SystemActionCatalog.mediaID,
             name: "Editor",
-            symbolName: "film.stack",
+            symbol: .filmStack,
             kind: .media,
             defaultApplicationCompatibility: .init(
                 mode: .whitelist,

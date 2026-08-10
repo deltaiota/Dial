@@ -37,7 +37,7 @@ enum ActionProviderCatalog {
             return DialAction(
                 id: stableUUID(seed),
                 name: action.name,
-                symbolName: action.symbolName,
+                symbol: action.symbol,
                 kind: .adapter(
                     .init(
                         extensionBundleIdentifier: client.id,

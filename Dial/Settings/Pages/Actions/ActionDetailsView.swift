@@ -1,5 +1,6 @@
 import AppKit
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -15,10 +16,10 @@ struct ActionDetailsView: View {
             }
         }
 
-        var systemImage: String {
+        var symbol: SFSymbol {
             switch self {
-            case .input: "dial.medium"
-            case .applications: "app.badge"
+            case .input: .dialMedium
+            case .applications: .appBadge
             }
         }
     }
@@ -34,7 +35,7 @@ struct ActionDetailsView: View {
             LuminareSection {
                 LuminarePicker(elements: Tab.allCases, selection: $selectedTab, columns: 2) { tab in
                     HStack(spacing: 6) {
-                        Image(systemName: tab.systemImage)
+                        Image(systemSymbol: tab.symbol)
                         Text(tab.title)
                     }
                     .frame(maxWidth: .infinity)

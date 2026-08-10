@@ -1,6 +1,7 @@
 import AppKit
 import Defaults
 import Observation
+import SFSafeSymbols
 import SwiftUI
 
 nonisolated enum DialMenuLayout {
@@ -193,7 +194,7 @@ struct DialMenuContentView: View {
                 let action = actions[actionIndex]
                 let isSelected = actionIndex == normalizedSelectedIndex
 
-                Image(systemName: action.symbolName)
+                Image(systemSymbol: action.symbol)
                     .font(.system(size: isSelected ? 14 : 12, weight: .semibold))
                     .foregroundStyle(isSelected ? AnyShapeStyle(selectedIconColor) : AnyShapeStyle(.primary.opacity(0.8)))
                     .shadow(
@@ -225,7 +226,7 @@ struct DialMenuContentView: View {
                     }
                 }
             } else {
-                Image(systemName: selectedAction?.symbolName ?? "hockey.puck")
+                Image(systemSymbol: selectedAction?.symbol ?? .hockeyPuck)
                     .font(.system(size: 28, weight: .semibold))
                     .frame(width: 32, height: 32)
                     .foregroundStyle(.primary)

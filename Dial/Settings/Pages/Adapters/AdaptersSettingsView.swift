@@ -1,5 +1,6 @@
 import DialAdapterKit
 import Luminare
+import SFSafeSymbols
 import SwiftUI
 import TranslateKit
 
@@ -11,18 +12,14 @@ struct AdaptersSettingsView: View {
         LuminareForm {
             LuminareSection("Installed Adapters") {
                 if registry.adapters.isEmpty {
-                    ContentUnavailableView(
-                        "No adapters installed",
-                        systemImage: "puzzlepiece.extension",
-                        description: Text("Install an adapter application to add actions for apps such as DaVinci Resolve or Krita.")
-                    )
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 32)
-                    .luminareRoundingBehavior(top: true, bottom: true)
+                    ContentUnavailableView("No adapters installed", systemSymbol: .puzzlepieceExtension, description: Text("Install an adapter application to add actions for apps such as DaVinci Resolve or Krita."))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 32)
+                        .luminareRoundingBehavior(top: true, bottom: true)
                 } else {
                     ForEach(Array(registry.adapters.enumerated()), id: \.element.id) { index, adapter in
                         HStack {
-                            Image(systemName: "puzzlepiece.extension.fill")
+                            Image(systemSymbol: .puzzlepieceExtensionFill)
                                 .foregroundStyle(.tint)
                             VStack(alignment: .leading) {
                                 Text(adapter.metadata?.name ?? adapter.id)

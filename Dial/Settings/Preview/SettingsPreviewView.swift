@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import SFSafeSymbols
 import SwiftUI
 
 @MainActor
@@ -54,12 +55,8 @@ struct SettingsPreviewView: View {
             )
 
             if previewActions.isEmpty {
-                ContentUnavailableView(
-                    "No Actions Enabled",
-                    systemImage: "switch.2",
-                    description: Text("Enable an action in Actions to preview the Dial menu.")
-                )
-                .frame(maxWidth: 300)
+                ContentUnavailableView("No Actions Enabled", systemSymbol: .switch2, description: Text("Enable an action in Actions to preview the Dial menu."))
+                    .frame(maxWidth: 300)
             } else {
                 DialMenuContentView(
                     actions: previewActions,

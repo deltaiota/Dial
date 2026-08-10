@@ -38,10 +38,13 @@
     "Granted" : {
 
     },
-    "Install an adapter application to add actions for apps such as DaVinci Resolve or Krita." : {
+    "Choose Manage Adapters to enable an adapter." : {
 
     },
     "Manage Adapters" : {
+
+    },
+    "No adapters installed" : {
 
     },
     "No actions" : {

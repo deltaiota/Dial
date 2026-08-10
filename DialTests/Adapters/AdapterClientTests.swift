@@ -84,6 +84,17 @@ struct AdapterClientTests {
         ))
         #expect(action.applicationCompatibilityOverride == nil)
     }
+
+    @Test func adapterSettingsGroupProvidersAndSortRows() {
+        let groups = AdapterSettingsPresentation.groups(items: [
+            .init(id: "beta.second", providerName: "Beta", name: "Second", detail: "Ready"),
+            .init(id: "alpha.first", providerName: "Alpha", name: "First", detail: "Ready"),
+            .init(id: "beta.first", providerName: "Beta", name: "First", detail: "Ready")
+        ])
+
+        #expect(groups.map(\.name) == ["Alpha", "Beta"])
+        #expect(groups[1].adapters.map(\.name) == ["First", "Second"])
+    }
 }
 
 @MainActor

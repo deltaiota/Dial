@@ -62,42 +62,23 @@ struct MockApplicationLabel: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(nsImage: icon)
-                .frame(width: iconSize, height: iconSize)
+            if let icon {
+                Image(nsImage: icon)
+                    .frame(width: iconSize, height: iconSize)
+            }
             Text(application.name)
                 .lineLimit(1)
         }
     }
 
-    private var icon: NSImage {
-        if let bundleIdentifier = application.bundleIdentifier,
-           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
-            let image = NSWorkspace.shared.icon(forFile: url.path).copy() as? NSImage
-                ?? NSWorkspace.shared.icon(for: .applicationBundle)
-            image.size = NSSize(width: iconSize, height: iconSize)
-            return image
-        }
-        return allApplicationsIcon
-    }
+    private var icon: NSImage? {
+        guard let bundleIdentifier = application.bundleIdentifier,
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier)
+        else { return nil }
 
-    private var allApplicationsIcon: NSImage {
-        let size = NSSize(width: iconSize, height: iconSize)
-        let image = NSImage(size: size, flipped: false) { rect in
-            NSColor.labelColor.setFill()
-            let gap: CGFloat = 2
-            let cellSize = (rect.width - gap) / 2
-            for x in [rect.minX, rect.minX + cellSize + gap] {
-                for y in [rect.minY, rect.minY + cellSize + gap] {
-                    NSBezierPath(
-                        roundedRect: NSRect(x: x, y: y, width: cellSize, height: cellSize),
-                        xRadius: 1,
-                        yRadius: 1
-                    ).fill()
-                }
-            }
-            return true
-        }
-        image.isTemplate = false
+        let image = NSWorkspace.shared.icon(forFile: url.path).copy() as? NSImage
+            ?? NSWorkspace.shared.icon(for: .applicationBundle)
+        image.size = NSSize(width: iconSize, height: iconSize)
         return image
     }
 }

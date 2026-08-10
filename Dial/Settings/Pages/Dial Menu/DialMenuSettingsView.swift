@@ -33,9 +33,9 @@ struct DialMenuSettingsView: View {
                     suffix: Text("pt")
                 )
                 LuminareSectionStack(hasDividers: false) {
-                    Text("Rotate by")
-                        .font(.callout.weight(.medium))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    LuminareCompose("Rotate by") {
+                        EmptyView()
+                    }
 
                     LuminarePicker(
                         elements: DialMenuRotationMode.allCases,

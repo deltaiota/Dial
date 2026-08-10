@@ -92,6 +92,8 @@ struct AdapterClientTests {
         #expect(item.providerName == "Resolve Provider")
         #expect(item.registeredName == "Test Adapter")
         #expect(item.symbol == .filmStack)
+        #expect(item.version == "1.0")
+        #expect(item.actionCount == 1)
         #expect(item.description == "Controls the active Resolve timeline.")
         #expect(item.link == URL(string: "https://example.com/resolve-adapter"))
     }
@@ -103,6 +105,8 @@ struct AdapterClientTests {
                 providerName: "Beta",
                 registeredName: "Second",
                 detail: "Ready",
+                version: nil,
+                actionCount: nil,
                 symbol: .puzzlepieceExtensionFill,
                 description: nil,
                 link: nil
@@ -112,6 +116,8 @@ struct AdapterClientTests {
                 providerName: "Alpha",
                 registeredName: "First",
                 detail: "Ready",
+                version: nil,
+                actionCount: nil,
                 symbol: .puzzlepieceExtensionFill,
                 description: nil,
                 link: nil
@@ -121,6 +127,8 @@ struct AdapterClientTests {
                 providerName: "Beta",
                 registeredName: "First",
                 detail: "Ready",
+                version: nil,
+                actionCount: nil,
                 symbol: .puzzlepieceExtensionFill,
                 description: nil,
                 link: nil

@@ -9,6 +9,8 @@ nonisolated struct AdapterListItem: Hashable, Identifiable {
     let providerName: String
     let registeredName: String
     let detail: String
+    let version: String?
+    let actionCount: Int?
     let symbol: SFSymbol
     let description: String?
     let link: URL?
@@ -22,11 +24,19 @@ enum AdapterSettingsPresentation {
     @MainActor
     static func items(adapters: [AdapterClient]) -> [AdapterListItem] {
         sorted(items: adapters.map { adapter in
-            AdapterListItem(
+            let readyMetadata: DialAdapterMetadata? = if case .ready = adapter.state {
+                adapter.metadata
+            } else {
+                nil
+            }
+
+            return AdapterListItem(
                 id: adapter.id,
                 providerName: adapter.providerName,
                 registeredName: adapter.metadata?.name ?? adapter.id,
                 detail: status(adapter),
+                version: readyMetadata?.version,
+                actionCount: readyMetadata?.actions.count,
                 symbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill,
                 description: adapter.metadata?.description,
                 link: adapter.metadata?.link
@@ -50,7 +60,7 @@ enum AdapterSettingsPresentation {
         switch adapter.state {
         case .idle: #tk("Idle")
         case .connecting: #tk("Connecting…")
-        case .ready: adapter.metadata.map { #tk("Version \($0.version)") } ?? #tk("Ready")
+        case .ready: #tk("Ready")
         case let .failed(message): message
         }
     }
@@ -138,10 +148,7 @@ private struct AdapterListRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(adapter.providerName)
                     .lineLimit(1)
-                Text(adapter.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                subtitle
             }
 
             Spacer()
@@ -160,5 +167,31 @@ private struct AdapterListRow: View {
             }
         }
         .padding(.horizontal, 12)
+    }
+
+    private var subtitle: some View {
+        HStack(spacing: 4) {
+            if adapter.providerName != adapter.registeredName {
+                Text(adapter.registeredName)
+                separator
+            }
+
+            if let version = adapter.version, let actionCount = adapter.actionCount {
+                Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
+                Text(version)
+                separator
+                Image(systemName: "switch.2")
+                Text("\(actionCount)")
+            } else {
+                Text(adapter.detail)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+    }
+
+    private var separator: some View {
+        Text("·")
     }
 }

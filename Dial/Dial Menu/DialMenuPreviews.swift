@@ -22,7 +22,7 @@ import SwiftUI
     }
 
     #Preview("Live Settings Preview") {
-        SettingsPreviewView()
+        SettingsPreviewView(selectedActionID: nil)
             .frame(width: 520, height: 620)
     }
 #endif

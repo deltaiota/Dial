@@ -11,6 +11,30 @@ struct DialActionTests {
         #expect(actions.first?.id == SystemActionCatalog.scrollID)
     }
 
+    @Test func availableActionsExcludeExistingActions() {
+        let existingIDs = Set([SystemActionCatalog.scrollID, SystemActionCatalog.mediaID])
+        let available = AvailableActionPickerModel.availableActions(
+            catalog: SystemActionCatalog.defaults,
+            existingIDs: existingIDs
+        )
+
+        #expect(!available.contains(where: { existingIDs.contains($0.id) }))
+        #expect(available.map(\.id) == [
+            SystemActionCatalog.volumeID,
+            SystemActionCatalog.brightnessID,
+            SystemActionCatalog.missionControlID
+        ])
+    }
+
+    @Test func availableActionSearchSupportsSubsequenceMatches() {
+        let matches = AvailableActionPickerModel.filteredActions(
+            SystemActionCatalog.defaults,
+            query: "brt"
+        )
+
+        #expect(matches.map(\.id) == [SystemActionCatalog.brightnessID])
+    }
+
     @Test func keyboardActionRoundTripsThroughCodable() throws {
         let action = DialAction(
             name: "Timeline",

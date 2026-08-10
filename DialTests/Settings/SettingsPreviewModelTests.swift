@@ -17,4 +17,15 @@ struct SettingsPreviewModelTests {
 
         #expect(resolved.map(\.id) == ids)
     }
+
+    @Test func selectedInactiveActionIsIncludedForPreview() {
+        let actions = SystemActionCatalog.defaults
+        let resolved = SettingsPreviewModel.actions(
+            catalog: actions,
+            activeIDs: [SystemActionCatalog.scrollID],
+            selectedID: SystemActionCatalog.mediaID
+        )
+
+        #expect(resolved.map(\.id) == [SystemActionCatalog.scrollID, SystemActionCatalog.mediaID])
+    }
 }

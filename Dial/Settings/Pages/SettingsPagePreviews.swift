@@ -23,7 +23,7 @@ import SwiftUI
 
     #Preview("Actions") {
         SettingsPagePreview(title: "Actions") {
-            ActionsSettingsView()
+            ActionsSettingsView(manager: .shared)
         }
     }
 

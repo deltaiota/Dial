@@ -62,6 +62,32 @@ struct DialMenuPreviewState: Equatable {
         normalizeSelection(actionCount: actionCount)
     }
 
+    mutating func select(index: Int, actionCount: Int) {
+        guard actionCount > 0 else {
+            selectedIndex = 0
+            selectionPosition = 0
+            return
+        }
+
+        let normalizedIndex = (index % actionCount + actionCount) % actionCount
+        let cycle = (Double(selectionPosition - normalizedIndex) / Double(actionCount)).rounded()
+        selectionPosition = normalizedIndex + Int(cycle) * actionCount
+        selectedIndex = normalizedIndex
+
+        let fanTarget = DialMenuGeometry.fanAngle(
+            selectionPosition: selectionPosition,
+            actionCount: actionCount,
+            mode: rotationMode
+        )
+        fanAngle = DialMenuGeometry.nearestEquivalentAngle(fanTarget, relativeTo: fanAngle)
+        let panTarget = DialMenuGeometry.panAngle(
+            selectionPosition: selectionPosition,
+            actionCount: actionCount,
+            mode: rotationMode
+        )
+        panAngle = DialMenuGeometry.nearestEquivalentAngle(panTarget, relativeTo: panAngle)
+    }
+
     mutating func advance(actionCount: Int) {
         guard actionCount > 0 else {
             selectedIndex = 0

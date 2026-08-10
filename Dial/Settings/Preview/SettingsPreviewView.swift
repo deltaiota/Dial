@@ -10,14 +10,21 @@ enum SettingsPreviewAppearance {
 }
 
 nonisolated enum SettingsPreviewModel {
-    static func actions(catalog: [DialAction], activeIDs: [UUID]) -> [DialAction] {
-        activeIDs.compactMap { id in
+    static func actions(catalog: [DialAction], activeIDs: [UUID], selectedID: UUID? = nil) -> [DialAction] {
+        var actions = activeIDs.compactMap { id in
             catalog.first(where: { $0.id == id })
         }
+        if let selectedID,
+           !actions.contains(where: { $0.id == selectedID }),
+           let selectedAction = catalog.first(where: { $0.id == selectedID }) {
+            actions.append(selectedAction)
+        }
+        return actions
     }
 }
 
 struct SettingsPreviewView: View {
+    let selectedActionID: UUID?
     @Default(.systemActions) private var actions
     @Default(.activeActionIDs) private var activeActionIDs
     @Default(.dialMenuRotationMode) private var rotationMode
@@ -35,6 +42,7 @@ struct SettingsPreviewView: View {
         let rotationMode: DialMenuRotationMode
         let actionIDs: [UUID]
         let reduceMotion: Bool
+        let selectedActionID: UUID?
     }
 
     var body: some View {
@@ -80,14 +88,25 @@ struct SettingsPreviewView: View {
     }
 
     private var previewActions: [DialAction] {
-        SettingsPreviewModel.actions(catalog: actions, activeIDs: activeActionIDs)
+        SettingsPreviewModel.actions(
+            catalog: actions,
+            activeIDs: activeActionIDs,
+            selectedID: selectedActionID
+        )
+    }
+
+    private var selectedPreviewIndex: Int? {
+        selectedActionID.flatMap { id in
+            previewActions.firstIndex(where: { $0.id == id })
+        }
     }
 
     private var previewTaskID: PreviewTaskID {
         PreviewTaskID(
             rotationMode: rotationMode,
             actionIDs: previewActions.map(\.id),
-            reduceMotion: reduceMotion
+            reduceMotion: reduceMotion,
+            selectedActionID: selectedActionID
         )
     }
 
@@ -101,6 +120,16 @@ struct SettingsPreviewView: View {
             isPreviewPresented = false
             return
         }
+        if let selectedPreviewIndex {
+            animatesPanRotation = true
+            isPreviewPresented = true
+            updatePreview {
+                previewState.transition(to: rotationMode, actionCount: previewActions.count)
+                previewState.select(index: selectedPreviewIndex, actionCount: previewActions.count)
+            }
+            return
+        }
+
         animatesPanRotation = false
         isPreviewPresented = false
         updatePreview {

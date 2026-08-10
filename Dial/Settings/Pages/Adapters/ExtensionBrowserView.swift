@@ -25,7 +25,7 @@ struct ExtensionBrowserSheet: View {
                     .bold()
             }
             .frame(maxWidth: .infinity)
-            
+
             LuminareSection(outerPadding: 0) {
                 ExtensionBrowserView()
                     .background {

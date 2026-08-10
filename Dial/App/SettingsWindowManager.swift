@@ -10,6 +10,7 @@ final class SettingsWindowManager {
     static let shared = SettingsWindowManager()
 
     var selectedTab: SettingsTab = .device
+    var previewedActionID: UUID?
     var showsInspector: Bool = Defaults[.showSettingsInspector] {
         didSet {
             Defaults[.showSettingsInspector] = showsInspector

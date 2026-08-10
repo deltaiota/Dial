@@ -22,7 +22,7 @@ struct SettingsContentView: View {
             .luminareBackground()
 
             LuminarePane {
-                manager.selectedTab.view()
+                manager.selectedTab.view(manager: manager)
             } header: {
                 HStack(spacing: 10) {
                     manager.selectedTab.icon
@@ -40,7 +40,7 @@ struct SettingsContentView: View {
             .frame(width: 390)
 
             if manager.showsInspector {
-                SettingsPreviewView()
+                SettingsPreviewView(selectedActionID: manager.previewedActionID)
                     .frame(width: 520)
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
             }

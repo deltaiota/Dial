@@ -1,6 +1,6 @@
 import AppKit
-import SFSafeSymbols
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct MockApplication: Hashable, Identifiable {
     static let allApplications = Self(
@@ -58,25 +58,46 @@ enum MockApplicationCatalog {
 
 struct MockApplicationLabel: View {
     let application: MockApplication
+    var iconSize: CGFloat = 12
 
     var body: some View {
         HStack(spacing: 6) {
-            icon
-                .frame(width: 14, height: 14)
+            Image(nsImage: icon)
+                .frame(width: iconSize, height: iconSize)
             Text(application.name)
                 .lineLimit(1)
         }
     }
 
-    @ViewBuilder
-    private var icon: some View {
+    private var icon: NSImage {
         if let bundleIdentifier = application.bundleIdentifier,
            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-        } else {
-            Image(systemSymbol: .squareGrid2x2)
+            let image = NSWorkspace.shared.icon(forFile: url.path).copy() as? NSImage
+                ?? NSWorkspace.shared.icon(for: .applicationBundle)
+            image.size = NSSize(width: iconSize, height: iconSize)
+            return image
         }
+        return allApplicationsIcon
+    }
+
+    private var allApplicationsIcon: NSImage {
+        let size = NSSize(width: iconSize, height: iconSize)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSColor.labelColor.setFill()
+            let gap: CGFloat = 2
+            let cellSize = (rect.width - gap) / 2
+            for x in [rect.minX, rect.minX + cellSize + gap] {
+                for y in [rect.minY, rect.minY + cellSize + gap] {
+                    NSBezierPath(
+                        roundedRect: NSRect(x: x, y: y, width: cellSize, height: cellSize),
+                        xRadius: 1,
+                        yRadius: 1
+                    ).fill()
+                }
+            }
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 }

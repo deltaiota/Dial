@@ -102,31 +102,32 @@ struct SettingsPreviewView: View {
             }
 
             if showsMockApplicationPicker {
-                VStack {
+                VStack(spacing: 0) {
                     Spacer()
-                    LuminareCompose {
-                        Picker("", selection: mockApplicationSelection) {
-                            MockApplicationLabel(application: .allApplications)
-                                .tag(MockApplication.allApplications)
 
-                            if mockApplications.count > 1 {
-                                Divider()
-                                ForEach(mockApplications.dropFirst()) { application in
-                                    MockApplicationLabel(application: application)
-                                        .tag(application)
-                                }
+                    Text("Preview as")
+                        .fixedSize()
+                        .foregroundStyle(.secondary)
+
+                    Picker("", selection: mockApplicationSelection) {
+                        MockApplicationLabel(application: .allApplications)
+                            .tag(MockApplication.allApplications)
+
+                        if mockApplications.count > 1 {
+                            Divider()
+                            ForEach(mockApplications.dropFirst()) { application in
+                                MockApplicationLabel(application: application)
+                                    .tag(application)
                             }
                         }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .frame(width: 170)
-                    } label: {
-                        Text("Preview application")
-                            .fixedSize()
                     }
-                    .frame(width: 310)
-                    .padding(.bottom, 16)
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .buttonStyle(.accessoryBar)
+                    .frame(width: 170)
+                    .controlSize(.extraLarge)
                 }
+                .padding(.bottom, 16)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }

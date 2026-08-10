@@ -7,28 +7,7 @@
     "Add" : {
 
     },
-    "All Actions Added" : {
-
-    },
-    "All Applications" : {
-
-    },
-    "Applications" : {
-
-    },
-    "Blacklist" : {
-
-    },
-    "Builtin" : {
-
-    },
-    "Compatibility" : {
-
-    },
     "Dial" : {
-
-    },
-    "Done" : {
 
     },
     "DialMenuRotationMode.Title.actionRing" : {
@@ -59,31 +38,16 @@
     "Granted" : {
 
     },
-    "Haptic feedback" : {
-
-    },
-    "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection." : {
-
-    },
-    "Input" : {
-
-    },
     "Install an adapter application to add actions for apps such as DaVinci Resolve or Krita." : {
 
     },
     "Manage Adapters" : {
 
     },
-    "Mode" : {
+    "No actions" : {
 
     },
     "No applications" : {
-
-    },
-    "No Results" : {
-
-    },
-    "No actions" : {
 
     },
     "Press \"Add\" to add an action" : {
@@ -92,7 +56,7 @@
     "Press \"Add\" to add an application" : {
 
     },
-    "Preview application" : {
+    "Preview as" : {
 
     },
     "pt" : {
@@ -101,28 +65,10 @@
     "Reconnect" : {
 
     },
-    "Remove" : {
-
-    },
-    "Revert to Default" : {
-
-    },
-    "Reverse direction for all actions" : {
-
-    },
-    "Reverse direction" : {
-
-    },
     "Report problems, suggest integrations, or contribute improvements on GitHub." : {
 
     },
     "Request…" : {
-
-    },
-    "Search actions…" : {
-
-    },
-    "Sensitivity" : {
 
     },
     "ThemeColorMode.Title.custom" : {
@@ -146,9 +92,6 @@
           }
         }
       }
-    },
-    "Whitelist" : {
-
     }
   },
   "version" : "1.0"

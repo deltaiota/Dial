@@ -46,18 +46,23 @@ struct ActionDetailsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LuminareForm {
-                LuminareSection {
-                    LuminarePicker(elements: Tab.allCases, selection: $selectedTab, columns: 2) { tab in
-                        HStack(spacing: 6) {
-                            Image(systemSymbol: tab.symbol)
-                            Text(tab.title)
-                        }
-                        .frame(maxWidth: .infinity)
+            LuminareSection {
+                LuminarePicker(elements: Tab.allCases, selection: $selectedTab, columns: 2) { tab in
+                    HStack(spacing: 6) {
+                        Image(systemSymbol: tab.symbol)
+                        Text(tab.title)
                     }
-                    .luminareRoundingBehavior(top: true, bottom: true)
+                    .frame(maxWidth: .infinity)
                 }
+                .luminareRoundingBehavior(top: true, bottom: true)
+                .luminareContentSize(hasFixedHeight: true)
+            }
+            .luminareSectionMaxWidth(.infinity)
+            .padding(16)
 
+            Divider()
+
+            LuminareForm {
                 switch selectedTab {
                 case .input:
                     inputSettings

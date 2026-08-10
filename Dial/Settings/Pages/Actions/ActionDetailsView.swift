@@ -138,15 +138,13 @@ struct ActionDetailsView: View {
                 .padding()
             }
             .luminareRoundingBehavior(bottom: true)
+            .luminareListFixedHeight(until: .infinity)
         }
 
-        LuminareSection {
-            LuminareButtonRow {
-                Button("Revert to Default", action: revertCompatibility)
-                    .disabled(action.applicationCompatibilityOverride == nil)
-            }
-            .luminareRoundingBehavior(top: true, bottom: true)
-        }
+        Button("Revert to Default", role: .destructive, action: revertCompatibility)
+            .disabled(action.applicationCompatibilityOverride == nil)
+            .buttonStyle(.luminare(overrideUseMainStyle: true))
+            .luminareCornerRadius(8)
     }
 
     private var compatibilityMode: Binding<DialAction.ApplicationCompatibility.Mode> {

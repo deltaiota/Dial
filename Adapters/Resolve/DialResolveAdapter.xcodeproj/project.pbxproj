@@ -12,10 +12,11 @@
 		21B045F6866401B76D1C23B0 /* resolve_bridge.py in Resources */ = {isa = PBXBuildFile; fileRef = CC8C9CFA8C67A1530624049E /* resolve_bridge.py */; };
 		2BD1C43DC26F5EFDFF900147 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3626A33491B39B275DAF2689 /* DialAdapterKit */; };
 		2C22B74EA1E6CE0D2868BF3C /* ResolveAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */; };
+		45F6FE757E90BAF1B7834BA1 /* ResolveAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = DC9923EC0529588FCC794BED /* ResolveAdapterCore */; };
 		4D49A4ABE57EBBBFE861495A /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 48FBF4894262FA2A7D04E176 /* Luminare */; };
 		5D9912675D5774EED06C12CA /* ResolveAdapterExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BBC7F75D4731D727B0BF128F /* ResolveAdapterExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		73411AA40136D322DC19597B /* ResolveAdapterHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C5F66C6BFB39BD78E77D9E /* ResolveAdapterHandler.swift */; };
-		89A069C0C0980BC0070BDDA8 /* ResolveAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = DC9923EC0529588FCC794BED /* ResolveAdapterCore */; };
+		89A069C0C0980BC0070BDDA8 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = DB4454945FC494615338C9E2 /* SFSafeSymbols */; };
 		B7079F56888028F12C4E7030 /* ResolveAdapterSetupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB687C069EEEF45E6DFB6B2B /* ResolveAdapterSetupModel.swift */; };
 		BC1CF525E0C847055378EC58 /* ResolveAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACE7B4FBB4FA70321A99CEEE /* ResolveAdapterCore */; };
 		CAA008C39C5619330724FBEA /* ResolveAdapterSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43909A58A755882227DDC142 /* ResolveAdapterSetupView.swift */; };
@@ -75,7 +76,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				2BD1C43DC26F5EFDFF900147 /* DialAdapterKit in Frameworks */,
-				89A069C0C0980BC0070BDDA8 /* ResolveAdapterCore in Frameworks */,
+				89A069C0C0980BC0070BDDA8 /* SFSafeSymbols in Frameworks */,
+				45F6FE757E90BAF1B7834BA1 /* ResolveAdapterCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -181,6 +183,7 @@
 			name = ResolveAdapterExtension;
 			packageProductDependencies = (
 				3626A33491B39B275DAF2689 /* DialAdapterKit */,
+				DB4454945FC494615338C9E2 /* SFSafeSymbols */,
 				DC9923EC0529588FCC794BED /* ResolveAdapterCore */,
 			);
 			productName = ResolveAdapterExtension;
@@ -209,6 +212,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				B91D558F56A2159EF361EE89 /* XCRemoteSwiftPackageReference "Luminare" */,
+				A9F03D26C1E72BC53D74874C /* XCRemoteSwiftPackageReference "SFSafeSymbols" */,
 				DFF62AFB4D124031DB6CDF3F /* XCLocalSwiftPackageReference "../../Packages/DialAdapterKit" */,
 				93EAD13899CEA6413C92677B /* XCLocalSwiftPackageReference "Packages/ResolveAdapterCore" */,
 			);
@@ -524,6 +528,14 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		A9F03D26C1E72BC53D74874C /* XCRemoteSwiftPackageReference "SFSafeSymbols" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SFSafeSymbols/SFSafeSymbols";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
 		B91D558F56A2159EF361EE89 /* XCRemoteSwiftPackageReference "Luminare" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/MrKai77/Luminare";
@@ -547,6 +559,11 @@
 		ACE7B4FBB4FA70321A99CEEE /* ResolveAdapterCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ResolveAdapterCore;
+		};
+		DB4454945FC494615338C9E2 /* SFSafeSymbols */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A9F03D26C1E72BC53D74874C /* XCRemoteSwiftPackageReference "SFSafeSymbols" */;
+			productName = SFSafeSymbols;
 		};
 		DC9923EC0529588FCC794BED /* ResolveAdapterCore */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -1,5 +1,5 @@
 {
-  "originHash" : "38a5fe6511d3c1b12d5c49ade6b0b5864af5d55cb4eb182559a789488817062c",
+  "originHash" : "8fd376f4e8548c9f59dc8a8198344f94dbc9843e4e2fd55270dca06f2d0f8569",
   "pins" : [
     {
       "identity" : "luminare",
@@ -8,6 +8,15 @@
       "state" : {
         "branch" : "main",
         "revision" : "d77be7db1f3db80e579ec6d85b2058b0dd1b968e"
+      }
+    },
+    {
+      "identity" : "sfsafesymbols",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SFSafeSymbols/SFSafeSymbols",
+      "state" : {
+        "revision" : "e01b3d4f861412f8dcee8d93c417d2c2b0cdfd77",
+        "version" : "7.0.0"
       }
     },
     {

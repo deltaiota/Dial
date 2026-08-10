@@ -1,6 +1,7 @@
 import DialAdapterKit
 import Foundation
 import ResolveAdapterCore
+import SFSafeSymbols
 
 actor ResolveAdapterHandler {
     private let bridge: ResolveBridge
@@ -155,12 +156,33 @@ actor ResolveAdapterHandler {
         identifier: "d.iota.Dial.ResolveAdapter",
         name: "DaVinci Resolve",
         version: "0.1.0",
-        supportedBundleIdentifiers: ["com.blackmagic-design.DaVinciResolve"],
+        symbol: .filmStack,
+        description: "Navigate DaVinci Resolve timelines by frame, time, edit point, or shuttle speed.",
         actions: [
-            .init(id: "timeline.frames", name: "Timeline Frames", symbolName: "film.stack"),
-            .init(id: "timeline.seconds", name: "Timeline Seconds", symbolName: "goforward.10"),
-            .init(id: "timeline.edits", name: "Edit Points", symbolName: "timeline.selection"),
-            .init(id: "playback.shuttle", name: "Shuttle", symbolName: "forward.end.alt.fill")
+            .init(
+                id: "timeline.frames",
+                name: "Timeline Frames",
+                symbol: SFSymbol(rawValue: "film.stack"),
+                availability: .applications(["com.blackmagic-design.DaVinciResolve"])
+            ),
+            .init(
+                id: "timeline.seconds",
+                name: "Timeline Seconds",
+                symbol: SFSymbol(rawValue: "goforward.10"),
+                availability: .applications(["com.blackmagic-design.DaVinciResolve"])
+            ),
+            .init(
+                id: "timeline.edits",
+                name: "Edit Points",
+                symbol: SFSymbol(rawValue: "timeline.selection"),
+                availability: .applications(["com.blackmagic-design.DaVinciResolve"])
+            ),
+            .init(
+                id: "playback.shuttle",
+                name: "Shuttle",
+                symbol: SFSymbol(rawValue: "forward.end.alt.fill"),
+                availability: .applications(["com.blackmagic-design.DaVinciResolve"])
+            )
         ],
         configuration: [
             .init(

@@ -59,6 +59,7 @@ enum AdapterSettingsPresentation {
 struct AdaptersSettingsView: View {
     @Bindable private var registry = AdapterRegistry.shared
     @State private var isManagingAdapters = false
+    @State private var selection: Set<AdapterListItem> = []
 
     private var adapters: [AdapterListItem] {
         AdapterSettingsPresentation.items(adapters: registry.adapters)
@@ -66,63 +67,45 @@ struct AdaptersSettingsView: View {
 
     var body: some View {
         LuminareForm {
-            VStack(spacing: 0) {
+            LuminareSection {
                 LuminareButtonRow {
                     Button("Manage Adapters") {
                         isManagingAdapters = true
                     }
                 }
                 .luminareRoundingBehavior(top: true, bottom: false)
-                .padding(4)
 
-                Divider()
-                    .padding(.horizontal, 1)
-
-                AdapterRowsContent(adapters: adapters)
+                LuminareList(
+                    items: .constant(adapters),
+                    selection: $selection,
+                    id: \.id
+                ) { adapter in
+                    AdapterListRow(adapter: adapter.wrappedValue)
+                } emptyView: {
+                    HStack {
+                        Spacer()
+                        VStack(spacing: 8) {
+                            Image(systemSymbol: .puzzlepieceExtension)
+                                .font(.title2)
+                            Text("No adapters installed")
+                                .font(.title3)
+                            Text("Choose Manage Adapters to enable an adapter.")
+                                .font(.caption)
+                        }
+                        Spacer()
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding()
+                }
+                .id(adapters)
+                .luminareRoundingBehavior(bottom: true)
+                .luminareListFixedHeight(until: .infinity)
             }
-            .luminareSurface()
-            .luminareCornerRadius(12)
-            .clipShape(.rect(cornerRadius: 12))
             .luminareModal(isPresented: $isManagingAdapters) {
                 ExtensionBrowserSheet(isManagingAdapters: $isManagingAdapters)
             }
             .luminareModalCornerRadius(20)
             .luminareModalClosesOnDefocus(false)
-        }
-    }
-}
-
-private struct AdapterRowsContent: View {
-    let adapters: [AdapterListItem]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if adapters.isEmpty {
-                HStack {
-                    Spacer()
-                    VStack(spacing: 8) {
-                        Image(systemSymbol: .puzzlepieceExtension)
-                            .font(.title2)
-                        Text("No adapters installed")
-                            .font(.title3)
-                        Text("Choose Manage Adapters to enable an adapter.")
-                            .font(.caption)
-                    }
-                    Spacer()
-                }
-                .foregroundStyle(.secondary)
-                .padding()
-            } else {
-                ForEach(adapters.indices, id: \.self) { index in
-                    AdapterListRow(adapter: adapters[index])
-                        .frame(height: 50)
-
-                    if index < adapters.count - 1 {
-                        Divider()
-                            .padding(.horizontal, 1)
-                    }
-                }
-            }
         }
     }
 }

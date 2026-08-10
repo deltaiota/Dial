@@ -20,6 +20,9 @@ packages:
   Luminare:
     url: https://github.com/MrKai77/Luminare
     branch: main
+  SFSafeSymbols:
+    url: https://github.com/SFSafeSymbols/SFSafeSymbols
+    from: 7.0.0
 targets:
   DialResolveAdapter:
     type: application
@@ -63,6 +66,7 @@ targets:
         SKIP_INSTALL: YES
     dependencies:
       - package: DialAdapterKit
+      - package: SFSafeSymbols
       - package: ResolveAdapterCore
 schemes:
   DialResolveAdapter:

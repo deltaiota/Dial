@@ -88,4 +88,13 @@ struct SettingsPreviewModelTests {
         #expect(applications.first == .allApplications)
         #expect(applications.contains(where: { $0.bundleIdentifier == "com.example.Editor" }))
     }
+
+    @Test func selectedApplicationsMergeUniquelyIntoCompatibilityList() {
+        let merged = ActionApplicationSelection.adding(
+            ["com.example.Second", "com.example.First"],
+            to: ["com.example.First"]
+        )
+
+        #expect(merged == ["com.example.First", "com.example.Second"])
+    }
 }

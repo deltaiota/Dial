@@ -105,12 +105,16 @@ struct SettingsPreviewView: View {
                 VStack {
                     Spacer()
                     LuminareSection {
-                        LuminarePickerMenu(
-                            "Preview application",
-                            selection: mockApplicationSelection,
-                            items: mockApplications
-                        ) { application in
-                            MockApplicationLabel(application: application)
+                        LuminareCompose("Preview application") {
+                            Picker("", selection: mockApplicationSelection) {
+                                ForEach(mockApplications) { application in
+                                    MockApplicationLabel(application: application)
+                                        .tag(application)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .frame(width: 170)
                         }
                         .luminareRoundingBehavior(top: true, bottom: true)
                     }

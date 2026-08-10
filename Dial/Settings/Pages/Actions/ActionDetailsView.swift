@@ -160,7 +160,6 @@ struct ActionDetailsView: View {
 
     private func showApplicationChooser() {
         Task { @MainActor in
-            guard let window = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first(where: \.isVisible) else { return }
             let panel = NSOpenPanel()
             panel.worksWhenModal = true
             panel.allowsMultipleSelection = true
@@ -169,19 +168,17 @@ struct ActionDetailsView: View {
             panel.allowedContentTypes = [.application]
             panel.allowsOtherFileTypes = false
             panel.resolvesAliases = true
+            panel.prompt = "Add"
             panel.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
 
-            guard await panel.beginSheetModal(for: window) == .OK else { return }
-            var bundleIdentifiers = action.applicationCompatibility.bundleIdentifiers
-            for url in panel.urls {
-                guard let bundleIdentifier = Bundle(url: url)?.bundleIdentifier,
-                      !bundleIdentifiers.contains(bundleIdentifier)
-                else { continue }
-                bundleIdentifiers.append(bundleIdentifier)
+            guard await panel.begin() == .OK else { return }
+            let selectedBundleIdentifiers = panel.urls.compactMap { url in
+                ActionApplicationSelection.bundleIdentifier(for: url)
             }
-            var compatibility = action.applicationCompatibility
-            compatibility.bundleIdentifiers = bundleIdentifiers
-            action.applicationCompatibilityOverride = compatibility
+            compatibilityBundleIdentifiers.wrappedValue = ActionApplicationSelection.adding(
+                selectedBundleIdentifiers,
+                to: action.applicationCompatibility.bundleIdentifiers
+            )
         }
     }
 
@@ -195,6 +192,21 @@ struct ActionDetailsView: View {
     private func revertCompatibility() {
         action.applicationCompatibilityOverride = nil
         selectedApplications = []
+    }
+}
+
+nonisolated enum ActionApplicationSelection {
+    static func adding(_ selectedBundleIdentifiers: [String], to existing: [String]) -> [String] {
+        selectedBundleIdentifiers.reduce(into: existing) { result, bundleIdentifier in
+            if !result.contains(bundleIdentifier) {
+                result.append(bundleIdentifier)
+            }
+        }
+    }
+
+    static func bundleIdentifier(for url: URL) -> String? {
+        Bundle(url: url)?.bundleIdentifier
+            ?? NSMetadataItem(url: url)?.value(forAttribute: NSMetadataItemCFBundleIdentifierKey) as? String
     }
 }
 

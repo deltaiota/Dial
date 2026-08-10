@@ -5,6 +5,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
     public let identifier: String
     public let name: String
     public let version: String
+    private let symbolName: String
     public let actions: [DialAdapterAction]
     public let configuration: [DialAdapterConfigurationField]
 
@@ -12,14 +13,53 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         identifier: String,
         name: String,
         version: String,
+        symbol: SFSymbol = .puzzlepieceExtensionFill,
         actions: [DialAdapterAction],
         configuration: [DialAdapterConfigurationField] = []
     ) {
         self.identifier = identifier
         self.name = name
         self.version = version
+        self.symbolName = symbol.rawValue
         self.actions = actions
         self.configuration = configuration
+    }
+
+    public var symbol: SFSymbol {
+        SFSymbol(rawValue: symbolName)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.identifier = try container.decode(String.self, forKey: .identifier)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.version = try container.decode(String.self, forKey: .version)
+        self.symbolName = try container.decodeIfPresent(String.self, forKey: .symbolName)
+            ?? SFSymbol.puzzlepieceExtensionFill.rawValue
+        self.actions = try container.decode([DialAdapterAction].self, forKey: .actions)
+        self.configuration = try container.decodeIfPresent(
+            [DialAdapterConfigurationField].self,
+            forKey: .configuration
+        ) ?? []
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(identifier, forKey: .identifier)
+        try container.encode(name, forKey: .name)
+        try container.encode(version, forKey: .version)
+        try container.encode(symbolName, forKey: .symbolName)
+        try container.encode(actions, forKey: .actions)
+        try container.encode(configuration, forKey: .configuration)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case identifier
+        case name
+        case version
+        case symbolName
+        case actions
+        case configuration
     }
 }
 

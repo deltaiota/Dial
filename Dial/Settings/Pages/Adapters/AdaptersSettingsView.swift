@@ -7,45 +7,38 @@ import TranslateKit
 nonisolated struct AdapterListItem: Hashable, Identifiable {
     let id: String
     let providerName: String
-    let name: String
+    let registeredName: String
     let detail: String
-}
+    let symbol: SFSymbol
 
-nonisolated struct AdapterProviderGroup: Hashable, Identifiable {
-    let id: String
-    let name: String
-    let adapters: [AdapterListItem]
+    var subtitle: String {
+        providerName == registeredName ? detail : "\(registeredName) · \(detail)"
+    }
 }
 
 enum AdapterSettingsPresentation {
     @MainActor
-    static func groups(adapters: [AdapterClient]) -> [AdapterProviderGroup] {
-        groups(items: adapters.map { adapter in
+    static func items(adapters: [AdapterClient]) -> [AdapterListItem] {
+        sorted(items: adapters.map { adapter in
             AdapterListItem(
                 id: adapter.id,
-                providerName: adapter.metadata?.name ?? adapter.id,
-                name: adapter.metadata?.identifier ?? adapter.id,
-                detail: status(adapter)
+                providerName: adapter.providerName,
+                registeredName: adapter.metadata?.name ?? adapter.id,
+                detail: status(adapter),
+                symbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill
             )
         })
     }
 
-    nonisolated static func groups(items: [AdapterListItem]) -> [AdapterProviderGroup] {
-        Dictionary(grouping: items, by: \.providerName)
-            .map { providerName, adapters in
-                AdapterProviderGroup(
-                    id: providerName,
-                    name: providerName,
-                    adapters: adapters.sorted { lhs, rhs in
-                        let comparison = lhs.name.localizedStandardCompare(rhs.name)
-                        return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
-                    }
-                )
+    nonisolated static func sorted(items: [AdapterListItem]) -> [AdapterListItem] {
+        items.sorted { lhs, rhs in
+            let providerComparison = lhs.providerName.localizedStandardCompare(rhs.providerName)
+            if providerComparison != .orderedSame {
+                return providerComparison == .orderedAscending
             }
-            .sorted { lhs, rhs in
-                let comparison = lhs.name.localizedStandardCompare(rhs.name)
-                return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
-            }
+            let nameComparison = lhs.registeredName.localizedStandardCompare(rhs.registeredName)
+            return nameComparison == .orderedSame ? lhs.id < rhs.id : nameComparison == .orderedAscending
+        }
     }
 
     @MainActor
@@ -62,9 +55,10 @@ enum AdapterSettingsPresentation {
 struct AdaptersSettingsView: View {
     @State private var registry = AdapterRegistry.shared
     @State private var isManagingAdapters = false
+    @State private var selection: Set<AdapterListItem> = []
 
-    private var groups: [AdapterProviderGroup] {
-        AdapterSettingsPresentation.groups(adapters: registry.adapters)
+    private var adapters: [AdapterListItem] {
+        AdapterSettingsPresentation.items(adapters: registry.adapters)
     }
 
     var body: some View {
@@ -77,7 +71,13 @@ struct AdaptersSettingsView: View {
                 }
                 .luminareRoundingBehavior(top: true)
 
-                if groups.isEmpty {
+                LuminareList(
+                    items: .constant(adapters),
+                    selection: $selection,
+                    id: \.id
+                ) { adapter in
+                    AdapterListRow(adapter: adapter.wrappedValue)
+                } emptyView: {
                     HStack {
                         Spacer()
                         VStack(spacing: 8) {
@@ -92,17 +92,9 @@ struct AdaptersSettingsView: View {
                     }
                     .foregroundStyle(.secondary)
                     .padding()
-                    .luminareRoundingBehavior(bottom: true)
-                } else {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(groups) { group in
-                            AdapterProviderGroupView(group: group)
-                        }
-                    }
-                    .padding(8)
-                    .luminareSectionDisableInnerPadding(true)
-                    .luminareRoundingBehavior(bottom: true)
                 }
+                .luminareRoundingBehavior(bottom: true)
+                .luminareListFixedHeight(until: .infinity)
             }
             .luminareModal(isPresented: $isManagingAdapters) {
                 ExtensionBrowserSheet(isManagingAdapters: $isManagingAdapters)
@@ -113,42 +105,19 @@ struct AdaptersSettingsView: View {
     }
 }
 
-private struct AdapterProviderGroupView: View {
-    let group: AdapterProviderGroup
-    @State private var selection: Set<AdapterListItem> = []
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(group.name)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 8)
-
-            LuminareList(
-                items: .constant(group.adapters),
-                selection: $selection,
-                id: \.id
-            ) { adapter in
-                AdapterListRow(adapter: adapter.wrappedValue)
-            }
-            .luminareListFixedHeight(until: .infinity)
-        }
-    }
-}
-
 private struct AdapterListRow: View {
     let adapter: AdapterListItem
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemSymbol: .puzzlepieceExtensionFill)
+            Image(systemSymbol: adapter.symbol)
                 .font(.title3)
                 .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(adapter.name)
+                Text(adapter.providerName)
                     .lineLimit(1)
-                Text(adapter.detail)
+                Text(adapter.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

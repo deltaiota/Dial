@@ -83,6 +83,7 @@ final class AdapterRegistry {
             existing[identity.bundleIdentifier]
                 ?? AdapterClient(
                     id: identity.bundleIdentifier,
+                    providerName: identity.localizedName,
                     transport: XPCAdapterTransport(identity: identity)
                 )
         }

@@ -13,14 +13,16 @@ final class AdapterClient: Identifiable {
     }
 
     let id: String
+    let providerName: String
     private(set) var state: State = .idle
     private(set) var metadata: DialAdapterMetadata?
     private(set) var latestOutput: DialAdapterOutput?
 
     private let transport: any AdapterTransport
 
-    init(id: String, transport: any AdapterTransport) {
+    init(id: String, providerName: String? = nil, transport: any AdapterTransport) {
         self.id = id
+        self.providerName = providerName ?? id
         self.transport = transport
     }
 

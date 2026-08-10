@@ -29,6 +29,7 @@ struct DialAdapterProtocolTests {
             identifier: "example.adapter",
             name: "Example",
             version: "1.0",
+            symbol: .filmStack,
             actions: [
                 .init(
                     id: "timeline",

@@ -61,6 +61,7 @@ struct AdapterClientTests {
             identifier: "test.adapter",
             name: "Test Adapter",
             version: "1.0",
+            symbol: .filmStack,
             actions: [
                 .init(
                     id: "timeline",
@@ -72,6 +73,7 @@ struct AdapterClientTests {
         )
         let client = AdapterClient(
             id: "test.adapter",
+            providerName: "Resolve Provider",
             transport: MockAdapterTransport(metadataResponse: .metadata(metadata))
         )
         await client.connect()
@@ -83,17 +85,40 @@ struct AdapterClientTests {
             bundleIdentifiers: ["com.example.Editor"]
         ))
         #expect(action.applicationCompatibilityOverride == nil)
+
+        let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
+        #expect(item.providerName == "Resolve Provider")
+        #expect(item.registeredName == "Test Adapter")
+        #expect(item.symbol == .filmStack)
     }
 
-    @Test func adapterSettingsGroupProvidersAndSortRows() {
-        let groups = AdapterSettingsPresentation.groups(items: [
-            .init(id: "beta.second", providerName: "Beta", name: "Second", detail: "Ready"),
-            .init(id: "alpha.first", providerName: "Alpha", name: "First", detail: "Ready"),
-            .init(id: "beta.first", providerName: "Beta", name: "First", detail: "Ready")
+    @Test func adapterSettingsSortProviderRows() {
+        let items = AdapterSettingsPresentation.sorted(items: [
+            .init(
+                id: "beta.second",
+                providerName: "Beta",
+                registeredName: "Second",
+                detail: "Ready",
+                symbol: .puzzlepieceExtensionFill
+            ),
+            .init(
+                id: "alpha.first",
+                providerName: "Alpha",
+                registeredName: "First",
+                detail: "Ready",
+                symbol: .puzzlepieceExtensionFill
+            ),
+            .init(
+                id: "beta.first",
+                providerName: "Beta",
+                registeredName: "First",
+                detail: "Ready",
+                symbol: .puzzlepieceExtensionFill
+            )
         ])
 
-        #expect(groups.map(\.name) == ["Alpha", "Beta"])
-        #expect(groups[1].adapters.map(\.name) == ["First", "Second"])
+        #expect(items.map(\.id) == ["alpha.first", "beta.first", "beta.second"])
+        #expect(items[1].subtitle == "First · Ready")
     }
 }
 

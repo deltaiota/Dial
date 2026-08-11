@@ -62,6 +62,7 @@ enum ActionProviderCatalog {
                         clickPolicy: action.clickPolicy
                     )
                 ),
+                inputDescriptions: action.inputDescriptions,
                 defaultApplicationCompatibility: compatibility
             )
         }

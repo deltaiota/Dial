@@ -1,3 +1,4 @@
+import DialAdapterKit
 import Foundation
 import SFSafeSymbols
 import TranslateKit
@@ -14,31 +15,56 @@ nonisolated enum SystemActionCatalog {
             id: scrollID,
             name: #tk("Scroll"),
             symbol: .arrowUpAndDown,
-            kind: .scroll(.init())
+            kind: .scroll(.init()),
+            inputDescriptions: [
+                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Scroll in the configured direction.")),
+                .init(id: "click", title: #tk("Click"), description: #tk("Perform a middle click."))
+            ]
         ),
         .init(
             id: volumeID,
             name: #tk("Volume"),
             symbol: .speakerWave2Fill,
-            kind: .volume
+            kind: .volume,
+            inputDescriptions: [
+                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Raise or lower the system volume.")),
+                .init(id: "click", title: #tk("Click"), description: #tk("Toggle mute."))
+            ]
         ),
         .init(
             id: brightnessID,
             name: #tk("Brightness"),
             symbol: .sunMaxFill,
-            kind: .brightness
+            kind: .brightness,
+            inputDescriptions: [
+                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Raise or lower the display brightness.")),
+                .init(
+                    id: "click",
+                    title: #tk("Click"),
+                    description: #tk("Toggle keyboard illumination.")
+                )
+            ]
         ),
         .init(
             id: mediaID,
             name: #tk("Media"),
             symbol: .playpauseFill,
-            kind: .media
+            kind: .media,
+            inputDescriptions: [
+                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Move playback backward or forward.")),
+                .init(id: "click", title: #tk("Click"), description: #tk("Play or pause media.")),
+                .init(id: "double-click", title: #tk("Double click"), description: #tk("Skip to the next item."))
+            ]
         ),
         .init(
             id: missionControlID,
             name: #tk("Applications"),
             symbol: .squareOnSquare,
-            kind: .missionControl
+            kind: .missionControl,
+            inputDescriptions: [
+                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Move through open applications.")),
+                .init(id: "click", title: #tk("Click"), description: #tk("Open the selected application."))
+            ]
         )
     ]
 }

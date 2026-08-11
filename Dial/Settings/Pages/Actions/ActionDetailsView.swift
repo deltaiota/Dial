@@ -1,4 +1,5 @@
 import AppKit
+import DialAdapterKit
 import Luminare
 import SFSafeSymbols
 import SwiftUI
@@ -29,16 +30,19 @@ struct ActionDetailsView: View {
     @State private var action: DialAction
     @State private var selectedTab = Tab.input
     @State private var selectedApplications: Set<String> = []
+    @State private var expandedInputDescriptionIDs: Set<String> = []
 
     private let onActionChange: (DialAction) -> Void
 
     init(
         action: DialAction,
         isPresented: Binding<Bool>,
+        initiallyExpandedInputDescriptionIDs: Set<String> = [],
         onActionChange: @escaping (DialAction) -> Void
     ) {
         self._action = State(initialValue: action)
         self._isPresented = isPresented
+        self._expandedInputDescriptionIDs = State(initialValue: initiallyExpandedInputDescriptionIDs)
         self.onActionChange = onActionChange
     }
 
@@ -87,6 +91,7 @@ struct ActionDetailsView: View {
         }
     }
 
+    @ViewBuilder
     private var inputSettings: some View {
         LuminareSection {
             DialToggle("Reverse direction", isOn: $action.directionReversed)
@@ -101,6 +106,40 @@ struct ActionDetailsView: View {
 
             DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
                 .luminareRoundingBehavior(bottom: true)
+        }
+
+        LuminareSection("Actions") {
+            ForEach(Array(action.inputDescriptions.enumerated()), id: \.element.id) { index, input in
+                LuminareButton {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(input.title)
+                            .font(.callout)
+                        if expandedInputDescriptionIDs.contains(input.id) {
+                            Text(input.description)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } content: {
+                    Image(systemSymbol: .chevronRight)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(expandedInputDescriptionIDs.contains(input.id) ? 90 : 0))
+                } action: {
+                    if expandedInputDescriptionIDs.contains(input.id) {
+                        expandedInputDescriptionIDs.remove(input.id)
+                    } else {
+                        expandedInputDescriptionIDs.insert(input.id)
+                    }
+                }
+                .luminareRoundingBehavior(
+                    top: index == action.inputDescriptions.startIndex,
+                    bottom: index == action.inputDescriptions.index(before: action.inputDescriptions.endIndex)
+                )
+            }
         }
     }
 

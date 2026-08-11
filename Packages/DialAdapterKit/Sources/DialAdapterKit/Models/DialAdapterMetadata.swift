@@ -81,6 +81,21 @@ public enum DialClickPolicy: String, CaseIterable, Codable, Sendable {
     case exclusiveDoubleClick
 }
 
+public struct DialActionInputDescription: Codable, Equatable, Hashable, Identifiable, Sendable {
+    public let id: String
+    public let title: String
+    public let description: String
+
+    public init(id: String, title: String, description: String) {
+        precondition(!id.isEmpty, "Input description IDs must not be empty.")
+        precondition(!title.isEmpty, "Input description titles must not be empty.")
+        precondition(!description.isEmpty, "Input descriptions must not be empty.")
+        self.id = id
+        self.title = title
+        self.description = description
+    }
+}
+
 public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
     public enum Availability: Codable, Equatable, Sendable {
         case general
@@ -91,6 +106,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
     public let name: String
     private let symbolName: String
     public let description: String?
+    public let inputDescriptions: [DialActionInputDescription]
     public let availability: Availability
     public let clickPolicy: DialClickPolicy
 
@@ -98,6 +114,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         id: String,
         name: String,
         symbol: SFSymbol,
+        inputDescriptions: [DialActionInputDescription],
         description: String? = nil,
         availability: Availability = .general,
         clickPolicy: DialClickPolicy = .singleOnly
@@ -105,6 +122,12 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         self.id = id
         self.name = name
         self.symbolName = symbol.rawValue
+        precondition(!inputDescriptions.isEmpty, "Adapter actions must describe at least one input.")
+        precondition(
+            Set(inputDescriptions.map(\.id)).count == inputDescriptions.count,
+            "Adapter action input description IDs must be unique."
+        )
+        self.inputDescriptions = inputDescriptions
         self.description = description
         self.availability = availability
         self.clickPolicy = clickPolicy
@@ -119,6 +142,16 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         self.id = try container.decode(String.self, forKey: .id)
         self.name = try container.decode(String.self, forKey: .name)
         self.symbolName = try container.decode(String.self, forKey: .symbolName)
+        self.inputDescriptions = try container.decode([DialActionInputDescription].self, forKey: .inputDescriptions)
+        guard !inputDescriptions.isEmpty,
+              Set(inputDescriptions.map(\.id)).count == inputDescriptions.count
+        else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .inputDescriptions,
+                in: container,
+                debugDescription: "Adapter actions must provide uniquely identified input descriptions."
+            )
+        }
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
         self.availability = try container.decodeIfPresent(Availability.self, forKey: .availability) ?? .general
         self.clickPolicy = try container.decodeIfPresent(DialClickPolicy.self, forKey: .clickPolicy) ?? .singleOnly
@@ -129,6 +162,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         try container.encode(id, forKey: .id)
         try container.encode(name, forKey: .name)
         try container.encode(symbolName, forKey: .symbolName)
+        try container.encode(inputDescriptions, forKey: .inputDescriptions)
         try container.encodeIfPresent(description, forKey: .description)
         try container.encode(availability, forKey: .availability)
         try container.encode(clickPolicy, forKey: .clickPolicy)
@@ -138,6 +172,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         case id
         case name
         case symbolName
+        case inputDescriptions
         case description
         case availability
         case clickPolicy

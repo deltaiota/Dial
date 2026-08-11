@@ -2,6 +2,7 @@ import Defaults
 import DialAdapterKit
 import Foundation
 import SFSafeSymbols
+import TranslateKit
 
 nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identifiable {
     enum Kind: Codable, Hashable {
@@ -129,6 +130,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     var name: String
     private var symbolName: String
     var kind: Kind
+    let inputDescriptions: [DialActionInputDescription]
     var directionReversed: Bool
     var sensitivity: Double
     var hapticsEnabled: Bool
@@ -140,6 +142,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         name: String,
         symbol: SFSymbol,
         kind: Kind,
+        inputDescriptions: [DialActionInputDescription],
         directionReversed: Bool = false,
         sensitivity: Double = 1,
         hapticsEnabled: Bool = true,
@@ -149,6 +152,12 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.id = id
         self.name = name
         self.symbolName = symbol.rawValue
+        precondition(!inputDescriptions.isEmpty, "Actions must describe at least one input.")
+        precondition(
+            Set(inputDescriptions.map(\.id)).count == inputDescriptions.count,
+            "Action input description IDs must be unique."
+        )
+        self.inputDescriptions = inputDescriptions
         self.kind = kind
         self.directionReversed = directionReversed
         self.sensitivity = sensitivity
@@ -167,6 +176,20 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.name = try container.decode(String.self, forKey: .name)
         self.symbolName = try container.decode(String.self, forKey: .symbolName)
         self.kind = try container.decode(Kind.self, forKey: .kind)
+        let inputDescriptions = try container.decodeIfPresent(
+            [DialActionInputDescription].self,
+            forKey: .inputDescriptions
+        ) ?? Self.legacyInputDescriptions
+        guard !inputDescriptions.isEmpty,
+              Set(inputDescriptions.map(\.id)).count == inputDescriptions.count
+        else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .inputDescriptions,
+                in: container,
+                debugDescription: "Actions must provide uniquely identified input descriptions."
+            )
+        }
+        self.inputDescriptions = inputDescriptions
         self.directionReversed = try container.decodeIfPresent(Bool.self, forKey: .directionReversed) ?? false
         self.sensitivity = try container.decodeIfPresent(Double.self, forKey: .sensitivity) ?? 1
         self.hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
@@ -186,6 +209,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         try container.encode(name, forKey: .name)
         try container.encode(symbolName, forKey: .symbolName)
         try container.encode(kind, forKey: .kind)
+        try container.encode(inputDescriptions, forKey: .inputDescriptions)
         try container.encode(directionReversed, forKey: .directionReversed)
         try container.encode(sensitivity, forKey: .sensitivity)
         try container.encode(hapticsEnabled, forKey: .hapticsEnabled)
@@ -235,6 +259,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case id
         case name
         case symbolName
+        case inputDescriptions
         case kind
         case directionReversed
         case sensitivity
@@ -242,6 +267,14 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case defaultApplicationCompatibility
         case applicationCompatibilityOverride
     }
+
+    private static let legacyInputDescriptions: [DialActionInputDescription] = [
+        .init(
+            id: "input",
+            title: #tk("Input"),
+            description: #tk("Uses the input behavior configured for this action.")
+        )
+    ]
 }
 
 nonisolated struct KeyChord: Codable, Defaults.Serializable, Hashable {

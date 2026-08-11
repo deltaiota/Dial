@@ -151,36 +151,83 @@ actor ResolveAdapterHandler {
     }
 
     private static let supportedPages = ["cut", "edit", "color", "fairlight", "deliver"]
+    private static let localizationBundle = Bundle(for: ResolveAdapterLocalizationToken.self)
+
+    private static func localized(_ key: String.LocalizationValue) -> String {
+        String(localized: key, bundle: localizationBundle)
+    }
 
     private static let metadata = DialAdapterMetadata(
         identifier: "d.iota.Dial.ResolveAdapter",
-        name: "DaVinci Resolve",
+        name: localized("DaVinci Resolve"),
         version: "0.1.0",
         symbol: .filmStack,
-        description: "Navigate DaVinci Resolve timelines by frame, time, edit point, or shuttle speed.",
+        description: localized("Navigate DaVinci Resolve timelines by frame, time, edit point, or shuttle speed."),
         actions: [
             .init(
                 id: "timeline.frames",
-                name: "Timeline Frames",
+                name: localized("Timeline Frames"),
                 symbol: SFSymbol(rawValue: "film.stack"),
+                inputDescriptions: [
+                    .init(
+                        id: "rotate",
+                        title: localized("Rotate"),
+                        description: localized("Move the playhead by the configured number of frames.")
+                    ),
+                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             ),
             .init(
                 id: "timeline.seconds",
-                name: "Timeline Seconds",
+                name: localized("Timeline Seconds"),
                 symbol: SFSymbol(rawValue: "goforward.10"),
+                inputDescriptions: [
+                    .init(
+                        id: "rotate",
+                        title: localized("Rotate"),
+                        description: localized("Move the playhead by the configured number of seconds.")
+                    ),
+                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             ),
             .init(
                 id: "timeline.edits",
-                name: "Edit Points",
+                name: localized("Edit Points"),
                 symbol: SFSymbol(rawValue: "timeline.selection"),
+                inputDescriptions: [
+                    .init(
+                        id: "rotate-clockwise",
+                        title: localized("Rotate clockwise"),
+                        description: localized("Move to the next edit point.")
+                    ),
+                    .init(
+                        id: "rotate-counterclockwise",
+                        title: localized("Rotate counterclockwise"),
+                        description: localized("Move to the previous edit point.")
+                    ),
+                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             ),
             .init(
                 id: "playback.shuttle",
-                name: "Shuttle",
+                name: localized("Shuttle"),
                 symbol: SFSymbol(rawValue: "forward.end.alt.fill"),
+                inputDescriptions: [
+                    .init(
+                        id: "rotate-clockwise",
+                        title: localized("Rotate clockwise"),
+                        description: localized("Shuttle playback forward.")
+                    ),
+                    .init(
+                        id: "rotate-counterclockwise",
+                        title: localized("Rotate counterclockwise"),
+                        description: localized("Shuttle playback backward.")
+                    ),
+                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             )
         ],
@@ -206,3 +253,5 @@ private extension DialAdapterFailure {
         isRecoverable: true
     )
 }
+
+private final class ResolveAdapterLocalizationToken {}

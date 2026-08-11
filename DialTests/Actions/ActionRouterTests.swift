@@ -1,5 +1,6 @@
 import Defaults
 @testable import Dial
+import DialAdapterKit
 import Foundation
 import SFSafeSymbols
 import Testing
@@ -25,6 +26,9 @@ struct ActionRouterTests {
             name: "Editor",
             symbol: .filmStack,
             kind: .media,
+            inputDescriptions: [
+                .init(id: "input", title: "Input", description: "Perform the configured action.")
+            ],
             defaultApplicationCompatibility: .init(
                 mode: .whitelist,
                 bundleIdentifiers: ["com.example.Editor"]

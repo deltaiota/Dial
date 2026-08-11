@@ -43,7 +43,12 @@ struct AdapterClientTests {
     }
 
     @Test func adapterActionAvailabilityDefaultsToGeneralWhenMissing() throws {
-        let action = DialAdapterAction(id: "general", name: "General", symbol: .dialMedium)
+        let action = DialAdapterAction(
+            id: "general",
+            name: "General",
+            symbol: .dialMedium,
+            inputDescriptions: [.init(id: "rotate", title: "Rotate", description: "Perform the action.")]
+        )
         let encoded = try JSONEncoder().encode(action)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "availability")
@@ -71,6 +76,9 @@ struct AdapterClientTests {
                     id: "timeline",
                     name: "Timeline",
                     symbol: .filmStack,
+                    inputDescriptions: [
+                        .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+                    ],
                     availability: .applications(["com.example.Editor"]),
                     clickPolicy: .additiveDoubleClick
                 )
@@ -89,6 +97,9 @@ struct AdapterClientTests {
             mode: .whitelist,
             bundleIdentifiers: ["com.example.Editor"]
         ))
+        #expect(action.inputDescriptions == [
+            .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+        ])
         #expect(action.applicationCompatibilityOverride == nil)
         #expect(action.clickPolicy == .additiveDoubleClick)
 
@@ -156,7 +167,16 @@ private final class MockAdapterTransport: AdapterTransport {
                 identifier: "test.adapter",
                 name: "Test Adapter",
                 version: "1.0",
-                actions: [.init(id: "timeline", name: "Timeline", symbol: .filmStack)]
+                actions: [
+                    .init(
+                        id: "timeline",
+                        name: "Timeline",
+                        symbol: .filmStack,
+                        inputDescriptions: [
+                            .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+                        ]
+                    )
+                ]
             )
         )
     ) {

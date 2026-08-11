@@ -6,11 +6,19 @@ import SFSafeSymbols
 import Testing
 
 struct DialActionTests {
+    private let inputDescriptions: [DialActionInputDescription] = [
+        .init(id: "input", title: "Input", description: "Perform the configured action.")
+    ]
+
     @Test func defaultActionIDsAreStableAndUnique() {
         let actions = SystemActionCatalog.defaults
 
         #expect(Set(actions.map(\.id)).count == actions.count)
         #expect(actions.first?.id == SystemActionCatalog.scrollID)
+        #expect(actions.allSatisfy { !$0.inputDescriptions.isEmpty })
+        #expect(actions.allSatisfy { action in
+            Set(action.inputDescriptions.map(\.id)).count == action.inputDescriptions.count
+        })
     }
 
     @Test func availableActionsExcludeExistingActions() {
@@ -106,6 +114,7 @@ struct DialActionTests {
             name: "Slow",
             symbol: .tortoise,
             kind: .volume,
+            inputDescriptions: inputDescriptions,
             sensitivity: 0.5
         )
 
@@ -127,6 +136,7 @@ struct DialActionTests {
             name: "Reverse",
             symbol: .arrowLeftArrowRight,
             kind: .volume,
+            inputDescriptions: inputDescriptions,
             directionReversed: true
         )
 
@@ -144,12 +154,23 @@ struct DialActionTests {
     }
 
     @Test func builtInActionsChooseResponsiveClickPolicies() {
-        let media = DialAction(name: "Media", symbol: .playpause, kind: .media)
-        let volume = DialAction(name: "Volume", symbol: .speaker, kind: .volume)
+        let media = DialAction(
+            name: "Media",
+            symbol: .playpause,
+            kind: .media,
+            inputDescriptions: inputDescriptions
+        )
+        let volume = DialAction(
+            name: "Volume",
+            symbol: .speaker,
+            kind: .volume,
+            inputDescriptions: inputDescriptions
+        )
         let keyboard = DialAction(
             name: "Keyboard",
             symbol: .keyboard,
-            kind: .keyboard(.init(doublePress: .init(keyCode: 1)))
+            kind: .keyboard(.init(doublePress: .init(keyCode: 1))),
+            inputDescriptions: inputDescriptions
         )
 
         #expect(media.clickPolicy == .exclusiveDoubleClick)
@@ -181,6 +202,7 @@ struct DialActionTests {
             name: "Timeline",
             symbol: .filmStack,
             kind: .volume,
+            inputDescriptions: inputDescriptions,
             defaultApplicationCompatibility: .init(
                 mode: .whitelist,
                 bundleIdentifiers: ["com.example.Editor"]
@@ -201,7 +223,12 @@ struct DialActionTests {
     }
 
     @Test func legacyActionsReceiveScopedInputAndCompatibilityDefaults() throws {
-        let original = DialAction(name: "Legacy", symbol: .clock, kind: .volume)
+        let original = DialAction(
+            name: "Legacy",
+            symbol: .clock,
+            kind: .volume,
+            inputDescriptions: inputDescriptions
+        )
         let encoded = try JSONEncoder().encode(original)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "directionReversed")
@@ -209,6 +236,7 @@ struct DialActionTests {
         object.removeValue(forKey: "hapticsEnabled")
         object.removeValue(forKey: "defaultApplicationCompatibility")
         object.removeValue(forKey: "applicationCompatibilityOverride")
+        object.removeValue(forKey: "inputDescriptions")
 
         let decoded = try JSONDecoder().decode(
             DialAction.self,
@@ -219,6 +247,8 @@ struct DialActionTests {
         #expect(decoded.sensitivity == 1)
         #expect(decoded.hapticsEnabled)
         #expect(decoded.applicationCompatibility == .allApplications)
+        #expect(decoded.inputDescriptions.count == 1)
+        #expect(decoded.inputDescriptions[0].id == "input")
     }
 
     @Test func keyboardActionRoundTripsThroughCodable() throws {
@@ -230,7 +260,8 @@ struct DialActionTests {
                     clockwise: .init(keyCode: 0x7C, modifiers: [.shift]),
                     counterclockwise: .init(keyCode: 0x7B)
                 )
-            )
+            ),
+            inputDescriptions: inputDescriptions
         )
 
         let decoded = try JSONDecoder().decode(DialAction.self, from: JSONEncoder().encode(action))
@@ -242,7 +273,8 @@ struct DialActionTests {
         let action = DialAction(
             name: "Continuous Scroll",
             symbol: .arrowUpAndDown,
-            kind: .scroll(.init(mode: .continuous))
+            kind: .scroll(.init(mode: .continuous)),
+            inputDescriptions: inputDescriptions
         )
 
         #expect(action.rotationFeedback == .continuous)
@@ -252,7 +284,8 @@ struct DialActionTests {
         let action = DialAction(
             name: "Step Scroll",
             symbol: .arrowUpAndDown,
-            kind: .scroll(.init(mode: .stepped))
+            kind: .scroll(.init(mode: .stepped)),
+            inputDescriptions: inputDescriptions
         )
 
         #expect(action.rotationFeedback == .stepped)
@@ -263,6 +296,7 @@ struct DialActionTests {
             name: "Volume",
             symbol: .speakerWave2,
             kind: .volume,
+            inputDescriptions: inputDescriptions,
             hapticsEnabled: false
         )
 

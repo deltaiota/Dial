@@ -17,6 +17,7 @@
 		5D9912675D5774EED06C12CA /* ResolveAdapterExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BBC7F75D4731D727B0BF128F /* ResolveAdapterExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		73411AA40136D322DC19597B /* ResolveAdapterHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C5F66C6BFB39BD78E77D9E /* ResolveAdapterHandler.swift */; };
 		89A069C0C0980BC0070BDDA8 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = DB4454945FC494615338C9E2 /* SFSafeSymbols */; };
+		944C9E33679D65797D7A9D32 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E582BC6E0492D7AD95F6E436 /* Localizable.xcstrings */; };
 		B7079F56888028F12C4E7030 /* ResolveAdapterSetupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB687C069EEEF45E6DFB6B2B /* ResolveAdapterSetupModel.swift */; };
 		BC1CF525E0C847055378EC58 /* ResolveAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACE7B4FBB4FA70321A99CEEE /* ResolveAdapterCore */; };
 		CAA008C39C5619330724FBEA /* ResolveAdapterSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43909A58A755882227DDC142 /* ResolveAdapterSetupView.swift */; };
@@ -58,6 +59,7 @@
 		BBC7F75D4731D727B0BF128F /* ResolveAdapterExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = ResolveAdapterExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C3C5F66C6BFB39BD78E77D9E /* ResolveAdapterHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolveAdapterHandler.swift; sourceTree = "<group>"; };
 		CC8C9CFA8C67A1530624049E /* resolve_bridge.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = resolve_bridge.py; sourceTree = "<group>"; };
+		E582BC6E0492D7AD95F6E436 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FB687C069EEEF45E6DFB6B2B /* ResolveAdapterSetupModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolveAdapterSetupModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -126,6 +128,7 @@
 			isa = PBXGroup;
 			children = (
 				0662ACFD8BD1E57E06A2C112 /* Info.plist */,
+				E582BC6E0492D7AD95F6E436 /* Localizable.xcstrings */,
 				86548445E6BC5A78DFC346B5 /* ResolveAdapterExtension.entitlements */,
 				9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */,
 				C3C5F66C6BFB39BD78E77D9E /* ResolveAdapterHandler.swift */,
@@ -232,6 +235,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				944C9E33679D65797D7A9D32 /* Localizable.xcstrings in Resources */,
 				21B045F6866401B76D1C23B0 /* resolve_bridge.py in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

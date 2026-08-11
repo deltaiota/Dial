@@ -45,6 +45,9 @@ struct DialAdapterProtocolTests {
                     id: "timeline",
                     name: "Timeline",
                     symbol: .filmStack,
+                    inputDescriptions: [
+                        .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+                    ],
                     availability: .applications(["com.example.Editor"]),
                     clickPolicy: .additiveDoubleClick
                 )
@@ -60,5 +63,25 @@ struct DialAdapterProtocolTests {
         let response = DialAdapterResponse.metadata(metadata)
 
         #expect(try codec.decodeResponse(codec.encode(response)) == response)
+    }
+
+    @Test func adapterActionRejectsMissingInputDescriptions() throws {
+        let action = DialAdapterAction(
+            id: "timeline",
+            name: "Timeline",
+            symbol: .filmStack,
+            inputDescriptions: [
+                .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+            ]
+        )
+        var object = try #require(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(action)) as? [String: Any]
+        )
+        object.removeValue(forKey: "inputDescriptions")
+        let data = try JSONSerialization.data(withJSONObject: object)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(DialAdapterAction.self, from: data)
+        }
     }
 }

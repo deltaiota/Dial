@@ -81,18 +81,53 @@ public enum DialClickPolicy: String, CaseIterable, Codable, Sendable {
     case exclusiveDoubleClick
 }
 
+public enum DialActionInput: String, CaseIterable, Codable, Hashable, Sendable {
+    case generic = "input"
+    case rotate
+    case rotateClockwise = "rotate-clockwise"
+    case rotateCounterclockwise = "rotate-counterclockwise"
+    case click
+    case doubleClick = "double-click"
+    case press
+    case pressRotateClockwise = "press-rotate-clockwise"
+    case pressRotateCounterclockwise = "press-rotate-counterclockwise"
+    case release
+
+    public var symbol: SFSymbol {
+        switch self {
+        case .generic: .bolt
+        case .rotate: .dialMedium
+        case .rotateClockwise, .pressRotateClockwise: .arrowClockwise
+        case .rotateCounterclockwise, .pressRotateCounterclockwise: .arrowCounterclockwise
+        case .click: .handTap
+        case .doubleClick: .handTapFill
+        case .press: .handRaised
+        case .release: .handRaisedSlash
+        }
+    }
+}
+
 public struct DialActionInputDescription: Codable, Equatable, Hashable, Identifiable, Sendable {
-    public let id: String
+    public let input: DialActionInput
     public let title: String
     public let description: String
 
-    public init(id: String, title: String, description: String) {
-        precondition(!id.isEmpty, "Input description IDs must not be empty.")
+    public init(input: DialActionInput, title: String, description: String) {
         precondition(!title.isEmpty, "Input description titles must not be empty.")
         precondition(!description.isEmpty, "Input descriptions must not be empty.")
-        self.id = id
+        self.input = input
         self.title = title
         self.description = description
+    }
+
+    public var id: DialActionInput {
+        input
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case input = "id"
+        case title
+        case description
     }
 }
 

@@ -169,12 +169,9 @@ actor ResolveAdapterHandler {
                 name: localized("Timeline Frames"),
                 symbol: SFSymbol(rawValue: "film.stack"),
                 inputDescriptions: [
-                    .init(
-                        id: "rotate",
-                        title: localized("Rotate"),
-                        description: localized("Move the playhead by the configured number of frames.")
-                    ),
-                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                    .init(input: .rotateClockwise, title: localized("Rotate clockwise"), description: localized("Move the playhead forward by the configured number of frames.")),
+                    .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Move the playhead backward by the configured number of frames.")),
+                    .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
                 ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             ),
@@ -183,12 +180,9 @@ actor ResolveAdapterHandler {
                 name: localized("Timeline Seconds"),
                 symbol: SFSymbol(rawValue: "goforward.10"),
                 inputDescriptions: [
-                    .init(
-                        id: "rotate",
-                        title: localized("Rotate"),
-                        description: localized("Move the playhead by the configured number of seconds.")
-                    ),
-                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                    .init(input: .rotateClockwise, title: localized("Rotate clockwise"), description: localized("Move the playhead forward by the configured number of seconds.")),
+                    .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Move the playhead backward by the configured number of seconds.")),
+                    .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
                 ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             ),
@@ -197,17 +191,9 @@ actor ResolveAdapterHandler {
                 name: localized("Edit Points"),
                 symbol: SFSymbol(rawValue: "timeline.selection"),
                 inputDescriptions: [
-                    .init(
-                        id: "rotate-clockwise",
-                        title: localized("Rotate clockwise"),
-                        description: localized("Move to the next edit point.")
-                    ),
-                    .init(
-                        id: "rotate-counterclockwise",
-                        title: localized("Rotate counterclockwise"),
-                        description: localized("Move to the previous edit point.")
-                    ),
-                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                    .init(input: .rotateClockwise, title: localized("Rotate clockwise"), description: localized("Move to the next edit point.")),
+                    .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Move to the previous edit point.")),
+                    .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
                 ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             ),
@@ -216,17 +202,9 @@ actor ResolveAdapterHandler {
                 name: localized("Shuttle"),
                 symbol: SFSymbol(rawValue: "forward.end.alt.fill"),
                 inputDescriptions: [
-                    .init(
-                        id: "rotate-clockwise",
-                        title: localized("Rotate clockwise"),
-                        description: localized("Shuttle playback forward.")
-                    ),
-                    .init(
-                        id: "rotate-counterclockwise",
-                        title: localized("Rotate counterclockwise"),
-                        description: localized("Shuttle playback backward.")
-                    ),
-                    .init(id: "click", title: localized("Click"), description: localized("Toggle playback."))
+                    .init(input: .rotateClockwise, title: localized("Rotate clockwise"), description: localized("Shuttle playback forward.")),
+                    .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Shuttle playback backward.")),
+                    .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
                 ],
                 availability: .applications(["com.blackmagic-design.DaVinciResolve"])
             )

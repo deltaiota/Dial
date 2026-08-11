@@ -27,7 +27,7 @@ struct ActionRouterTests {
             symbol: .filmStack,
             kind: .media,
             inputDescriptions: [
-                .init(id: "input", title: "Input", description: "Perform the configured action.")
+                .init(input: .generic, title: "Input", description: "Perform the configured action.")
             ],
             defaultApplicationCompatibility: .init(
                 mode: .whitelist,

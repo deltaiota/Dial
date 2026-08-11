@@ -47,7 +47,7 @@ struct AdapterClientTests {
             id: "general",
             name: "General",
             symbol: .dialMedium,
-            inputDescriptions: [.init(id: "rotate", title: "Rotate", description: "Perform the action.")]
+            inputDescriptions: [.init(input: .rotate, title: "Rotate", description: "Perform the action.")]
         )
         let encoded = try JSONEncoder().encode(action)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
@@ -77,7 +77,7 @@ struct AdapterClientTests {
                     name: "Timeline",
                     symbol: .filmStack,
                     inputDescriptions: [
-                        .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+                        .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
                     ],
                     availability: .applications(["com.example.Editor"]),
                     clickPolicy: .additiveDoubleClick
@@ -98,7 +98,7 @@ struct AdapterClientTests {
             bundleIdentifiers: ["com.example.Editor"]
         ))
         #expect(action.inputDescriptions == [
-            .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+            .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
         ])
         #expect(action.applicationCompatibilityOverride == nil)
         #expect(action.clickPolicy == .additiveDoubleClick)
@@ -173,7 +173,7 @@ private final class MockAdapterTransport: AdapterTransport {
                         name: "Timeline",
                         symbol: .filmStack,
                         inputDescriptions: [
-                            .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+                            .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
                         ]
                     )
                 ]

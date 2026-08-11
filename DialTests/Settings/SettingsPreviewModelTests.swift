@@ -112,6 +112,24 @@ struct SettingsPreviewModelTests {
         #expect(Array(result.dropFirst()) == Array(original.dropFirst()))
     }
 
+    @Test func disabledSelectedActionDoesNotEnterPreview() {
+        let first = SystemActionCatalog.defaults[0]
+        let second = SystemActionCatalog.defaults[1]
+
+        #expect(ActionsSettingsModel.previewedActionID(
+            selection: [first],
+            activeActionIDs: [first.id]
+        ) == first.id)
+        #expect(ActionsSettingsModel.previewedActionID(
+            selection: [first],
+            activeActionIDs: []
+        ) == nil)
+        #expect(ActionsSettingsModel.previewedActionID(
+            selection: [first, second],
+            activeActionIDs: [first.id, second.id]
+        ) == nil)
+    }
+
     @Test func applicationChooserResolvesSelectedBundleURL() {
         let bundleIdentifier = ActionApplicationSelection.bundleIdentifier(for: Bundle.main.bundleURL)
 

@@ -17,8 +17,9 @@ nonisolated enum SystemActionCatalog {
             symbol: .arrowUpAndDown,
             kind: .scroll(.init()),
             inputDescriptions: [
-                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Scroll in the configured direction.")),
-                .init(id: "click", title: #tk("Click"), description: #tk("Perform a middle click."))
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Scroll down vertically, or right horizontally.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Scroll up vertically, or left horizontally.")),
+                .init(input: .click, title: #tk("Click"), description: #tk("Perform a middle click."))
             ]
         ),
         .init(
@@ -27,8 +28,9 @@ nonisolated enum SystemActionCatalog {
             symbol: .speakerWave2Fill,
             kind: .volume,
             inputDescriptions: [
-                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Raise or lower the system volume.")),
-                .init(id: "click", title: #tk("Click"), description: #tk("Toggle mute."))
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Raise the system volume.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Lower the system volume.")),
+                .init(input: .click, title: #tk("Click"), description: #tk("Toggle mute."))
             ]
         ),
         .init(
@@ -37,12 +39,9 @@ nonisolated enum SystemActionCatalog {
             symbol: .sunMaxFill,
             kind: .brightness,
             inputDescriptions: [
-                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Raise or lower the display brightness.")),
-                .init(
-                    id: "click",
-                    title: #tk("Click"),
-                    description: #tk("Toggle keyboard illumination.")
-                )
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Raise the display brightness.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Lower the display brightness.")),
+                .init(input: .click, title: #tk("Click"), description: #tk("Toggle keyboard illumination."))
             ]
         ),
         .init(
@@ -51,9 +50,10 @@ nonisolated enum SystemActionCatalog {
             symbol: .playpauseFill,
             kind: .media,
             inputDescriptions: [
-                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Move playback backward or forward.")),
-                .init(id: "click", title: #tk("Click"), description: #tk("Play or pause media.")),
-                .init(id: "double-click", title: #tk("Double click"), description: #tk("Skip to the next item."))
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Move playback forward.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Move playback backward.")),
+                .init(input: .click, title: #tk("Click"), description: #tk("Play or pause media.")),
+                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Skip to the next item."))
             ]
         ),
         .init(
@@ -62,8 +62,9 @@ nonisolated enum SystemActionCatalog {
             symbol: .squareOnSquare,
             kind: .missionControl,
             inputDescriptions: [
-                .init(id: "rotate", title: #tk("Rotate"), description: #tk("Move through open applications.")),
-                .init(id: "click", title: #tk("Click"), description: #tk("Open the selected application."))
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Move to the next open application.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Move to the previous open application.")),
+                .init(input: .click, title: #tk("Click"), description: #tk("Open the selected application."))
             ]
         )
     ]

@@ -7,7 +7,7 @@ import Testing
 
 struct DialActionTests {
     private let inputDescriptions: [DialActionInputDescription] = [
-        .init(id: "input", title: "Input", description: "Perform the configured action.")
+        .init(input: .generic, title: "Input", description: "Perform the configured action.")
     ]
 
     @Test func defaultActionIDsAreStableAndUnique() {
@@ -19,6 +19,11 @@ struct DialActionTests {
         #expect(actions.allSatisfy { action in
             Set(action.inputDescriptions.map(\.id)).count == action.inputDescriptions.count
         })
+        #expect(actions[0].inputDescriptions.map(\.input) == [
+            .rotateClockwise,
+            .rotateCounterclockwise,
+            .click
+        ])
     }
 
     @Test func availableActionsExcludeExistingActions() {
@@ -106,6 +111,29 @@ struct DialActionTests {
             actionsDirectionReversed: true,
             actionDirectionReversed: true
         ))
+    }
+
+    @Test func directionSubtitleReflectsAllReversalLayers() {
+        #expect(ActionDetailsPresentation.rotationDirectionDescription(
+            globalDirectionReversed: false,
+            actionsDirectionReversed: false,
+            actionDirectionReversed: false
+        ) == "Final rotation matches the physical rotation direction.")
+        #expect(ActionDetailsPresentation.rotationDirectionDescription(
+            globalDirectionReversed: true,
+            actionsDirectionReversed: false,
+            actionDirectionReversed: false
+        ) == "Final rotation is opposite the physical rotation direction.")
+        #expect(ActionDetailsPresentation.rotationDirectionDescription(
+            globalDirectionReversed: true,
+            actionsDirectionReversed: true,
+            actionDirectionReversed: false
+        ) == "Final rotation matches the physical rotation direction.")
+        #expect(ActionDetailsPresentation.rotationDirectionDescription(
+            globalDirectionReversed: true,
+            actionsDirectionReversed: true,
+            actionDirectionReversed: true
+        ) == "Final rotation is opposite the physical rotation direction.")
     }
 
     @Test func perActionSensitivityAccumulatesFractionalRotation() {
@@ -248,7 +276,7 @@ struct DialActionTests {
         #expect(decoded.hapticsEnabled)
         #expect(decoded.applicationCompatibility == .allApplications)
         #expect(decoded.inputDescriptions.count == 1)
-        #expect(decoded.inputDescriptions[0].id == "input")
+        #expect(decoded.inputDescriptions[0].id == .generic)
     }
 
     @Test func keyboardActionRoundTripsThroughCodable() throws {

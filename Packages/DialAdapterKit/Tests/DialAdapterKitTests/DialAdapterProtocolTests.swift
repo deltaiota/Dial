@@ -46,7 +46,7 @@ struct DialAdapterProtocolTests {
                     name: "Timeline",
                     symbol: .filmStack,
                     inputDescriptions: [
-                        .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+                        .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
                     ],
                     availability: .applications(["com.example.Editor"]),
                     clickPolicy: .additiveDoubleClick
@@ -71,7 +71,7 @@ struct DialAdapterProtocolTests {
             name: "Timeline",
             symbol: .filmStack,
             inputDescriptions: [
-                .init(id: "rotate", title: "Rotate", description: "Move through the timeline.")
+                .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
             ]
         )
         var object = try #require(

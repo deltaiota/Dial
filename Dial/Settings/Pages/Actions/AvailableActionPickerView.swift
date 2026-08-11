@@ -143,6 +143,7 @@ struct AvailableActionPickerView: View {
                         }
                     }
                     .padding(8)
+                    .luminareCornerRadius(12)
                 }
             }
         }

@@ -10,6 +10,17 @@ nonisolated enum ActionsSettingsModel {
         actions[index] = action
         return actions
     }
+
+    static func previewedActionID(
+        selection: Set<DialAction>,
+        activeActionIDs: [UUID]
+    ) -> UUID? {
+        guard selection.count == 1,
+              let selectedAction = selection.first,
+              activeActionIDs.contains(selectedAction.id)
+        else { return nil }
+        return selectedAction.id
+    }
 }
 
 struct ActionsSettingsView: View {
@@ -46,6 +57,7 @@ struct ActionsSettingsView: View {
                     .luminarePopover(
                         isPresented: $isActionPickerPresented,
                         arrowEdge: .top,
+                        shouldHideAnchor: true,
                         shouldAnimate: false
                     ) {
                         AvailableActionPickerView(providers: availableProviders) { action in
@@ -142,6 +154,7 @@ struct ActionsSettingsView: View {
             enabledIDs.remove(id)
         }
         activeActionIDs = actions.map(\.id).filter(enabledIDs.contains)
+        selectionChanged(selectedActions)
         ActionRouter.shared.reloadActions()
     }
 
@@ -162,7 +175,10 @@ struct ActionsSettingsView: View {
     }
 
     private func selectionChanged(_ selection: Set<DialAction>) {
-        manager.previewedActionID = selection.count == 1 ? selection.first?.id : nil
+        manager.previewedActionID = ActionsSettingsModel.previewedActionID(
+            selection: selection,
+            activeActionIDs: activeActionIDs
+        )
     }
 }
 

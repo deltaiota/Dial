@@ -269,11 +269,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     }
 
     private static let legacyInputDescriptions: [DialActionInputDescription] = [
-        .init(
-            id: "input",
-            title: #tk("Input"),
-            description: #tk("Uses the input behavior configured for this action.")
-        )
+        .init(input: .generic, title: #tk("Input"), description: #tk("Uses the input behavior configured for this action."))
     ]
 }
 

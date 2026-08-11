@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import DialAdapterKit
 import Luminare
 import SFSafeSymbols
@@ -30,14 +31,16 @@ struct ActionDetailsView: View {
     @State private var action: DialAction
     @State private var selectedTab = Tab.input
     @State private var selectedApplications: Set<String> = []
-    @State private var expandedInputDescriptionIDs: Set<String> = []
+    @State private var expandedInputDescriptionIDs: Set<DialActionInput> = []
+    @Default(.globalDirectionReversed) private var globalDirectionReversed
+    @Default(.actionsDirectionReversed) private var actionsDirectionReversed
 
     private let onActionChange: (DialAction) -> Void
 
     init(
         action: DialAction,
         isPresented: Binding<Bool>,
-        initiallyExpandedInputDescriptionIDs: Set<String> = [],
+        initiallyExpandedInputDescriptionIDs: Set<DialActionInput> = [],
         onActionChange: @escaping (DialAction) -> Void
     ) {
         self._action = State(initialValue: action)
@@ -93,8 +96,15 @@ struct ActionDetailsView: View {
 
     private var inputSettings: some View {
         LuminareSection(footerSpacing: 8) {
-            DialToggle("Reverse direction", isOn: $action.directionReversed)
-                .luminareRoundingBehavior(top: true)
+            DialToggle(isOn: $action.directionReversed) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Reverse direction")
+                    Text(rotationDirectionDescription)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .luminareRoundingBehavior(top: true)
 
             LuminareSlider(
                 "Sensitivity",
@@ -123,7 +133,7 @@ struct ActionDetailsView: View {
                             }
                         } label: {
                             HStack(spacing: 4) {
-                                Image(systemSymbol: inputDescriptionSymbol(for: input.id))
+                                Image(systemSymbol: input.input.symbol)
                                     .frame(width: 14)
                                 Text(input.title)
                                     .fontWeight(.medium)
@@ -152,15 +162,12 @@ struct ActionDetailsView: View {
         }
     }
 
-    private func inputDescriptionSymbol(for id: String) -> SFSymbol {
-        switch id {
-        case "click": .handTap
-        case "double-click": .handTapFill
-        case let id where id.contains("counterclockwise"): .arrowCounterclockwise
-        case let id where id.contains("clockwise"): .arrowClockwise
-        case let id where id.contains("rotate"): .dialMedium
-        default: .bolt
-        }
+    private var rotationDirectionDescription: String {
+        ActionDetailsPresentation.rotationDirectionDescription(
+            globalDirectionReversed: globalDirectionReversed,
+            actionsDirectionReversed: actionsDirectionReversed,
+            actionDirectionReversed: action.directionReversed
+        )
     }
 
     @ViewBuilder
@@ -274,6 +281,22 @@ struct ActionDetailsView: View {
     private func revertCompatibility() {
         action.applicationCompatibilityOverride = nil
         selectedApplications = []
+    }
+}
+
+nonisolated enum ActionDetailsPresentation {
+    static func rotationDirectionDescription(
+        globalDirectionReversed: Bool,
+        actionsDirectionReversed: Bool,
+        actionDirectionReversed: Bool
+    ) -> String {
+        ActionInputResolver.directionIsReversed(
+            globalDirectionReversed: globalDirectionReversed,
+            actionsDirectionReversed: actionsDirectionReversed,
+            actionDirectionReversed: actionDirectionReversed
+        )
+            ? #tk("Final rotation is opposite the physical rotation direction.")
+            : #tk("Final rotation matches the physical rotation direction.")
     }
 }
 

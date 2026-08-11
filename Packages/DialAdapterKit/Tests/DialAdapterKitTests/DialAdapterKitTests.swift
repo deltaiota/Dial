@@ -1,6 +1,6 @@
 @testable import DialAdapterKit
 import Testing
 
-@Test func protocolVersionReflectsRequiredInputDescriptions() {
-    #expect(DialAdapterKit.protocolVersion == 4)
+@Test func protocolVersionReflectsTypedInputDescriptions() {
+    #expect(DialAdapterKit.protocolVersion == 5)
 }

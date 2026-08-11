@@ -17,10 +17,16 @@
     "Edit Points" : {
 
     },
-    "Move the playhead by the configured number of frames." : {
+    "Move the playhead backward by the configured number of frames." : {
 
     },
-    "Move the playhead by the configured number of seconds." : {
+    "Move the playhead backward by the configured number of seconds." : {
+
+    },
+    "Move the playhead forward by the configured number of frames." : {
+
+    },
+    "Move the playhead forward by the configured number of seconds." : {
 
     },
     "Move to the next edit point." : {

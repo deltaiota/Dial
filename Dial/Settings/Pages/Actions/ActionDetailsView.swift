@@ -91,9 +91,8 @@ struct ActionDetailsView: View {
         }
     }
 
-    @ViewBuilder
     private var inputSettings: some View {
-        LuminareSection {
+        LuminareSection(footerSpacing: 8) {
             DialToggle("Reverse direction", isOn: $action.directionReversed)
                 .luminareRoundingBehavior(top: true)
 
@@ -106,40 +105,61 @@ struct ActionDetailsView: View {
 
             DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
                 .luminareRoundingBehavior(bottom: true)
-        }
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("This action supports the following Dial inputs.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
 
-        LuminareSection("Actions") {
-            ForEach(Array(action.inputDescriptions.enumerated()), id: \.element.id) { index, input in
-                LuminareButton {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(input.title)
-                            .font(.callout)
+                ForEach(action.inputDescriptions) { input in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Button {
+                            withAnimation(animation) {
+                                if expandedInputDescriptionIDs.contains(input.id) {
+                                    expandedInputDescriptionIDs.remove(input.id)
+                                } else {
+                                    expandedInputDescriptionIDs.insert(input.id)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemSymbol: inputDescriptionSymbol(for: input.id))
+                                    .frame(width: 14)
+                                Text(input.title)
+                                    .fontWeight(.medium)
+                                Image(systemSymbol: .chevronRight)
+                                    .font(.caption2.weight(.semibold))
+                                    .rotationEffect(
+                                        .degrees(expandedInputDescriptionIDs.contains(input.id) ? 90 : 0)
+                                    )
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+
                         if expandedInputDescriptionIDs.contains(input.id) {
                             Text(input.description)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.tertiary)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                } content: {
-                    Image(systemSymbol: .chevronRight)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(expandedInputDescriptionIDs.contains(input.id) ? 90 : 0))
-                } action: {
-                    if expandedInputDescriptionIDs.contains(input.id) {
-                        expandedInputDescriptionIDs.remove(input.id)
-                    } else {
-                        expandedInputDescriptionIDs.insert(input.id)
-                    }
+                    .font(.caption)
                 }
-                .luminareRoundingBehavior(
-                    top: index == action.inputDescriptions.startIndex,
-                    bottom: index == action.inputDescriptions.index(before: action.inputDescriptions.endIndex)
-                )
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func inputDescriptionSymbol(for id: String) -> SFSymbol {
+        switch id {
+        case "click": .handTap
+        case "double-click": .handTapFill
+        case let id where id.contains("counterclockwise"): .arrowCounterclockwise
+        case let id where id.contains("clockwise"): .arrowClockwise
+        case let id where id.contains("rotate"): .dialMedium
+        default: .bolt
         }
     }
 

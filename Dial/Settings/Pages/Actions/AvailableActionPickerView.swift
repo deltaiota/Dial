@@ -81,6 +81,29 @@ struct AvailableActionPickerView: View {
     @State private var searchText = ""
     @FocusState private var isSearchFocused: Bool
 
+    private static let translucentButtonSurfaceStyle: LuminareSurfaceStyle = {
+        let fillStyle: LuminareFillStyle<AnyShapeStyle, AnyShapeStyle, AnyShapeStyle> = .init(
+            normal: AnyShapeStyle(Color.clear),
+            hovering: AnyShapeStyle(Color.primary.opacity(0.07)),
+            pressed: AnyShapeStyle(Color.primary.opacity(0.12))
+        )
+        let borderStyle: LuminareBorderStyle<AnyShapeStyle, AnyShapeStyle, AnyShapeStyle> = .init(
+            normal: AnyShapeStyle(Color.clear),
+            hovering: AnyShapeStyle(Color.primary.opacity(0.1)),
+            pressed: AnyShapeStyle(Color.primary.opacity(0.14))
+        )
+        let buttonStyle = LuminareSurfaceStyle.ButtonStyle(
+            fillStyle: fillStyle,
+            borderStyle: borderStyle
+        )
+        return .init(
+            lightStyle: .init(),
+            darkStyle: .init(),
+            buttonLightStyle: buttonStyle,
+            buttonDarkStyle: buttonStyle
+        )
+    }()
+
     private var filteredProviders: [ActionProvider] {
         AvailableActionPickerModel.filteredProviders(providers, query: searchText)
     }
@@ -144,6 +167,7 @@ struct AvailableActionPickerView: View {
                     }
                     .padding(8)
                     .luminareCornerRadius(12)
+                    .luminareSurfaceStyle(Self.translucentButtonSurfaceStyle)
                 }
             }
         }

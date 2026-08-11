@@ -138,7 +138,7 @@ final class AdapterActionExecutor {
             .interactionEnded(timestamp: timestamp)
         case .cancelled:
             .cancelled(timestamp: timestamp)
-        case .menuBegan, .menuChanged, .menuCommitted:
+        case .clickPending, .menuBegan, .menuChanged, .menuCommitted:
             nil
         }
     }

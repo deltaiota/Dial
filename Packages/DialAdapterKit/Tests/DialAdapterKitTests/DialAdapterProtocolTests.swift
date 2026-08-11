@@ -46,7 +46,7 @@ struct DialAdapterProtocolTests {
                     name: "Timeline",
                     symbol: .filmStack,
                     availability: .applications(["com.example.Editor"]),
-                    recognizesDoubleClick: true
+                    clickPolicy: .additiveDoubleClick
                 )
             ],
             configuration: [

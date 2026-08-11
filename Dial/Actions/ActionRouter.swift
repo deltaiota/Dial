@@ -59,6 +59,14 @@ final class ActionRouter {
         case .menuCommitted:
             menuIsPresented = false
             synchronizeRotationFeedback()
+        case .clickPending:
+            guard let currentAction,
+                  ActionInputResolver.hapticsEnabled(
+                      globalEnabled: Defaults[.globalHapticsEnabled],
+                      actionEnabled: currentAction.hapticsEnabled
+                  )
+            else { return }
+            device.playSteppedHaptic()
         case .cancelled:
             inputTransformer.reset()
             menuIsPresented = false

@@ -1,5 +1,6 @@
 import Defaults
 @testable import Dial
+import DialAdapterKit
 import Foundation
 import SFSafeSymbols
 import Testing
@@ -140,6 +141,39 @@ struct DialActionTests {
         #expect(ActionInputResolver.hapticsEnabled(globalEnabled: true, actionEnabled: true))
         #expect(!ActionInputResolver.hapticsEnabled(globalEnabled: false, actionEnabled: true))
         #expect(!ActionInputResolver.hapticsEnabled(globalEnabled: true, actionEnabled: false))
+    }
+
+    @Test func builtInActionsChooseResponsiveClickPolicies() {
+        let media = DialAction(name: "Media", symbol: .playpause, kind: .media)
+        let volume = DialAction(name: "Volume", symbol: .speaker, kind: .volume)
+        let keyboard = DialAction(
+            name: "Keyboard",
+            symbol: .keyboard,
+            kind: .keyboard(.init(doublePress: .init(keyCode: 1)))
+        )
+
+        #expect(media.clickPolicy == .exclusiveDoubleClick)
+        #expect(volume.clickPolicy == .singleOnly)
+        #expect(keyboard.clickPolicy == .exclusiveDoubleClick)
+    }
+
+    @Test func legacyAdapterConfigurationDefaultsToSingleOnlyClicks() throws {
+        let configuration = DialAction.AdapterConfiguration(
+            extensionBundleIdentifier: "example.extension",
+            adapterIdentifier: "example.adapter",
+            actionID: "timeline",
+            clickPolicy: .exclusiveDoubleClick
+        )
+        let encoded = try JSONEncoder().encode(configuration)
+        var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "clickPolicy")
+
+        let decoded = try JSONDecoder().decode(
+            DialAction.AdapterConfiguration.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+
+        #expect(decoded.clickPolicy == .singleOnly)
     }
 
     @Test func compatibilityOverrideCoversProviderDefaultAndCanRevert() {

@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import DialAdapterKit
 import Foundation
 
 @MainActor
@@ -16,7 +17,7 @@ final class DialController {
         private struct DebugCapture {
             let reportHandler: (SurfaceDialReport) -> Void
             let gestureHandler: (DialGesture) -> Void
-            let doubleClickEnabled: () -> Bool
+            let clickPolicy: () -> DialClickPolicy
         }
 
         private var debugCapture: DebugCapture?
@@ -42,13 +43,13 @@ final class DialController {
         recognizer.menuSensitivityProvider = {
             Defaults[.dialMenuSensitivity]
         }
-        recognizer.doubleClickEnabledProvider = { [weak self, weak router] in
+        recognizer.clickPolicyProvider = { [weak self, weak router] in
             #if DEBUG
                 if let capture = self?.debugCapture {
-                    return capture.doubleClickEnabled()
+                    return capture.clickPolicy()
                 }
             #endif
-            return router?.currentAction?.recognizesDoubleClick ?? false
+            return router?.currentAction?.clickPolicy ?? .singleOnly
         }
         recognizer.configurationProvider = {
             .init(
@@ -91,14 +92,14 @@ final class DialController {
         func beginDebugCapture(
             reportHandler: @escaping (SurfaceDialReport) -> Void,
             gestureHandler: @escaping (DialGesture) -> Void,
-            doubleClickEnabled: @escaping () -> Bool
+            clickPolicy: @escaping () -> DialClickPolicy
         ) {
             guard debugCapture == nil else { return }
             recognizer.cancel()
             debugCapture = .init(
                 reportHandler: reportHandler,
                 gestureHandler: gestureHandler,
-                doubleClickEnabled: doubleClickEnabled
+                clickPolicy: clickPolicy
             )
             device.configureRotationFeedback(.none)
         }

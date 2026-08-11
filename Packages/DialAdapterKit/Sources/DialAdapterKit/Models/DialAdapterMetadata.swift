@@ -75,6 +75,12 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
     }
 }
 
+public enum DialClickPolicy: String, CaseIterable, Codable, Sendable {
+    case singleOnly
+    case additiveDoubleClick
+    case exclusiveDoubleClick
+}
+
 public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
     public enum Availability: Codable, Equatable, Sendable {
         case general
@@ -86,7 +92,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
     private let symbolName: String
     public let description: String?
     public let availability: Availability
-    public let recognizesDoubleClick: Bool
+    public let clickPolicy: DialClickPolicy
 
     public init(
         id: String,
@@ -94,14 +100,14 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         symbol: SFSymbol,
         description: String? = nil,
         availability: Availability = .general,
-        recognizesDoubleClick: Bool = false
+        clickPolicy: DialClickPolicy = .singleOnly
     ) {
         self.id = id
         self.name = name
         self.symbolName = symbol.rawValue
         self.description = description
         self.availability = availability
-        self.recognizesDoubleClick = recognizesDoubleClick
+        self.clickPolicy = clickPolicy
     }
 
     public var symbol: SFSymbol {
@@ -115,7 +121,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         self.symbolName = try container.decode(String.self, forKey: .symbolName)
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
         self.availability = try container.decodeIfPresent(Availability.self, forKey: .availability) ?? .general
-        self.recognizesDoubleClick = try container.decodeIfPresent(Bool.self, forKey: .recognizesDoubleClick) ?? false
+        self.clickPolicy = try container.decodeIfPresent(DialClickPolicy.self, forKey: .clickPolicy) ?? .singleOnly
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -125,7 +131,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         try container.encode(symbolName, forKey: .symbolName)
         try container.encodeIfPresent(description, forKey: .description)
         try container.encode(availability, forKey: .availability)
-        try container.encode(recognizesDoubleClick, forKey: .recognizesDoubleClick)
+        try container.encode(clickPolicy, forKey: .clickPolicy)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -134,7 +140,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         case symbolName
         case description
         case availability
-        case recognizesDoubleClick
+        case clickPolicy
     }
 }
 

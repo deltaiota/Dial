@@ -75,20 +75,20 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         var adapterIdentifier: String
         var actionID: String
         var configuration: [String: DialAdapterConfigurationValue] = [:]
-        var recognizesDoubleClick = false
+        var clickPolicy: DialClickPolicy = .singleOnly
 
         init(
             extensionBundleIdentifier: String,
             adapterIdentifier: String,
             actionID: String,
             configuration: [String: DialAdapterConfigurationValue] = [:],
-            recognizesDoubleClick: Bool = false
+            clickPolicy: DialClickPolicy = .singleOnly
         ) {
             self.extensionBundleIdentifier = extensionBundleIdentifier
             self.adapterIdentifier = adapterIdentifier
             self.actionID = actionID
             self.configuration = configuration
-            self.recognizesDoubleClick = recognizesDoubleClick
+            self.clickPolicy = clickPolicy
         }
 
         init(from decoder: any Decoder) throws {
@@ -100,10 +100,10 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
                 [String: DialAdapterConfigurationValue].self,
                 forKey: .configuration
             ) ?? [:]
-            self.recognizesDoubleClick = try container.decodeIfPresent(
-                Bool.self,
-                forKey: .recognizesDoubleClick
-            ) ?? false
+            self.clickPolicy = try container.decodeIfPresent(
+                DialClickPolicy.self,
+                forKey: .clickPolicy
+            ) ?? .singleOnly
         }
     }
 
@@ -197,16 +197,16 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         min(max(sensitivity, 0.1), 10)
     }
 
-    var recognizesDoubleClick: Bool {
+    var clickPolicy: DialClickPolicy {
         switch kind {
         case .media:
-            true
+            .exclusiveDoubleClick
         case let .keyboard(configuration):
-            configuration.doublePress != nil
+            configuration.doublePress == nil ? .singleOnly : .exclusiveDoubleClick
         case let .adapter(configuration):
-            configuration.recognizesDoubleClick
+            configuration.clickPolicy
         case .scroll, .volume, .brightness, .missionControl, .none:
-            false
+            .singleOnly
         }
     }
 

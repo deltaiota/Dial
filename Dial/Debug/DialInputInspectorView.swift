@@ -1,4 +1,5 @@
 #if DEBUG
+    import DialAdapterKit
     import Observation
     import SwiftUI
 
@@ -45,9 +46,13 @@
 
                 Spacer()
 
-                Toggle("Recognize double clicks", isOn: $model.recognizesDoubleClicks)
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
+                Picker("Click policy", selection: $model.clickPolicy) {
+                    Text("Single only").tag(DialClickPolicy.singleOnly)
+                    Text("Additive").tag(DialClickPolicy.additiveDoubleClick)
+                    Text("Exclusive").tag(DialClickPolicy.exclusiveDoubleClick)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 300)
 
                 Button("Clear", systemImage: "trash", action: model.clear)
                     .buttonStyle(.borderless)

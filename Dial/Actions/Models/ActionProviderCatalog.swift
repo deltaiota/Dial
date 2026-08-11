@@ -59,7 +59,7 @@ enum ActionProviderCatalog {
                         adapterIdentifier: metadata.identifier,
                         actionID: action.id,
                         configuration: configuration,
-                        recognizesDoubleClick: action.recognizesDoubleClick
+                        clickPolicy: action.clickPolicy
                     )
                 ),
                 defaultApplicationCompatibility: compatibility

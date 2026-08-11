@@ -1,5 +1,6 @@
 #if DEBUG
     import AppKit
+    import DialAdapterKit
     import Observation
     import SwiftUI
 
@@ -30,7 +31,7 @@
             let tone: DialInputInspectorTone
         }
 
-        var recognizesDoubleClicks = true
+        var clickPolicy: DialClickPolicy = .exclusiveDoubleClick
         private(set) var rawReports: [RawReportEntry] = []
         private(set) var actions: [ActionEntry] = []
         private(set) var physicalButtonIsPressed = false
@@ -93,6 +94,14 @@
                 )
             case let .pressingChanged(isPressed, followsClick):
                 pressEntry(id: id, isPressed: isPressed, followsClick: followsClick)
+            case .clickPending:
+                simpleEntry(
+                    id: id,
+                    title: "Click pending",
+                    detail: "Awaiting an exclusive double click",
+                    image: "clock.badge.questionmark",
+                    tone: .click
+                )
             case .menuBegan:
                 simpleEntry(
                     id: id,
@@ -199,7 +208,7 @@
             DialController.shared.beginDebugCapture(
                 reportHandler: { [weak model] report in model?.record(report) },
                 gestureHandler: { [weak model] gesture in model?.record(gesture) },
-                doubleClickEnabled: { [weak model] in model?.recognizesDoubleClicks ?? true }
+                clickPolicy: { [weak model] in model?.clickPolicy ?? .exclusiveDoubleClick }
             )
 
             let content = DialInputInspectorView(model: model)

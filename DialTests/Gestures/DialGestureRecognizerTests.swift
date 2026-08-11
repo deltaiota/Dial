@@ -1,4 +1,5 @@
 @testable import Dial
+import DialAdapterKit
 import Foundation
 import Testing
 
@@ -24,7 +25,7 @@ struct DialGestureRecognizerTests {
     }
 
     @Test func smallPressedRotationStillRecognizesClick() {
-        let recognizer = makeRecognizer(doubleClickEnabled: false)
+        let recognizer = makeRecognizer(policy: .singleOnly)
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
@@ -35,34 +36,59 @@ struct DialGestureRecognizerTests {
         #expect(gestures == [.click])
     }
 
-    @Test func doubleClickIsEmittedAsSoonAsSecondClickCompletes() async {
-        let recognizer = makeRecognizer(doubleClickEnabled: true)
+    @Test func exclusiveSingleDeadlineStartsAtFirstPress() async {
+        let recognizer = makeRecognizer(
+            policy: .exclusiveDoubleClick,
+            doubleClickInterval: .milliseconds(40),
+            pressDelay: .seconds(1),
+            menuDelay: .seconds(2)
+        )
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        recognizer.process(report(button: .pressed))
+        try? await Task.sleep(for: .milliseconds(25))
+        recognizer.process(report(button: .released))
+        #expect(gestures == [.clickPending])
+        try? await Task.sleep(for: .milliseconds(25))
+
+        #expect(gestures == [.clickPending, .click])
+    }
+
+    @Test func secondPressClaimsDoubleBeforeDeadline() async {
+        let recognizer = makeRecognizer(
+            policy: .exclusiveDoubleClick,
+            doubleClickInterval: .milliseconds(30),
+            pressDelay: .seconds(1),
+            menuDelay: .seconds(2)
+        )
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
         click(recognizer)
-        #expect(gestures.isEmpty)
-        click(recognizer)
-        #expect(gestures == [.doubleClick])
-        try? await Task.sleep(for: .milliseconds(30))
-        #expect(gestures == [.doubleClick])
+        try? await Task.sleep(for: .milliseconds(10))
+        recognizer.process(report(button: .pressed))
+        try? await Task.sleep(for: .milliseconds(35))
+        #expect(gestures == [.clickPending])
+        recognizer.process(report(button: .released))
+
+        #expect(gestures == [.clickPending, .doubleClick])
     }
 
-    @Test func rapidTripleClickEmitsDoubleThenSingle() async {
-        let recognizer = makeRecognizer(doubleClickEnabled: true)
+    @Test func additivePolicyEmitsClickThenDoubleClick() {
+        let recognizer = makeRecognizer(policy: .additiveDoubleClick)
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
         click(recognizer)
+        #expect(gestures == [.click])
         click(recognizer)
-        click(recognizer)
-        #expect(gestures == [.doubleClick])
-        try? await Task.sleep(for: .milliseconds(30))
-        #expect(gestures == [.doubleClick, .click])
+
+        #expect(gestures == [.click, .doubleClick])
     }
 
-    @Test func disabledDoubleClickEmitsEveryClickImmediately() {
-        let recognizer = makeRecognizer(doubleClickEnabled: false)
+    @Test func singleOnlyPolicyEmitsEveryClickImmediately() {
+        let recognizer = makeRecognizer(policy: .singleOnly)
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
@@ -70,6 +96,19 @@ struct DialGestureRecognizerTests {
         click(recognizer)
 
         #expect(gestures == [.click, .click])
+    }
+
+    @Test func rapidTripleExclusiveClickEmitsDoubleThenSingle() async {
+        let recognizer = makeRecognizer(policy: .exclusiveDoubleClick)
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        click(recognizer)
+        click(recognizer)
+        click(recognizer)
+        #expect(gestures == [.clickPending, .doubleClick, .clickPending])
+        try? await Task.sleep(for: .milliseconds(30))
+        #expect(gestures == [.clickPending, .doubleClick, .clickPending, .click])
     }
 
     @Test func heldButtonEmitsPressingStateChanges() async {
@@ -109,9 +148,31 @@ struct DialGestureRecognizerTests {
         #expect(gestures[3] == .interactionEnded)
     }
 
-    @Test func clickThenPressMarksFollowingClick() {
+    @Test func exclusiveClickThenPressCommitsClickAndMarksContext() {
         let recognizer = makeRecognizer(
-            doubleClickEnabled: true,
+            policy: .exclusiveDoubleClick,
+            pressDelay: .seconds(1),
+            menuDelay: .seconds(2)
+        )
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        click(recognizer)
+        recognizer.process(report(button: .pressed, delta: 3))
+
+        #expect(gestures.count == 4)
+        #expect(gestures[0] == .clickPending)
+        #expect(gestures[1] == .click)
+        #expect(gestures[2] == .pressingChanged(isPressed: true, followsClick: true))
+        guard case .pressRotation = gestures[3] else {
+            Issue.record("Expected pressed rotation")
+            return
+        }
+    }
+
+    @Test func additiveClickThenPressDoesNotRepeatFirstClick() {
+        let recognizer = makeRecognizer(
+            policy: .additiveDoubleClick,
             pressDelay: .seconds(1),
             menuDelay: .seconds(2)
         )
@@ -169,7 +230,8 @@ struct DialGestureRecognizerTests {
     }
 
     private func makeRecognizer(
-        doubleClickEnabled: Bool = false,
+        policy: DialClickPolicy = .singleOnly,
+        doubleClickInterval: Duration = .milliseconds(15),
         pressDelay: Duration = .milliseconds(5),
         menuDelay: Duration = .milliseconds(50)
     ) -> DialGestureRecognizer {
@@ -177,12 +239,12 @@ struct DialGestureRecognizerTests {
             configuration: .init(
                 pressHoldDelay: pressDelay,
                 menuHoldDelay: menuDelay,
-                doubleClickInterval: .milliseconds(15),
+                doubleClickInterval: doubleClickInterval,
                 clickRotationTolerance: 2,
                 velocityResetDelay: .milliseconds(250)
             )
         )
-        recognizer.doubleClickEnabledProvider = { doubleClickEnabled }
+        recognizer.clickPolicyProvider = { policy }
         return recognizer
     }
 

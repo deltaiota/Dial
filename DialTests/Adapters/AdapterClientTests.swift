@@ -47,7 +47,7 @@ struct AdapterClientTests {
         let encoded = try JSONEncoder().encode(action)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "availability")
-        object.removeValue(forKey: "recognizesDoubleClick")
+        object.removeValue(forKey: "clickPolicy")
 
         let decoded = try JSONDecoder().decode(
             DialAdapterAction.self,
@@ -55,7 +55,7 @@ struct AdapterClientTests {
         )
 
         #expect(decoded.availability == .general)
-        #expect(!decoded.recognizesDoubleClick)
+        #expect(decoded.clickPolicy == .singleOnly)
     }
 
     @Test func appSpecificAdapterActionCreatesWhitelistDefault() async throws {
@@ -72,7 +72,7 @@ struct AdapterClientTests {
                     name: "Timeline",
                     symbol: .filmStack,
                     availability: .applications(["com.example.Editor"]),
-                    recognizesDoubleClick: true
+                    clickPolicy: .additiveDoubleClick
                 )
             ]
         )
@@ -90,7 +90,7 @@ struct AdapterClientTests {
             bundleIdentifiers: ["com.example.Editor"]
         ))
         #expect(action.applicationCompatibilityOverride == nil)
-        #expect(action.recognizesDoubleClick)
+        #expect(action.clickPolicy == .additiveDoubleClick)
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
         #expect(item.providerName == "Resolve Provider")

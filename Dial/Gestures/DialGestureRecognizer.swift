@@ -1,3 +1,4 @@
+import DialAdapterKit
 import Foundation
 
 @MainActor
@@ -13,8 +14,14 @@ final class DialGestureRecognizer {
     var handler: ((DialGesture) -> Void)?
     var menuActionCountProvider: (() -> Int)?
     var menuSensitivityProvider: (() -> Double)?
-    var doubleClickEnabledProvider: (() -> Bool)?
+    var clickPolicyProvider: (() -> DialClickPolicy)?
     var configurationProvider: (() -> Configuration)?
+
+    private struct PendingClick {
+        let id: Int
+        let policy: DialClickPolicy
+        let deadline: ContinuousClock.Instant
+    }
 
     private let baseConfiguration: Configuration
     private let clock = ContinuousClock()
@@ -22,6 +29,11 @@ final class DialGestureRecognizer {
     private var pressTask: Task<Void, Never>?
     private var menuTask: Task<Void, Never>?
     private var pendingClickTask: Task<Void, Never>?
+    private var pendingClick: PendingClick?
+    private var nextPendingClickID = 0
+    private var currentPressPolicy: DialClickPolicy = .singleOnly
+    private var currentPressStart: ContinuousClock.Instant?
+    private var isSecondClickCandidate = false
     private var menuIsActive = false
     private var pressingIsActive = false
     private var rotatedWhilePressed = false
@@ -52,12 +64,13 @@ final class DialGestureRecognizer {
 
     func cancel() {
         cancelHoldTasks()
-        pendingClickTask?.cancel()
-        pendingClickTask = nil
+        clearPendingClick()
         if pressingIsActive {
             handler?(.pressingChanged(isPressed: false, followsClick: pressFollowsClick))
         }
         buttonState = .released
+        currentPressStart = nil
+        isSecondClickCandidate = false
         menuIsActive = false
         pressingIsActive = false
         rotatedWhilePressed = false
@@ -73,8 +86,8 @@ final class DialGestureRecognizer {
         configurationProvider?() ?? baseConfiguration
     }
 
-    private var recognizesDoubleClick: Bool {
-        doubleClickEnabledProvider?() ?? false
+    private var clickPolicy: DialClickPolicy {
+        clickPolicyProvider?() ?? .singleOnly
     }
 
     private func handleButtonState(_ state: SurfaceDialReport.ButtonState) {
@@ -87,10 +100,28 @@ final class DialGestureRecognizer {
     }
 
     private func beginPress() {
+        let now = clock.now
+        currentPressPolicy = clickPolicy
+        currentPressStart = now
         pressingIsActive = false
         rotatedWhilePressed = false
         pendingPressedRotation = 0
-        pressFollowsClick = recognizesDoubleClick && pendingClickTask != nil
+        pressFollowsClick = false
+        isSecondClickCandidate = false
+
+        if let pendingClick {
+            if pendingClick.policy == currentPressPolicy,
+               currentPressPolicy != .singleOnly,
+               now <= pendingClick.deadline {
+                pendingClickTask?.cancel()
+                pendingClickTask = nil
+                pressFollowsClick = true
+                isSecondClickCandidate = true
+            } else {
+                resolvePendingClick()
+            }
+        }
+
         scheduleHoldTasks()
     }
 
@@ -104,10 +135,15 @@ final class DialGestureRecognizer {
             pressingIsActive = false
             handler?(.pressingChanged(isPressed: false, followsClick: pressFollowsClick))
             handler?(.interactionEnded)
+        } else if isSecondClickCandidate {
+            clearPendingClick()
+            handler?(.doubleClick)
         } else {
-            registerClick()
+            registerFirstClick()
         }
 
+        currentPressStart = nil
+        isSecondClickCandidate = false
         rotatedWhilePressed = false
         pressFollowsClick = false
         pendingPressedRotation = 0
@@ -212,42 +248,65 @@ final class DialGestureRecognizer {
         handler?(.menuChanged(delta: steps))
     }
 
-    private func registerClick() {
-        guard recognizesDoubleClick else {
-            if pendingClickTask != nil {
-                pendingClickTask?.cancel()
-                pendingClickTask = nil
+    private func registerFirstClick() {
+        switch currentPressPolicy {
+        case .singleOnly:
+            resolvePendingClick()
+            handler?(.click)
+        case .additiveDoubleClick:
+            handler?(.click)
+            schedulePendingClick(policy: .additiveDoubleClick)
+        case .exclusiveDoubleClick:
+            handler?(.clickPending)
+            schedulePendingClick(policy: .exclusiveDoubleClick)
+        }
+    }
+
+    private func schedulePendingClick(policy: DialClickPolicy) {
+        clearPendingClick()
+        let interval = configuration.doubleClickInterval
+        let startedAt = currentPressStart ?? clock.now
+        let deadline = startedAt.advanced(by: interval)
+        let remaining = clock.now.duration(to: deadline)
+        guard remaining > .zero else {
+            if policy == .exclusiveDoubleClick {
                 handler?(.click)
             }
-            handler?(.click)
             return
         }
 
-        if pendingClickTask != nil {
-            pendingClickTask?.cancel()
-            pendingClickTask = nil
-            handler?(.doubleClick)
-            return
-        }
-
-        let interval = configuration.doubleClickInterval
+        nextPendingClickID &+= 1
+        let id = nextPendingClickID
+        pendingClick = .init(id: id, policy: policy, deadline: deadline)
         pendingClickTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: interval)
+                try await Task.sleep(for: remaining)
             } catch {
                 return
             }
-            guard !Task.isCancelled, let self else { return }
-            pendingClickTask = nil
+            guard !Task.isCancelled, let self, pendingClick?.id == id else { return }
+            resolvePendingClick()
+        }
+    }
+
+    private func resolvePendingClick() {
+        guard let pendingClick else { return }
+        clearPendingClick()
+        if pendingClick.policy == .exclusiveDoubleClick {
             handler?(.click)
         }
     }
 
     private func flushPendingClickBeforePressIfNeeded() {
-        guard pressFollowsClick, pendingClickTask != nil else { return }
+        guard pressFollowsClick, pendingClick != nil else { return }
+        resolvePendingClick()
+        isSecondClickCandidate = false
+    }
+
+    private func clearPendingClick() {
         pendingClickTask?.cancel()
         pendingClickTask = nil
-        handler?(.click)
+        pendingClick = nil
     }
 
     private func cancelHoldTasks() {

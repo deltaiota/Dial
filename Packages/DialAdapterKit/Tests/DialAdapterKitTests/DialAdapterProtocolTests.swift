@@ -39,6 +39,7 @@ struct DialAdapterProtocolTests {
             version: "1.0",
             symbol: .filmStack,
             description: "Controls an editor timeline.",
+            applicationCompatibility: .whitelist(["com.example.Editor"]),
             link: URL(string: "https://example.com/adapter"),
             actions: [
                 .init(
@@ -48,7 +49,6 @@ struct DialAdapterProtocolTests {
                     inputDescriptions: [
                         .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
                     ],
-                    availability: .applications(["com.example.Editor"]),
                     clickPolicy: .additiveDoubleClick
                 )
             ],
@@ -63,6 +63,34 @@ struct DialAdapterProtocolTests {
         let response = DialAdapterResponse.metadata(metadata)
 
         #expect(try codec.decodeResponse(codec.encode(response)) == response)
+    }
+
+    @Test func adapterCompatibilityDefaultsToAllApplications() throws {
+        let metadata = DialAdapterMetadata(
+            identifier: "example.adapter",
+            name: "Example",
+            version: "1.0",
+            actions: [
+                .init(
+                    id: "timeline",
+                    name: "Timeline",
+                    symbol: .filmStack,
+                    inputDescriptions: [
+                        .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
+                    ]
+                )
+            ]
+        )
+        var object = try #require(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(metadata)) as? [String: Any]
+        )
+        object.removeValue(forKey: "applicationCompatibility")
+        let decoded = try JSONDecoder().decode(
+            DialAdapterMetadata.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+
+        #expect(decoded.applicationCompatibility == .blacklist([]))
     }
 
     @Test func adapterActionRejectsMissingInputDescriptions() throws {

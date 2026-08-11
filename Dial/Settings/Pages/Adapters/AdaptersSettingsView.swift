@@ -7,17 +7,12 @@ import TranslateKit
 nonisolated struct AdapterListItem: Hashable, Identifiable {
     let id: String
     let providerName: String
-    let registeredName: String
     let detail: String
     let version: String?
     let actionCount: Int?
     let symbol: SFSymbol
     let description: String?
     let link: URL?
-
-    var subtitle: String {
-        providerName == registeredName ? detail : "\(registeredName) · \(detail)"
-    }
 }
 
 enum AdapterSettingsPresentation {
@@ -33,7 +28,6 @@ enum AdapterSettingsPresentation {
             return AdapterListItem(
                 id: adapter.id,
                 providerName: adapter.providerName,
-                registeredName: adapter.metadata?.name ?? adapter.id,
                 detail: status(adapter),
                 version: readyMetadata?.version,
                 actionCount: readyMetadata?.actions.count,
@@ -46,12 +40,8 @@ enum AdapterSettingsPresentation {
 
     nonisolated static func sorted(items: [AdapterListItem]) -> [AdapterListItem] {
         items.sorted { lhs, rhs in
-            let providerComparison = lhs.providerName.localizedStandardCompare(rhs.providerName)
-            if providerComparison != .orderedSame {
-                return providerComparison == .orderedAscending
-            }
-            let nameComparison = lhs.registeredName.localizedStandardCompare(rhs.registeredName)
-            return nameComparison == .orderedSame ? lhs.id < rhs.id : nameComparison == .orderedAscending
+            let comparison = lhs.providerName.localizedStandardCompare(rhs.providerName)
+            return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
         }
     }
 
@@ -171,11 +161,6 @@ private struct AdapterListRow: View {
 
     private var subtitle: some View {
         HStack(spacing: 4) {
-            if adapter.providerName != adapter.registeredName {
-                Text(adapter.registeredName)
-                separator
-            }
-
             if let version = adapter.version, let actionCount = adapter.actionCount {
                 Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
                 Text(version)

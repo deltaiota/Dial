@@ -8,6 +8,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
     private let symbolName: String
     public let description: String?
     public let link: URL?
+    public let applicationCompatibility: DialAdapterApplicationCompatibility
     public let actions: [DialAdapterAction]
     public let configuration: [DialAdapterConfigurationField]
 
@@ -17,6 +18,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         version: String,
         symbol: SFSymbol = .puzzlepieceExtensionFill,
         description: String? = nil,
+        applicationCompatibility: DialAdapterApplicationCompatibility = .blacklist([]),
         link: URL? = nil,
         actions: [DialAdapterAction],
         configuration: [DialAdapterConfigurationField] = []
@@ -26,6 +28,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         self.version = version
         self.symbolName = symbol.rawValue
         self.description = description
+        self.applicationCompatibility = applicationCompatibility
         self.link = link
         self.actions = actions
         self.configuration = configuration
@@ -43,6 +46,10 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         self.symbolName = try container.decodeIfPresent(String.self, forKey: .symbolName)
             ?? SFSymbol.puzzlepieceExtensionFill.rawValue
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
+        self.applicationCompatibility = try container.decodeIfPresent(
+            DialAdapterApplicationCompatibility.self,
+            forKey: .applicationCompatibility
+        ) ?? .blacklist([])
         self.link = try container.decodeIfPresent(URL.self, forKey: .link)
         self.actions = try container.decode([DialAdapterAction].self, forKey: .actions)
         self.configuration = try container.decodeIfPresent(
@@ -57,6 +64,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         try container.encode(name, forKey: .name)
         try container.encode(version, forKey: .version)
         try container.encode(symbolName, forKey: .symbolName)
+        try container.encode(applicationCompatibility, forKey: .applicationCompatibility)
         try container.encode(actions, forKey: .actions)
         try container.encode(configuration, forKey: .configuration)
         try container.encodeIfPresent(description, forKey: .description)
@@ -68,11 +76,17 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         case name
         case version
         case symbolName
+        case applicationCompatibility
         case actions
         case configuration
         case description
         case link
     }
+}
+
+public enum DialAdapterApplicationCompatibility: Codable, Equatable, Sendable {
+    case blacklist([String])
+    case whitelist([String])
 }
 
 public enum DialClickPolicy: String, CaseIterable, Codable, Sendable {
@@ -132,17 +146,11 @@ public struct DialActionInputDescription: Codable, Equatable, Hashable, Identifi
 }
 
 public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
-    public enum Availability: Codable, Equatable, Sendable {
-        case general
-        case applications([String])
-    }
-
     public let id: String
     public let name: String
     private let symbolName: String
     public let description: String?
     public let inputDescriptions: [DialActionInputDescription]
-    public let availability: Availability
     public let clickPolicy: DialClickPolicy
 
     public init(
@@ -151,7 +159,6 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         symbol: SFSymbol,
         inputDescriptions: [DialActionInputDescription],
         description: String? = nil,
-        availability: Availability = .general,
         clickPolicy: DialClickPolicy = .singleOnly
     ) {
         self.id = id
@@ -164,7 +171,6 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         )
         self.inputDescriptions = inputDescriptions
         self.description = description
-        self.availability = availability
         self.clickPolicy = clickPolicy
     }
 
@@ -188,7 +194,6 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
             )
         }
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
-        self.availability = try container.decodeIfPresent(Availability.self, forKey: .availability) ?? .general
         self.clickPolicy = try container.decodeIfPresent(DialClickPolicy.self, forKey: .clickPolicy) ?? .singleOnly
     }
 
@@ -199,7 +204,6 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         try container.encode(symbolName, forKey: .symbolName)
         try container.encode(inputDescriptions, forKey: .inputDescriptions)
         try container.encodeIfPresent(description, forKey: .description)
-        try container.encode(availability, forKey: .availability)
         try container.encode(clickPolicy, forKey: .clickPolicy)
     }
 
@@ -209,7 +213,6 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         case symbolName
         case inputDescriptions
         case description
-        case availability
         case clickPolicy
     }
 }

@@ -42,7 +42,7 @@ struct AdapterClientTests {
         #expect(transport.didInvalidate)
     }
 
-    @Test func adapterActionAvailabilityDefaultsToGeneralWhenMissing() throws {
+    @Test func adapterActionClickPolicyDefaultsWhenMissing() throws {
         let action = DialAdapterAction(
             id: "general",
             name: "General",
@@ -51,7 +51,6 @@ struct AdapterClientTests {
         )
         let encoded = try JSONEncoder().encode(action)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
-        object.removeValue(forKey: "availability")
         object.removeValue(forKey: "clickPolicy")
 
         let decoded = try JSONDecoder().decode(
@@ -59,7 +58,6 @@ struct AdapterClientTests {
             from: JSONSerialization.data(withJSONObject: object)
         )
 
-        #expect(decoded.availability == .general)
         #expect(decoded.clickPolicy == .singleOnly)
     }
 
@@ -70,6 +68,7 @@ struct AdapterClientTests {
             version: "1.0",
             symbol: .filmStack,
             description: "Controls the active Resolve timeline.",
+            applicationCompatibility: .whitelist(["com.example.Editor"]),
             link: URL(string: "https://example.com/resolve-adapter"),
             actions: [
                 .init(
@@ -79,7 +78,6 @@ struct AdapterClientTests {
                     inputDescriptions: [
                         .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
                     ],
-                    availability: .applications(["com.example.Editor"]),
                     clickPolicy: .additiveDoubleClick
                 )
             ]
@@ -92,6 +90,7 @@ struct AdapterClientTests {
         await client.connect()
 
         let action = try #require(ActionProviderCatalog.providers(adapters: [client]).last?.actions.first)
+        #expect(ActionProviderCatalog.providers(adapters: [client]).last?.name == "Resolve Provider")
 
         #expect(action.defaultApplicationCompatibility == .init(
             mode: .whitelist,
@@ -105,7 +104,6 @@ struct AdapterClientTests {
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
         #expect(item.providerName == "Resolve Provider")
-        #expect(item.registeredName == "Test Adapter")
         #expect(item.symbol == .filmStack)
         #expect(item.version == "1.0")
         #expect(item.actionCount == 1)
@@ -113,12 +111,42 @@ struct AdapterClientTests {
         #expect(item.link == URL(string: "https://example.com/resolve-adapter"))
     }
 
+    @Test func adapterBlacklistCreatesBlacklistDefault() async throws {
+        let metadata = DialAdapterMetadata(
+            identifier: "test.adapter",
+            name: "Test Adapter",
+            version: "1.0",
+            applicationCompatibility: .blacklist(["com.example.Blocked"]),
+            actions: [
+                .init(
+                    id: "timeline",
+                    name: "Timeline",
+                    symbol: .filmStack,
+                    inputDescriptions: [
+                        .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
+                    ]
+                )
+            ]
+        )
+        let client = AdapterClient(
+            id: "test.adapter",
+            providerName: "Test Provider",
+            transport: MockAdapterTransport(metadataResponse: .metadata(metadata))
+        )
+        await client.connect()
+
+        let action = try #require(ActionProviderCatalog.providers(adapters: [client]).last?.actions.first)
+        #expect(action.defaultApplicationCompatibility == .init(
+            mode: .blacklist,
+            bundleIdentifiers: ["com.example.Blocked"]
+        ))
+    }
+
     @Test func adapterSettingsSortProviderRows() {
         let items = AdapterSettingsPresentation.sorted(items: [
             .init(
                 id: "beta.second",
                 providerName: "Beta",
-                registeredName: "Second",
                 detail: "Ready",
                 version: nil,
                 actionCount: nil,
@@ -129,7 +157,6 @@ struct AdapterClientTests {
             .init(
                 id: "alpha.first",
                 providerName: "Alpha",
-                registeredName: "First",
                 detail: "Ready",
                 version: nil,
                 actionCount: nil,
@@ -140,7 +167,6 @@ struct AdapterClientTests {
             .init(
                 id: "beta.first",
                 providerName: "Beta",
-                registeredName: "First",
                 detail: "Ready",
                 version: nil,
                 actionCount: nil,
@@ -151,7 +177,7 @@ struct AdapterClientTests {
         ])
 
         #expect(items.map(\.id) == ["alpha.first", "beta.first", "beta.second"])
-        #expect(items[1].subtitle == "First · Ready")
+        #expect(items[1].detail == "Ready")
     }
 }
 

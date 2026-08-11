@@ -18,7 +18,6 @@ nonisolated enum AvailableActionPickerModel {
             return ActionProvider(
                 id: provider.id,
                 name: provider.name,
-                sourceName: provider.sourceName,
                 actions: actions,
                 isBuiltin: provider.isBuiltin
             )
@@ -37,7 +36,6 @@ nonisolated enum AvailableActionPickerModel {
             return ActionProvider(
                 id: provider.id,
                 name: provider.name,
-                sourceName: provider.sourceName,
                 actions: actions,
                 isBuiltin: provider.isBuiltin
             )
@@ -138,18 +136,9 @@ struct AvailableActionPickerView: View {
                                             Image(systemSymbol: action.symbol)
                                                 .frame(width: 18)
 
-                                            VStack(alignment: .leading, spacing: 1) {
-                                                Text(action.name)
-                                                    .fontWeight(.regular)
-                                                    .lineLimit(1)
-
-                                                if !provider.isBuiltin, let sourceName = provider.sourceName {
-                                                    Text(sourceName)
-                                                        .font(.caption)
-                                                        .foregroundStyle(.secondary)
-                                                        .lineLimit(1)
-                                                }
-                                            }
+                                            Text(action.name)
+                                                .fontWeight(.regular)
+                                                .lineLimit(1)
 
                                             Spacer()
                                         }
@@ -160,7 +149,7 @@ struct AvailableActionPickerView: View {
                                     .buttonStyle(.luminare)
                                     .luminareFilledStates([.hovering, .pressed])
                                     .luminareBorderedStates(.hovering)
-                                    .luminareMinHeight(provider.isBuiltin ? 32 : 42)
+                                    .luminareMinHeight(32)
                                 }
                             }
                         }

@@ -7,23 +7,8 @@ nonisolated struct ActionProvider: Hashable, Identifiable {
 
     let id: String
     let name: String
-    let sourceName: String?
     let actions: [DialAction]
     let isBuiltin: Bool
-
-    init(
-        id: String,
-        name: String,
-        sourceName: String? = nil,
-        actions: [DialAction],
-        isBuiltin: Bool
-    ) {
-        self.id = id
-        self.name = name
-        self.sourceName = sourceName
-        self.actions = actions
-        self.isBuiltin = isBuiltin
-    }
 
     static func builtin(actions: [DialAction] = SystemActionCatalog.defaults) -> Self {
         Self(id: builtinID, name: "Builtin", actions: actions, isBuiltin: true)
@@ -41,14 +26,14 @@ enum ActionProviderCatalog {
         let configuration = Dictionary(uniqueKeysWithValues: metadata.configuration.map { field in
             (field.id, field.defaultValue)
         })
+        let compatibility: DialAction.ApplicationCompatibility = switch metadata.applicationCompatibility {
+        case let .blacklist(bundleIdentifiers):
+            .init(mode: .blacklist, bundleIdentifiers: bundleIdentifiers)
+        case let .whitelist(bundleIdentifiers):
+            .init(mode: .whitelist, bundleIdentifiers: bundleIdentifiers)
+        }
         let actions = metadata.actions.map { action in
             let seed = "\(client.id):\(metadata.identifier):\(action.id)"
-            let compatibility: DialAction.ApplicationCompatibility = switch action.availability {
-            case .general:
-                .allApplications
-            case let .applications(bundleIdentifiers):
-                .init(mode: .whitelist, bundleIdentifiers: bundleIdentifiers)
-            }
             return DialAction(
                 id: stableUUID(seed),
                 name: action.name,
@@ -68,8 +53,7 @@ enum ActionProviderCatalog {
         }
         return ActionProvider(
             id: "adapter:\(client.id):\(metadata.identifier)",
-            name: metadata.name,
-            sourceName: client.providerName,
+            name: client.providerName,
             actions: actions,
             isBuiltin: false
         )

@@ -16,6 +16,9 @@
     "Add" : {
 
     },
+    "Additive" : {
+
+    },
     "Choose Manage Adapters to enable an adapter." : {
 
     },
@@ -51,6 +54,9 @@
       }
     },
     "Enable an action in Actions to preview the Dial menu." : {
+
+    },
+    "Exclusive" : {
 
     },
     "Granted" : {
@@ -96,6 +102,9 @@
 
     },
     "Request…" : {
+
+    },
+    "Single only" : {
 
     },
     "ThemeColorMode.Title.custom" : {

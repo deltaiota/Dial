@@ -23,17 +23,74 @@
             let bytes: String
         }
 
+        enum ActionCategory: Equatable {
+            case rotation
+            case pressedRotation
+            case click
+            case press
+            case menu
+            case lifecycle
+
+            var title: String {
+                switch self {
+                case .rotation: "Rotations"
+                case .pressedRotation: "Pressed rotations"
+                case .click: "Clicks"
+                case .press: "Press state"
+                case .menu: "Dial menu"
+                case .lifecycle: "Lifecycle"
+                }
+            }
+        }
+
         struct ActionEntry: Identifiable {
             let id: Int
             let title: String
             let detail: String
             let systemImage: String
             let tone: DialInputInspectorTone
+            let rotationDelta: Int?
+
+            var category: ActionCategory {
+                switch tone {
+                case .rotation: title == "Pressed rotation" ? .pressedRotation : .rotation
+                case .click: .click
+                case .press: .press
+                case .menu: .menu
+                case .lifecycle: .lifecycle
+                }
+            }
+        }
+
+        struct ActionGroup: Identifiable {
+            var id: Int
+            let category: ActionCategory
+            var entries: [ActionEntry]
+
+            var latest: ActionEntry {
+                entries[entries.index(before: entries.endIndex)]
+            }
+
+            var summary: String {
+                switch category {
+                case .rotation, .pressedRotation:
+                    let netDelta = entries.compactMap(\.rotationDelta).reduce(0, +)
+                    return "\(entries.count.formatted()) events · net \(Self.signed(netDelta))°"
+                case .click, .press, .menu, .lifecycle:
+                    return "\(entries.count.formatted()) events · latest: \(latest.detail)"
+                }
+            }
+
+            private static func signed(_ value: Int) -> String {
+                value >= 0 ? "+\(value)" : value.formatted()
+            }
         }
 
         var clickPolicy: DialClickPolicy = .exclusiveDoubleClick
         private(set) var rawReports: [RawReportEntry] = []
         private(set) var actions: [ActionEntry] = []
+        private(set) var actionGroups: [ActionGroup] = []
+        private(set) var expandedActionGroupIDs: Set<Int> = []
         private(set) var physicalButtonIsPressed = false
         private(set) var recognizedPressIsActive = false
 
@@ -60,13 +117,17 @@
             }
 
             nextActionID += 1
-            actions.append(Self.entry(for: gesture, id: nextActionID))
-            trim(&actions)
+            let entry = Self.entry(for: gesture, id: nextActionID)
+            actions.append(entry)
+            appendToActionGroups(entry)
+            trimActions()
         }
 
         func clear() {
             rawReports.removeAll(keepingCapacity: true)
             actions.removeAll(keepingCapacity: true)
+            actionGroups.removeAll(keepingCapacity: true)
+            expandedActionGroupIDs.removeAll()
             nextRawReportID = 0
             nextActionID = 0
         }
@@ -74,6 +135,45 @@
         private func trim(_ entries: inout [some Any]) {
             guard entries.count > entryLimit else { return }
             entries.removeFirst(entries.count - entryLimit)
+        }
+
+        func isActionGroupExpanded(_ id: Int) -> Bool {
+            expandedActionGroupIDs.contains(id)
+        }
+
+        func toggleActionGroup(_ id: Int) {
+            if expandedActionGroupIDs.contains(id) {
+                expandedActionGroupIDs.remove(id)
+            } else {
+                expandedActionGroupIDs.insert(id)
+            }
+        }
+
+        private func appendToActionGroups(_ entry: ActionEntry) {
+            if let lastIndex = actionGroups.indices.last,
+               actionGroups[lastIndex].category == entry.category {
+                actionGroups[lastIndex].entries.append(entry)
+            } else {
+                actionGroups.append(.init(id: entry.id, category: entry.category, entries: [entry]))
+            }
+        }
+
+        private func trimActions() {
+            let excess = actions.count - entryLimit
+            guard excess > 0 else { return }
+            actions.removeFirst(excess)
+
+            var remaining = excess
+            while remaining > 0, !actionGroups.isEmpty {
+                if actionGroups[0].entries.count <= remaining {
+                    remaining -= actionGroups[0].entries.count
+                    actionGroups.removeFirst()
+                } else {
+                    actionGroups[0].entries.removeFirst(remaining)
+                    actionGroups[0].id = actionGroups[0].entries[0].id
+                    remaining = 0
+                }
+            }
         }
 
         private static func entry(for gesture: DialGesture, id: Int) -> ActionEntry {
@@ -151,12 +251,13 @@
             velocity: Double,
             isPressed: Bool
         ) -> ActionEntry {
-            simpleEntry(
+            .init(
                 id: id,
                 title: isPressed ? "Pressed rotation" : "Rotation",
                 detail: "delta \(signed(delta))° · \(speed(velocity))°/s",
-                image: isPressed ? "hand.point.up.left.and.text" : "rotate.3d",
-                tone: .rotation
+                systemImage: isPressed ? "hand.point.up.left.and.text" : "rotate.3d",
+                tone: .rotation,
+                rotationDelta: delta
             )
         }
 
@@ -177,7 +278,7 @@
             image: String,
             tone: DialInputInspectorTone
         ) -> ActionEntry {
-            .init(id: id, title: title, detail: detail, systemImage: image, tone: tone)
+            .init(id: id, title: title, detail: detail, systemImage: image, tone: tone, rotationDelta: nil)
         }
 
         private static func signed(_ value: Int) -> String {

@@ -54,8 +54,10 @@
                 .pickerStyle(.segmented)
                 .frame(width: 300)
 
-                Button("Clear", systemImage: "trash", action: model.clear)
-                    .buttonStyle(.borderless)
+                Button("Clear", systemImage: "trash") {
+                    model.clear()
+                }
+                .buttonStyle(.borderless)
             }
             .padding(16)
         }
@@ -104,16 +106,16 @@
         private var actionPane: some View {
             inspectorPane(
                 title: "Action reporter",
-                subtitle: "Recognizer output",
+                subtitle: "Adjacent categories · newest first",
                 count: model.actions.count
             ) {
-                if model.actions.isEmpty {
+                if model.actionGroups.isEmpty {
                     emptyState("Recognized actions appear here", systemImage: "bolt.horizontal.circle")
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
-                            ForEach(model.actions.reversed()) { action in
-                                actionRow(action)
+                            ForEach(model.actionGroups.reversed()) { group in
+                                actionGroup(group)
                                 Divider()
                             }
                         }
@@ -172,7 +174,59 @@
             .padding(.vertical, 9)
         }
 
-        private func actionRow(_ action: DialInputInspectorModel.ActionEntry) -> some View {
+        @ViewBuilder
+        private func actionGroup(_ group: DialInputInspectorModel.ActionGroup) -> some View {
+            if group.entries.count == 1 {
+                actionRow(group.latest)
+            } else {
+                VStack(spacing: 0) {
+                    Button {
+                        model.toggleActionGroup(group.id)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: group.latest.systemImage)
+                                .font(.body)
+                                .foregroundStyle(color(for: group.latest.tone))
+                                .frame(width: 24)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.category.title)
+                                Text(group.summary)
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Spacer()
+
+                            Text(group.entries.count.formatted())
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .rotationEffect(.degrees(model.isActionGroupExpanded(group.id) ? 90 : 0))
+                        }
+                        .contentShape(.rect)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                    }
+                    .buttonStyle(.plain)
+
+                    if model.isActionGroupExpanded(group.id) {
+                        ForEach(group.entries.reversed()) { action in
+                            Divider()
+                                .padding(.leading, 46)
+                            actionRow(action, isNested: true)
+                        }
+                    }
+                }
+            }
+        }
+
+        private func actionRow(
+            _ action: DialInputInspectorModel.ActionEntry,
+            isNested: Bool = false
+        ) -> some View {
             HStack(spacing: 10) {
                 Image(systemName: action.systemImage)
                     .font(.body)
@@ -191,8 +245,10 @@
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 12)
+            .padding(.leading, isNested ? 34 : 12)
+            .padding(.trailing, 12)
             .padding(.vertical, 9)
+            .background(isNested ? Color.primary.opacity(0.025) : Color.clear)
         }
 
         private func emptyState(_ title: String, systemImage: String) -> some View {

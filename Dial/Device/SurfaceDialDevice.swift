@@ -26,6 +26,9 @@ final class SurfaceDialDevice {
     private(set) var displayedRotationDelta = 0
 
     var onReport: (@MainActor (SurfaceDialReport) -> Void)?
+    #if DEBUG
+        var onRawReport: (@MainActor (SurfaceDialReport) -> Void)?
+    #endif
 
     private let manager: HIDDeviceManager
     @ObservationIgnored private let rotationIdleDelay: Duration
@@ -98,6 +101,9 @@ final class SurfaceDialDevice {
     }
 
     func process(_ report: SurfaceDialReport) {
+        #if DEBUG
+            onRawReport?(report)
+        #endif
         accept(report)
         onReport?(Self.routedReport(report, directionReversed: directionReversedProvider()))
     }

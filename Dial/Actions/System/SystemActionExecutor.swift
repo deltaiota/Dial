@@ -44,7 +44,7 @@ final class SystemActionExecutor {
         configuration: DialAction.ScrollConfiguration
     ) {
         guard let delta = gesture.rotationDelta else {
-            if gesture == .press {
+            if gesture == .click {
                 postMouseClick(.center)
             }
             return
@@ -79,7 +79,7 @@ final class SystemActionExecutor {
             repeatRotation(delta) {
                 postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_SOUND_UP : NX_KEYTYPE_SOUND_DOWN)
             }
-        } else if gesture == .press {
+        } else if gesture == .click {
             postAuxiliaryKey(NX_KEYTYPE_MUTE)
         }
     }
@@ -89,7 +89,7 @@ final class SystemActionExecutor {
             repeatRotation(delta) {
                 postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_BRIGHTNESS_UP : NX_KEYTYPE_BRIGHTNESS_DOWN)
             }
-        } else if gesture == .press {
+        } else if gesture == .click {
             postAuxiliaryKey(NX_KEYTYPE_ILLUMINATION_TOGGLE)
         }
     }
@@ -99,9 +99,9 @@ final class SystemActionExecutor {
             repeatRotation(delta) {
                 postKey(delta > 0 ? 0x7C : 0x7B)
             }
-        } else if gesture == .press {
+        } else if gesture == .click {
             postAuxiliaryKey(NX_KEYTYPE_PLAY)
-        } else if gesture == .doublePress {
+        } else if gesture == .doubleClick {
             postAuxiliaryKey(NX_KEYTYPE_NEXT)
         }
     }
@@ -111,7 +111,7 @@ final class SystemActionExecutor {
             repeatRotation(delta) {
                 postKey(0x30, flags: delta > 0 ? .maskCommand : [.maskCommand, .maskShift])
             }
-        } else if gesture == .press {
+        } else if gesture == .click {
             postKey(0x24)
         }
     }
@@ -123,16 +123,16 @@ final class SystemActionExecutor {
         let chord: KeyChord?
         let repetitions: Int
         switch gesture {
-        case let .rotate(delta, _):
+        case let .rotation(delta, _):
             chord = delta > 0 ? configuration.clockwise : configuration.counterclockwise
             repetitions = abs(delta)
-        case let .pressAndRotate(delta, _):
+        case let .pressRotation(delta, _):
             chord = delta > 0 ? configuration.pressClockwise : configuration.pressCounterclockwise
             repetitions = abs(delta)
-        case .press:
+        case .click:
             chord = configuration.press
             repetitions = 1
-        case .doublePress:
+        case .doubleClick:
             chord = configuration.doublePress
             repetitions = 1
         default:
@@ -210,7 +210,7 @@ final class SystemActionExecutor {
 private extension DialGesture {
     var rotationDelta: Int? {
         switch self {
-        case let .rotate(delta, _), let .pressAndRotate(delta, _):
+        case let .rotation(delta, _), let .pressRotation(delta, _):
             delta
         default:
             nil

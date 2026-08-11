@@ -73,7 +73,7 @@ actor ResolveAdapterHandler {
             )
         }
 
-        if event.kind == .press {
+        if case .click = event {
             return .init(hostAction: .keyChord(keyCode: 0x31, modifiers: 0))
         }
 
@@ -85,10 +85,10 @@ actor ResolveAdapterHandler {
             let step = max(1, Int(timelineState.frameRate.rounded())) * secondsPerDetent(in: session)
             return try await stepTimeline(event, unit: step)
         case "timeline.edits":
-            guard event.kind == .changed, event.delta != 0 else { return .init() }
+            guard case let .rotation(delta, _, _, _) = event, delta != 0 else { return .init() }
             return .init(
                 haptic: .detent,
-                hostAction: .keyChord(keyCode: event.delta > 0 ? 0x7D : 0x7E, modifiers: 0)
+                hostAction: .keyChord(keyCode: delta > 0 ? 0x7D : 0x7E, modifiers: 0)
             )
         case "playback.shuttle":
             return shuttle(event)
@@ -102,7 +102,7 @@ actor ResolveAdapterHandler {
     }
 
     private func stepTimeline(_ event: DialAdapterEvent, unit: Int) async throws -> DialAdapterOutput {
-        guard event.kind == .changed, event.delta != 0 else { return .init() }
+        guard case let .rotation(delta, _, _, _) = event, delta != 0 else { return .init() }
         guard let timelineState,
               let frameRange = timelineState.frameRange,
               let currentFrame
@@ -110,7 +110,7 @@ actor ResolveAdapterHandler {
             throw DialAdapterFailure.missingTimeline
         }
 
-        let targetFrame = min(max(currentFrame + event.delta * unit, frameRange.lowerBound), frameRange.upperBound)
+        let targetFrame = min(max(currentFrame + delta * unit, frameRange.lowerBound), frameRange.upperBound)
         let sourceTimecode = ResolveTimecode(timelineState.timecode)
         let target = ResolveTimecode(
             frameNumber: targetFrame,
@@ -128,12 +128,12 @@ actor ResolveAdapterHandler {
     }
 
     private func shuttle(_ event: DialAdapterEvent) -> DialAdapterOutput {
-        switch event.kind {
-        case .changed where event.delta > 0:
+        switch event {
+        case let .rotation(delta, _, _, _) where delta > 0:
             .init(hostAction: .keyChord(keyCode: 0x25, modifiers: 0))
-        case .changed where event.delta < 0:
+        case let .rotation(delta, _, _, _) where delta < 0:
             .init(hostAction: .keyChord(keyCode: 0x26, modifiers: 0))
-        case .ended, .cancelled:
+        case .interactionEnded, .cancelled, .pressingChanged(isPressed: false, followsClick: _, timestamp: _):
             .init(hostAction: .keyChord(keyCode: 0x28, modifiers: 0))
         default:
             .init()

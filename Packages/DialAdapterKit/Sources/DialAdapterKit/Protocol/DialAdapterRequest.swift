@@ -36,33 +36,42 @@ public enum DialAdapterConfigurationValue: Codable, Equatable, Hashable, Sendabl
     case string(String)
 }
 
-public struct DialAdapterEvent: Codable, Equatable, Sendable {
-    public enum Kind: String, Codable, Sendable {
-        case began
-        case changed
-        case ended
-        case cancelled
-        case press
-        case doublePress
+public enum DialAdapterEvent: Codable, Equatable, Sendable {
+    case rotation(
+        delta: Int,
+        velocity: Double,
+        isPressed: Bool,
+        timestamp: UInt64
+    )
+    case click(timestamp: UInt64)
+    case doubleClick(timestamp: UInt64)
+    case pressingChanged(
+        isPressed: Bool,
+        followsClick: Bool,
+        timestamp: UInt64
+    )
+    case interactionEnded(timestamp: UInt64)
+    case cancelled(timestamp: UInt64)
+
+    public var isPressed: Bool {
+        switch self {
+        case let .rotation(_, _, isPressed, _),
+             let .pressingChanged(isPressed, _, _):
+            isPressed
+        case .click, .doubleClick, .interactionEnded, .cancelled:
+            false
+        }
     }
 
-    public let kind: Kind
-    public let delta: Int
-    public let velocity: Double
-    public let isPressed: Bool
-    public let timestamp: UInt64
-
-    public init(
-        kind: Kind,
-        delta: Int = 0,
-        velocity: Double = 0,
-        isPressed: Bool = false,
-        timestamp: UInt64 = 0
-    ) {
-        self.kind = kind
-        self.delta = delta
-        self.velocity = velocity
-        self.isPressed = isPressed
-        self.timestamp = timestamp
+    public var timestamp: UInt64 {
+        switch self {
+        case let .rotation(_, _, _, timestamp),
+             let .click(timestamp),
+             let .doubleClick(timestamp),
+             let .pressingChanged(_, _, timestamp),
+             let .interactionEnded(timestamp),
+             let .cancelled(timestamp):
+            timestamp
+        }
     }
 }

@@ -75,6 +75,36 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         var adapterIdentifier: String
         var actionID: String
         var configuration: [String: DialAdapterConfigurationValue] = [:]
+        var recognizesDoubleClick = false
+
+        init(
+            extensionBundleIdentifier: String,
+            adapterIdentifier: String,
+            actionID: String,
+            configuration: [String: DialAdapterConfigurationValue] = [:],
+            recognizesDoubleClick: Bool = false
+        ) {
+            self.extensionBundleIdentifier = extensionBundleIdentifier
+            self.adapterIdentifier = adapterIdentifier
+            self.actionID = actionID
+            self.configuration = configuration
+            self.recognizesDoubleClick = recognizesDoubleClick
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.extensionBundleIdentifier = try container.decode(String.self, forKey: .extensionBundleIdentifier)
+            self.adapterIdentifier = try container.decode(String.self, forKey: .adapterIdentifier)
+            self.actionID = try container.decode(String.self, forKey: .actionID)
+            self.configuration = try container.decodeIfPresent(
+                [String: DialAdapterConfigurationValue].self,
+                forKey: .configuration
+            ) ?? [:]
+            self.recognizesDoubleClick = try container.decodeIfPresent(
+                Bool.self,
+                forKey: .recognizesDoubleClick
+            ) ?? false
+        }
     }
 
     struct ApplicationCompatibility: Codable, Hashable {
@@ -165,6 +195,19 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
 
     var effectiveSensitivity: Double {
         min(max(sensitivity, 0.1), 10)
+    }
+
+    var recognizesDoubleClick: Bool {
+        switch kind {
+        case .media:
+            true
+        case let .keyboard(configuration):
+            configuration.doublePress != nil
+        case let .adapter(configuration):
+            configuration.recognizesDoubleClick
+        case .scroll, .volume, .brightness, .missionControl, .none:
+            false
+        }
     }
 
     var applicationCompatibility: ApplicationCompatibility {

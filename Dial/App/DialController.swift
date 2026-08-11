@@ -12,6 +12,15 @@ final class DialController {
 
     private let recognizer: DialGestureRecognizer
     private var isRunning = false
+    #if DEBUG
+        private struct DebugCapture {
+            let reportHandler: (SurfaceDialReport) -> Void
+            let gestureHandler: (DialGesture) -> Void
+            let doubleClickEnabled: () -> Bool
+        }
+
+        private var debugCapture: DebugCapture?
+    #endif
 
     private init(
         device: SurfaceDialDevice = .shared,
@@ -24,14 +33,31 @@ final class DialController {
         self.applicationObserver = applicationObserver
         self.recognizer = recognizer
 
-        recognizer.handler = { [weak router] gesture in
-            router?.handle(gesture)
+        recognizer.handler = { [weak self] gesture in
+            self?.handle(gesture)
         }
         recognizer.menuActionCountProvider = { [weak router] in
             router?.actions.count ?? 0
         }
         recognizer.menuSensitivityProvider = {
             Defaults[.dialMenuSensitivity]
+        }
+        recognizer.doubleClickEnabledProvider = { [weak self, weak router] in
+            #if DEBUG
+                if let capture = self?.debugCapture {
+                    return capture.doubleClickEnabled()
+                }
+            #endif
+            return router?.currentAction?.recognizesDoubleClick ?? false
+        }
+        recognizer.configurationProvider = {
+            .init(
+                pressHoldDelay: .milliseconds(Int(Defaults[.gesturePressDelayMilliseconds].rounded())),
+                menuHoldDelay: .milliseconds(Int(Defaults[.gestureMenuDelayMilliseconds].rounded())),
+                doubleClickInterval: .milliseconds(
+                    Int(Defaults[.gestureDoubleClickIntervalMilliseconds].rounded())
+                )
+            )
         }
         device.onReport = { [weak recognizer] report in
             recognizer?.process(report)
@@ -44,6 +70,11 @@ final class DialController {
     func start() {
         guard !isRunning else { return }
         isRunning = true
+        #if DEBUG
+            device.onRawReport = { [weak self] report in
+                self?.debugCapture?.reportHandler(report)
+            }
+        #endif
         applicationObserver.start()
         router.applicationDidChange(to: applicationObserver.application?.bundleIdentifier)
         device.start()
@@ -54,5 +85,38 @@ final class DialController {
         isRunning = false
         recognizer.cancel()
         device.stop()
+    }
+
+    #if DEBUG
+        func beginDebugCapture(
+            reportHandler: @escaping (SurfaceDialReport) -> Void,
+            gestureHandler: @escaping (DialGesture) -> Void,
+            doubleClickEnabled: @escaping () -> Bool
+        ) {
+            guard debugCapture == nil else { return }
+            recognizer.cancel()
+            debugCapture = .init(
+                reportHandler: reportHandler,
+                gestureHandler: gestureHandler,
+                doubleClickEnabled: doubleClickEnabled
+            )
+            device.configureRotationFeedback(.none)
+        }
+
+        func endDebugCapture() {
+            guard debugCapture != nil else { return }
+            debugCapture = nil
+            recognizer.cancel()
+        }
+    #endif
+
+    private func handle(_ gesture: DialGesture) {
+        #if DEBUG
+            if let debugCapture {
+                debugCapture.gestureHandler(gesture)
+                return
+            }
+        #endif
+        router.handle(gesture)
     }
 }

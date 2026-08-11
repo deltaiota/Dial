@@ -38,7 +38,7 @@ nonisolated struct ActionInputTransformer {
         actionsDirectionReversed: Bool
     ) -> DialGesture? {
         switch gesture {
-        case let .rotate(delta, velocity):
+        case let .rotation(delta, velocity):
             return transformedRotation(
                 delta: delta,
                 velocity: velocity,
@@ -46,7 +46,7 @@ nonisolated struct ActionInputTransformer {
                 action: action,
                 actionsDirectionReversed: actionsDirectionReversed
             )
-        case let .pressAndRotate(delta, velocity):
+        case let .pressRotation(delta, velocity):
             return transformedRotation(
                 delta: delta,
                 velocity: velocity,
@@ -91,7 +91,7 @@ nonisolated struct ActionInputTransformer {
 
         let transformedVelocity = velocity * direction * sensitivity
         return isPressed
-            ? .pressAndRotate(delta: emittedDelta, velocity: transformedVelocity)
-            : .rotate(delta: emittedDelta, velocity: transformedVelocity)
+            ? .pressRotation(delta: emittedDelta, velocity: transformedVelocity)
+            : .rotation(delta: emittedDelta, velocity: transformedVelocity)
     }
 }

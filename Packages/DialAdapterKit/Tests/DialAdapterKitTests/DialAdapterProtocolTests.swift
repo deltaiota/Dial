@@ -11,6 +11,14 @@ struct DialAdapterProtocolTests {
         #expect(try codec.decodeRequest(codec.encode(request)) == request)
     }
 
+    @Test func typedPressedRotationEventRoundTrips() throws {
+        let request = DialAdapterRequest.handle(
+            .rotation(delta: -3, velocity: -120, isPressed: true, timestamp: 42)
+        )
+
+        #expect(try codec.decodeRequest(codec.encode(request)) == request)
+    }
+
     @Test func outputRoundTripsHostAction() throws {
         let response = DialAdapterResponse.handled(
             .init(
@@ -37,7 +45,8 @@ struct DialAdapterProtocolTests {
                     id: "timeline",
                     name: "Timeline",
                     symbol: .filmStack,
-                    availability: .applications(["com.example.Editor"])
+                    availability: .applications(["com.example.Editor"]),
+                    recognizesDoubleClick: true
                 )
             ],
             configuration: [

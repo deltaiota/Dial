@@ -22,7 +22,7 @@ struct AdapterClientTests {
                 actionID: "timeline"
             )
         )
-        let output = try await client.handle(.init(kind: .changed, delta: 1))
+        let output = try await client.handle(.rotation(delta: 1, velocity: 0, isPressed: false, timestamp: 0))
         #expect(output?.displayValue == "1")
 
         await client.end()
@@ -47,6 +47,7 @@ struct AdapterClientTests {
         let encoded = try JSONEncoder().encode(action)
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "availability")
+        object.removeValue(forKey: "recognizesDoubleClick")
 
         let decoded = try JSONDecoder().decode(
             DialAdapterAction.self,
@@ -54,6 +55,7 @@ struct AdapterClientTests {
         )
 
         #expect(decoded.availability == .general)
+        #expect(!decoded.recognizesDoubleClick)
     }
 
     @Test func appSpecificAdapterActionCreatesWhitelistDefault() async throws {
@@ -69,7 +71,8 @@ struct AdapterClientTests {
                     id: "timeline",
                     name: "Timeline",
                     symbol: .filmStack,
-                    availability: .applications(["com.example.Editor"])
+                    availability: .applications(["com.example.Editor"]),
+                    recognizesDoubleClick: true
                 )
             ]
         )
@@ -87,6 +90,7 @@ struct AdapterClientTests {
             bundleIdentifiers: ["com.example.Editor"]
         ))
         #expect(action.applicationCompatibilityOverride == nil)
+        #expect(action.recognizesDoubleClick)
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
         #expect(item.providerName == "Resolve Provider")
@@ -168,8 +172,10 @@ private final class MockAdapterTransport: AdapterTransport {
             metadataResponse
         case .beginSession, .endSession:
             .acknowledged
-        case let .handle(event):
-            .handled(.init(displayValue: event.delta.formatted()))
+        case let .handle(.rotation(delta, _, _, _)):
+            .handled(.init(displayValue: delta.formatted()))
+        case .handle:
+            .handled(.init())
         case .ping:
             .pong
         }

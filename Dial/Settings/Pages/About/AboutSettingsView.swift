@@ -15,6 +15,9 @@ struct AboutSettingsView: View {
             updateSection
             communitySection
             creditsSection
+            #if DEBUG
+                debugSection
+            #endif
         }
     }
 
@@ -101,6 +104,19 @@ struct AboutSettingsView: View {
             .luminareRoundingBehavior(bottom: true)
         }
     }
+
+    #if DEBUG
+        private var debugSection: some View {
+            LuminareSection("Debug") {
+                LuminareButtonRow {
+                    Button("Open Dial Input Inspector") {
+                        DialInputInspectorController.shared.show()
+                    }
+                }
+                .luminareRoundingBehavior(top: true, bottom: true)
+            }
+        }
+    #endif
 
     private var creditsSection: some View {
         LuminareSection("Acknowledgements") {

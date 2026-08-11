@@ -109,15 +109,15 @@ struct DialActionTests {
         )
 
         #expect(transformer.transform(
-            .rotate(delta: 1, velocity: 4),
+            .rotation(delta: 1, velocity: 4),
             for: action,
             actionsDirectionReversed: false
         ) == nil)
         #expect(transformer.transform(
-            .rotate(delta: 1, velocity: 4),
+            .rotation(delta: 1, velocity: 4),
             for: action,
             actionsDirectionReversed: false
-        ) == .rotate(delta: 1, velocity: 2))
+        ) == .rotation(delta: 1, velocity: 2))
     }
 
     @Test func actionAndActionsDirectionReversalsCancel() {
@@ -130,10 +130,10 @@ struct DialActionTests {
         )
 
         #expect(transformer.transform(
-            .rotate(delta: 1, velocity: 4),
+            .rotation(delta: 1, velocity: 4),
             for: action,
             actionsDirectionReversed: true
-        ) == .rotate(delta: 1, velocity: 4))
+        ) == .rotation(delta: 1, velocity: 4))
     }
 
     @Test func hapticsRequireGlobalAndPerActionEnablement() {

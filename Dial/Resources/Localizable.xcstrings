@@ -1,10 +1,19 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "·" : {
+
+    },
+    "%@" : {
+
+    },
     "Accessibility access" : {
 
     },
     "Add" : {
+
+    },
+    "Choose Manage Adapters to enable an adapter." : {
 
     },
     "Dial" : {
@@ -38,16 +47,13 @@
     "Granted" : {
 
     },
-    "Choose Manage Adapters to enable an adapter." : {
-
-    },
     "Manage Adapters" : {
 
     },
-    "No adapters installed" : {
+    "No actions" : {
 
     },
-    "No actions" : {
+    "No adapters installed" : {
 
     },
     "No applications" : {

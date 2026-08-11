@@ -1,10 +1,11 @@
 import Foundation
 
 nonisolated enum DialGesture: Equatable {
-    case rotate(delta: Int, velocity: Double)
-    case pressAndRotate(delta: Int, velocity: Double)
-    case press
-    case doublePress
+    case rotation(delta: Int, velocity: Double)
+    case pressRotation(delta: Int, velocity: Double)
+    case click
+    case doubleClick
+    case pressingChanged(isPressed: Bool, followsClick: Bool)
     case menuBegan
     case menuChanged(delta: Int)
     case menuCommitted

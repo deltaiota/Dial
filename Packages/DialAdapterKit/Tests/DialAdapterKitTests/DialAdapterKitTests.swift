@@ -1,6 +1,6 @@
 @testable import DialAdapterKit
 import Testing
 
-@Test func protocolVersionStartsAtOne() {
-    #expect(DialAdapterKit.protocolVersion == 1)
+@Test func protocolVersionReflectsTypedGestureEvents() {
+    #expect(DialAdapterKit.protocolVersion == 2)
 }

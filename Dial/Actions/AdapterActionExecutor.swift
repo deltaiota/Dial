@@ -53,7 +53,7 @@ final class AdapterActionExecutor {
         operationTask = nil
         Task { [weak self] in
             guard let self else { return }
-            _ = try? await activeAdapter?.handle(.init(kind: .cancelled))
+            _ = try? await activeAdapter?.handle(.cancelled(timestamp: DispatchTime.now().uptimeNanoseconds))
             await activeAdapter?.end()
             activeAdapter = nil
             activeAction = nil
@@ -120,19 +120,25 @@ final class AdapterActionExecutor {
     private func adapterEvent(for gesture: DialGesture) -> DialAdapterEvent? {
         let timestamp = DispatchTime.now().uptimeNanoseconds
         return switch gesture {
-        case let .rotate(delta, velocity):
-            .init(kind: .changed, delta: delta, velocity: velocity, timestamp: timestamp)
-        case let .pressAndRotate(delta, velocity):
-            .init(kind: .changed, delta: delta, velocity: velocity, isPressed: true, timestamp: timestamp)
-        case .press:
-            .init(kind: .press, timestamp: timestamp)
-        case .doublePress:
-            .init(kind: .doublePress, timestamp: timestamp)
+        case let .rotation(delta, velocity):
+            .rotation(delta: delta, velocity: velocity, isPressed: false, timestamp: timestamp)
+        case let .pressRotation(delta, velocity):
+            .rotation(delta: delta, velocity: velocity, isPressed: true, timestamp: timestamp)
+        case .click:
+            .click(timestamp: timestamp)
+        case .doubleClick:
+            .doubleClick(timestamp: timestamp)
+        case let .pressingChanged(isPressed, followsClick):
+            .pressingChanged(
+                isPressed: isPressed,
+                followsClick: followsClick,
+                timestamp: timestamp
+            )
         case .interactionEnded:
-            .init(kind: .ended, timestamp: timestamp)
+            .interactionEnded(timestamp: timestamp)
         case .cancelled:
-            .init(kind: .cancelled, timestamp: timestamp)
-        default:
+            .cancelled(timestamp: timestamp)
+        case .menuBegan, .menuChanged, .menuCommitted:
             nil
         }
     }

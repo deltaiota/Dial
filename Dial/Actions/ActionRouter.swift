@@ -176,7 +176,7 @@ final class ActionRouter {
 private extension DialGesture {
     var hasRotation: Bool {
         switch self {
-        case .rotate, .pressAndRotate:
+        case .rotation, .pressRotation:
             true
         default:
             false

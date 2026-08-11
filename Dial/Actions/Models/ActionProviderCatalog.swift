@@ -58,7 +58,8 @@ enum ActionProviderCatalog {
                         extensionBundleIdentifier: client.id,
                         adapterIdentifier: metadata.identifier,
                         actionID: action.id,
-                        configuration: configuration
+                        configuration: configuration,
+                        recognizesDoubleClick: action.recognizesDoubleClick
                     )
                 ),
                 defaultApplicationCompatibility: compatibility

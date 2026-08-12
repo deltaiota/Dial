@@ -75,8 +75,12 @@ final class SurfaceDialDevice {
         manager.playSteppedHaptic(repetitions: repetitions)
     }
 
-    func playContinuousFeedback() {
-        manager.playContinuousFeedback()
+    func startContinuousFeedback() {
+        manager.startContinuousFeedback()
+    }
+
+    func stopContinuousFeedback() {
+        manager.stopContinuousFeedback()
     }
 
     func configureRotationFeedback(_ feedback: DialRotationFeedback) {

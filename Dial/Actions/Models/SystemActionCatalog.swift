@@ -17,8 +17,18 @@ nonisolated enum SystemActionCatalog {
             symbol: .arrowUpAndDown,
             kind: .scroll(.init()),
             inputDescriptions: [
-                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Scroll down vertically, or right horizontally.")),
-                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Scroll up vertically, or left horizontally.")),
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Scroll down.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Scroll up.")),
+                .init(
+                    input: .pressRotateClockwise,
+                    title: #tk("Press and rotate clockwise"),
+                    description: #tk("Move content to the right.")
+                ),
+                .init(
+                    input: .pressRotateCounterclockwise,
+                    title: #tk("Press and rotate counterclockwise"),
+                    description: #tk("Move content to the left.")
+                ),
                 .init(input: .click, title: #tk("Click"), description: #tk("Perform a middle click."))
             ]
         ),

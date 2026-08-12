@@ -17,46 +17,35 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     }
 
     struct ScrollConfiguration: Codable, Hashable {
-        enum Axis: String, Codable {
-            case horizontal
-            case vertical
-        }
-
         enum Mode: String, Codable {
             case continuous
             case stepped
         }
 
-        var axis: Axis
         var mode: Mode
         var pointsPerStep: Int
 
         init(
-            axis: Axis = .vertical,
             mode: Mode = .continuous,
             pointsPerStep: Int = 24
         ) {
-            self.axis = axis
             self.mode = mode
             self.pointsPerStep = pointsPerStep
         }
 
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.axis = try container.decodeIfPresent(Axis.self, forKey: .axis) ?? .vertical
             self.mode = try container.decodeIfPresent(Mode.self, forKey: .mode) ?? .continuous
             self.pointsPerStep = try container.decodeIfPresent(Int.self, forKey: .pointsPerStep) ?? 24
         }
 
         func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(axis, forKey: .axis)
             try container.encode(mode, forKey: .mode)
             try container.encode(pointsPerStep, forKey: .pointsPerStep)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case axis
             case mode
             case pointsPerStep
         }

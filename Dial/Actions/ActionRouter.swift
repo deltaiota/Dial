@@ -26,9 +26,10 @@ final class ActionRouter {
     private var inputTransformer = ActionInputTransformer()
 
     init(
-        systemExecutor: SystemActionExecutor = .init(),
+        systemExecutor: SystemActionExecutor? = nil,
         device: SurfaceDialDevice = .shared
     ) {
+        let systemExecutor = systemExecutor ?? SystemActionExecutor(device: device)
         self.systemExecutor = systemExecutor
         self.device = device
         self.adapterExecutor = AdapterActionExecutor(
@@ -52,6 +53,7 @@ final class ActionRouter {
         switch gesture {
         case .menuBegan:
             inputTransformer.reset()
+            systemExecutor.cancelAll()
             device.configureRotationFeedback(.none)
             menuIsPresented = true
         case let .menuChanged(delta):
@@ -88,9 +90,6 @@ final class ActionRouter {
             )
             let feedback = hapticsEnabled ? currentAction.rotationFeedback : .none
             device.configureRotationFeedback(feedback)
-            if feedback == .continuous, transformedGesture.hasRotation {
-                device.playContinuousFeedback()
-            }
             switch currentAction.kind {
             case let .adapter(configuration):
                 adapterExecutor.perform(
@@ -99,7 +98,11 @@ final class ActionRouter {
                     hapticsEnabled: hapticsEnabled
                 )
             default:
-                systemExecutor.perform(transformedGesture, for: currentAction)
+                systemExecutor.perform(
+                    transformedGesture,
+                    for: currentAction,
+                    hapticsEnabled: hapticsEnabled
+                )
             }
         }
     }
@@ -107,6 +110,7 @@ final class ActionRouter {
     func selectAction(id: UUID) {
         guard let index = actions.firstIndex(where: { $0.id == id }) else { return }
         adapterExecutor.endSession()
+        systemExecutor.cancelAll()
         inputTransformer.reset()
         let count = actions.count
         let direct = index - selectedIndex
@@ -119,6 +123,7 @@ final class ActionRouter {
     }
 
     func reloadActions() {
+        systemExecutor.cancelAll()
         let catalog = Defaults[.systemActions]
         let configuredIDs = activeApplicationBundleIdentifier
             .flatMap { Defaults[.applicationActionIDs][$0] }
@@ -143,6 +148,7 @@ final class ActionRouter {
     private func selectRelative(_ delta: Int) {
         guard !actions.isEmpty, delta != 0 else { return }
         adapterExecutor.endSession()
+        systemExecutor.cancelAll()
         inputTransformer.reset()
         let steps = delta
         selectionPosition += steps
@@ -177,17 +183,6 @@ final class ActionRouter {
         guard case let .adapter(configuration) = action.kind else { return true }
         return AdapterRegistry.shared.adapters.contains { adapter in
             adapter.id == configuration.extensionBundleIdentifier && adapter.metadata != nil
-        }
-    }
-}
-
-private extension DialGesture {
-    var hasRotation: Bool {
-        switch self {
-        case .rotation, .pressRotation:
-            true
-        default:
-            false
         }
     }
 }

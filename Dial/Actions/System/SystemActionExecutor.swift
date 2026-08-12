@@ -4,28 +4,51 @@ import Foundation
 
 @MainActor
 final class SystemActionExecutor {
-    func perform(_ gesture: DialGesture, for action: DialAction) {
+    private let device: SurfaceDialDevice
+    private lazy var scrollMomentum = ScrollMomentumController(
+        emit: { [weak self] pixels, axis in
+            self?.postPixelScroll(pixels, axis: axis)
+        },
+        activityChanged: { [weak device] active in
+            if active {
+                device?.startContinuousFeedback()
+            } else {
+                device?.stopContinuousFeedback()
+            }
+        }
+    )
+
+    init(device: SurfaceDialDevice = .shared) {
+        self.device = device
+    }
+
+    func perform(_ gesture: DialGesture, for action: DialAction, hapticsEnabled: Bool) {
         switch action.kind {
         case let .scroll(configuration):
-            performScroll(gesture, configuration: configuration)
+            performScroll(gesture, configuration: configuration, hapticsEnabled: hapticsEnabled)
         case .volume:
+            scrollMomentum.cancel()
             performVolume(gesture)
         case .brightness:
+            scrollMomentum.cancel()
             performBrightness(gesture)
         case .media:
+            scrollMomentum.cancel()
             performMedia(gesture)
         case .missionControl:
+            scrollMomentum.cancel()
             performMissionControl(gesture)
         case let .keyboard(configuration):
+            scrollMomentum.cancel()
             performKeyboard(gesture, configuration: configuration)
-        case .adapter:
-            break
-        case .none:
-            break
+        case .adapter, .none:
+            scrollMomentum.cancel()
         }
     }
 
-    func cancelAll() {}
+    func cancelAll() {
+        scrollMomentum.cancel()
+    }
 
     func perform(_ hostAction: DialAdapterHostAction) {
         switch hostAction {
@@ -41,34 +64,68 @@ final class SystemActionExecutor {
 
     private func performScroll(
         _ gesture: DialGesture,
-        configuration: DialAction.ScrollConfiguration
+        configuration: DialAction.ScrollConfiguration,
+        hapticsEnabled: Bool
     ) {
-        guard let delta = gesture.rotationDelta else {
-            if gesture == .click {
+        guard let rotation = gesture.rotation else {
+            switch gesture {
+            case .pressingChanged(isPressed: false, followsClick: _), .interactionEnded:
+                break
+            case .click:
+                scrollMomentum.cancel()
                 postMouseClick(.center)
+            default:
+                scrollMomentum.cancel()
             }
             return
         }
 
-        let units: CGScrollEventUnit
-        let value: Int32
+        let axis = ScrollAxis.forPressState(rotation.isPressed)
         switch configuration.mode {
         case .continuous:
-            units = .pixel
-            value = Int32(clamping: delta * configuration.pointsPerStep)
+            scrollMomentum.ingest(
+                delta: rotation.delta,
+                velocity: rotation.velocity,
+                axis: axis,
+                configuration: configuration,
+                hapticsEnabled: hapticsEnabled
+            )
         case .stepped:
-            units = .line
-            value = Int32(clamping: delta)
+            scrollMomentum.cancel()
+            postSteppedScroll(rotation.delta, axis: axis)
         }
+    }
 
-        let vertical = configuration.axis == .vertical ? -value : 0
-        let horizontal = configuration.axis == .horizontal ? value : 0
+    private func postPixelScroll(_ value: Double, axis: ScrollAxis) {
+        guard value != 0 else { return }
+        let deltas = ScrollEventMapping.deltas(for: value, axis: axis)
+        let vertical = Int32(clamping: Int(deltas.vertical.rounded()))
+        let horizontal = Int32(clamping: Int(deltas.horizontal.rounded()))
         let event = CGEvent(
             scrollWheelEvent2Source: nil,
-            units: units,
+            units: .pixel,
             wheelCount: 2,
             wheel1: vertical,
             wheel2: horizontal,
+            wheel3: 0
+        )
+        event?.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        event?.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: deltas.vertical)
+        event?.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2, value: deltas.horizontal)
+        event?.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: Int64(vertical))
+        event?.setIntegerValueField(.scrollWheelEventPointDeltaAxis2, value: Int64(horizontal))
+        event?.post(tap: .cghidEventTap)
+    }
+
+    private func postSteppedScroll(_ value: Int, axis: ScrollAxis) {
+        guard value != 0 else { return }
+        let deltas = ScrollEventMapping.deltas(for: Double(value), axis: axis)
+        let event = CGEvent(
+            scrollWheelEvent2Source: nil,
+            units: .line,
+            wheelCount: 2,
+            wheel1: Int32(clamping: Int(deltas.vertical)),
+            wheel2: Int32(clamping: Int(deltas.horizontal)),
             wheel3: 0
         )
         event?.post(tap: .cghidEventTap)
@@ -208,13 +265,19 @@ final class SystemActionExecutor {
 }
 
 private extension DialGesture {
-    var rotationDelta: Int? {
+    var rotation: (delta: Int, velocity: Double, isPressed: Bool)? {
         switch self {
-        case let .rotation(delta, _), let .pressRotation(delta, _):
-            delta
+        case let .rotation(delta, velocity):
+            (delta, velocity, false)
+        case let .pressRotation(delta, velocity):
+            (delta, velocity, true)
         default:
             nil
         }
+    }
+
+    var rotationDelta: Int? {
+        rotation?.delta
     }
 }
 

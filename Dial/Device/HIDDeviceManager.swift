@@ -56,8 +56,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var rotationFeedback: DialRotationFeedback = .none
     private var steppedHapticGate = HapticPlaybackGate()
     private var steppedHapticRelease: DispatchWorkItem?
-    private var continuousFeedbackStop: DispatchWorkItem?
-    private var continuousFeedbackGeneration = 0
+    private var continuousFeedbackIsPlaying = false
 
     func start() {
         queue.async { [weak self] in
@@ -102,9 +101,15 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
     }
 
-    func playContinuousFeedback() {
+    func startContinuousFeedback() {
         queue.async { [weak self] in
-            self?.playContinuousFeedbackOnQueue()
+            self?.startContinuousFeedbackOnQueue()
+        }
+    }
+
+    func stopContinuousFeedback() {
+        queue.async { [weak self] in
+            self?.stopContinuousFeedbackOnQueue()
         }
     }
 
@@ -137,7 +142,7 @@ final class HIDDeviceManager: @unchecked Sendable {
             }
             device = nil
             resetSteppedHapticPlayback()
-            cancelContinuousFeedbackStop()
+            continuousFeedbackIsPlaying = false
             self.manager = nil
             eventHandler?(.disconnected)
             if restartAfterCancellation {
@@ -192,7 +197,7 @@ final class HIDDeviceManager: @unchecked Sendable {
 
         self.device = nil
         resetSteppedHapticPlayback()
-        cancelContinuousFeedbackStop()
+        continuousFeedbackIsPlaying = false
         eventHandler?(.disconnected)
     }
 
@@ -279,48 +284,26 @@ final class HIDDeviceManager: @unchecked Sendable {
         steppedHapticGate.end()
     }
 
-    private func playContinuousFeedbackOnQueue() {
+    private func startContinuousFeedbackOnQueue() {
         dispatchPrecondition(condition: .onQueue(queue))
-        guard rotationFeedback == .continuous else { return }
-        cancelContinuousFeedbackStop()
+        guard device != nil, rotationFeedback == .continuous, !continuousFeedbackIsPlaying else { return }
+        continuousFeedbackIsPlaying = true
         send(
             Self.outputReport(mode: .continuous, repetitions: 1),
             type: kIOHIDReportTypeOutput,
             operation: .outputReport
         )
-
-        let generation = continuousFeedbackGeneration
-        let stop = DispatchWorkItem { [weak self] in
-            guard let self,
-                  generation == continuousFeedbackGeneration,
-                  rotationFeedback == .continuous
-            else { return }
-            send(
-                Self.outputReport(mode: .none, repetitions: 1),
-                type: kIOHIDReportTypeOutput,
-                operation: .outputReport
-            )
-            continuousFeedbackStop = nil
-        }
-        continuousFeedbackStop = stop
-        queue.asyncAfter(deadline: .now() + .milliseconds(120), execute: stop)
     }
 
     private func stopContinuousFeedbackOnQueue() {
         dispatchPrecondition(condition: .onQueue(queue))
-        cancelContinuousFeedbackStop()
+        guard continuousFeedbackIsPlaying else { return }
+        continuousFeedbackIsPlaying = false
         send(
             Self.outputReport(mode: .none, repetitions: 1),
             type: kIOHIDReportTypeOutput,
             operation: .outputReport
         )
-    }
-
-    private func cancelContinuousFeedbackStop() {
-        dispatchPrecondition(condition: .onQueue(queue))
-        continuousFeedbackStop?.cancel()
-        continuousFeedbackStop = nil
-        continuousFeedbackGeneration &+= 1
     }
 
     enum HapticsMode: UInt8 {

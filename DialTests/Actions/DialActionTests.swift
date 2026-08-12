@@ -22,6 +22,8 @@ struct DialActionTests {
         #expect(actions[0].inputDescriptions.map(\.input) == [
             .rotateClockwise,
             .rotateCounterclockwise,
+            .pressRotateClockwise,
+            .pressRotateCounterclockwise,
             .click
         ])
     }

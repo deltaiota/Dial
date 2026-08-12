@@ -45,13 +45,16 @@ targets:
         CURRENT_PROJECT_VERSION: 1
         ENABLE_HARDENED_RUNTIME: YES
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
+        EXECUTABLE_NAME: Dial
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Dial
+        INFOPLIST_KEY_CFBundleName: Dial
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_LSUIElement: YES
         MARKETING_VERSION: 0.1.0
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial
         PRODUCT_NAME: Dial
+        PRODUCT_MODULE_NAME: Dial
     dependencies:
       - package: Defaults
       - package: LaunchAtLogin

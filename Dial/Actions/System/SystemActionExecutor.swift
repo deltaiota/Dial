@@ -5,7 +5,6 @@ import Foundation
 @MainActor
 final class SystemActionExecutor {
     private let device: SurfaceDialDevice
-    private let eventSource = CGEventSource(stateID: .hidSystemState)
     private lazy var scrollMomentum = ScrollMomentumController(
         emit: { [weak self] pixels, axis in
             self?.postPixelScroll(pixels, axis: axis)
@@ -18,9 +17,14 @@ final class SystemActionExecutor {
             }
         }
     )
-    private lazy var applications = ApplicationsActionController { [weak self] keyCode, flags in
-        self?.postKey(keyCode, flags: flags)
-    }
+    private lazy var applications = ApplicationsActionController(
+        postKey: { [weak self] keyCode, flags in
+            self?.postKey(keyCode, flags: flags)
+        },
+        postModifier: { [weak self] keyCode, isDown, flags in
+            self?.postModifier(keyCode, isDown: isDown, flags: flags)
+        }
+    )
 
     init(device: SurfaceDialDevice = .shared) {
         self.device = device
@@ -52,6 +56,7 @@ final class SystemActionExecutor {
 
     func cancelAll() {
         scrollMomentum.cancel()
+        applications.cancel()
     }
 
     func perform(_ hostAction: DialAdapterHostAction) {
@@ -205,9 +210,9 @@ final class SystemActionExecutor {
     }
 
     private func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
-        guard let eventSource,
-              let down = CGEvent(keyboardEventSource: eventSource, virtualKey: keyCode, keyDown: true),
-              let up = CGEvent(keyboardEventSource: eventSource, virtualKey: keyCode, keyDown: false)
+        guard let source = CGEventSource(stateID: .hidSystemState),
+              let down = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
         else {
             return
         }
@@ -216,6 +221,20 @@ final class SystemActionExecutor {
         up.flags = flags
         down.post(tap: .cghidEventTap)
         up.post(tap: .cghidEventTap)
+    }
+
+    private func postModifier(
+        _ keyCode: CGKeyCode,
+        isDown: Bool,
+        flags: CGEventFlags
+    ) {
+        guard let source = CGEventSource(stateID: .hidSystemState),
+              let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: isDown)
+        else {
+            return
+        }
+        event.flags = flags
+        event.post(tap: .cghidEventTap)
     }
 
     private func postAuxiliaryKey(_ key: Int32) {

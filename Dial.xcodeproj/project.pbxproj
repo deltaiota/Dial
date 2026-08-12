@@ -33,21 +33,31 @@
 		CDB304D3DE82BED733C7BA06 /* DialTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DialTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		28DA3923302C63A10039A2D4 /* Exceptions for "Dial" folder in "Dial" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Resources/Icon/Dial-iOS-ClearDark-1024x1024@1x.png",
+				"Resources/Icon/Dial-iOS-ClearLight-1024x1024@1x.png",
+				"Resources/Icon/Dial-iOS-Dark-1024x1024@1x.png",
+				"Resources/Icon/Dial-iOS-Default-1024x1024@1x.png",
+				"Resources/Icon/Dial-iOS-TintedDark-1024x1024@1x.png",
+				"Resources/Icon/Dial-iOS-TintedLight-1024x1024@1x.png",
+			);
+			target = 1281736F855920DC3B887CEC /* Dial */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0365BA798832FCE930966B09 /* DialTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = DialTests;
 			sourceTree = "<group>";
 		};
 		A0AE89A42261CA48A116835B /* Dial */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
+			exceptions = (
+				28DA3923302C63A10039A2D4 /* Exceptions for "Dial" folder in "Dial" target */,
 			);
 			path = Dial;
 			sourceTree = "<group>";
@@ -171,8 +181,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2630;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 94212438E4D0739CFDF52D92 /* Build configuration list for PBXProject "Dial" */;
 			developmentRegion = en;
@@ -248,7 +256,7 @@
 		291B9F59D96ED59473DC543A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Dial;
 				CODE_SIGN_ENTITLEMENTS = Dial/Dial.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
@@ -376,7 +384,7 @@
 		9BC05402DEC9FECBF0D54B54 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Dial;
 				CODE_SIGN_ENTITLEMENTS = Dial/Dial.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;

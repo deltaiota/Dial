@@ -4,6 +4,11 @@ import Foundation
 import SFSafeSymbols
 import TranslateKit
 
+nonisolated enum DialRotationInputMode: Equatable {
+    case continuous
+    case stepped
+}
+
 nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identifiable {
     enum Kind: Codable, Hashable {
         case scroll(ScrollConfiguration)
@@ -119,7 +124,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     var name: String
     private var symbolName: String
     var kind: Kind
-    let inputDescriptions: [DialActionInputDescription]
+    var inputDescriptions: [DialActionInputDescription]
     var directionReversed: Bool
     var sensitivity: Double
     var hapticsEnabled: Bool
@@ -212,13 +217,13 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
 
     var clickPolicy: DialClickPolicy {
         switch kind {
-        case .media:
+        case .media, .missionControl:
             .exclusiveDoubleClick
         case let .keyboard(configuration):
             configuration.doublePress == nil ? .singleOnly : .exclusiveDoubleClick
         case let .adapter(configuration):
             configuration.clickPolicy
-        case .scroll, .volume, .brightness, .missionControl, .none:
+        case .scroll, .volume, .brightness, .none:
             .singleOnly
         }
     }
@@ -232,15 +237,14 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         applicationCompatibility.allows(bundleIdentifier: bundleIdentifier)
     }
 
-    var rotationFeedback: DialRotationFeedback {
-        guard hapticsEnabled else { return .none }
-        return switch kind {
+    var rotationInputMode: DialRotationInputMode {
+        switch kind {
         case let .scroll(configuration):
             configuration.mode == .continuous ? .continuous : .stepped
         case .volume, .brightness, .media, .missionControl, .keyboard:
             .stepped
         case .adapter, .none:
-            .none
+            .continuous
         }
     }
 

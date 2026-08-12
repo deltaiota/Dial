@@ -4,7 +4,7 @@ import Observation
 
 nonisolated enum DialRotationFeedback: Equatable {
     case none
-    case stepped
+    case stepped(stepsPerRotation: Int)
     case continuous
 }
 

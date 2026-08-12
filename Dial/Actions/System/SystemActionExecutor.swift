@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class SystemActionExecutor {
     private let device: SurfaceDialDevice
+    private let eventSource = CGEventSource(stateID: .hidSystemState)
     private lazy var scrollMomentum = ScrollMomentumController(
         emit: { [weak self] pixels, axis in
             self?.postPixelScroll(pixels, axis: axis)
@@ -17,6 +18,9 @@ final class SystemActionExecutor {
             }
         }
     )
+    private lazy var applications = ApplicationsActionController { [weak self] keyCode, flags in
+        self?.postKey(keyCode, flags: flags)
+    }
 
     init(device: SurfaceDialDevice = .shared) {
         self.device = device
@@ -37,7 +41,7 @@ final class SystemActionExecutor {
             performMedia(gesture)
         case .missionControl:
             scrollMomentum.cancel()
-            performMissionControl(gesture)
+            applications.perform(gesture)
         case let .keyboard(configuration):
             scrollMomentum.cancel()
             performKeyboard(gesture, configuration: configuration)
@@ -163,16 +167,6 @@ final class SystemActionExecutor {
         }
     }
 
-    private func performMissionControl(_ gesture: DialGesture) {
-        if let delta = gesture.rotationDelta {
-            repeatRotation(delta) {
-                postKey(0x30, flags: delta > 0 ? .maskCommand : [.maskCommand, .maskShift])
-            }
-        } else if gesture == .click {
-            postKey(0x24)
-        }
-    }
-
     private func performKeyboard(
         _ gesture: DialGesture,
         configuration: DialAction.KeyboardConfiguration
@@ -211,9 +205,9 @@ final class SystemActionExecutor {
     }
 
     private func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
-        guard let source = CGEventSource(stateID: .hidSystemState),
-              let down = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
+        guard let eventSource,
+              let down = CGEvent(keyboardEventSource: eventSource, virtualKey: keyCode, keyDown: true),
+              let up = CGEvent(keyboardEventSource: eventSource, virtualKey: keyCode, keyDown: false)
         else {
             return
         }

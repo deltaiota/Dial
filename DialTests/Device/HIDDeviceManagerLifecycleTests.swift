@@ -22,13 +22,15 @@ struct HIDDeviceManagerLifecycleTests {
 
     @Test func hapticReportsUseDistinctProtocolModes() {
         let disabledDetents = HIDDeviceManager.detentReport(for: .none)
-        let steppedDetents = HIDDeviceManager.detentReport(for: .stepped)
+        let steppedDetents = HIDDeviceManager.detentReport(for: .stepped(stepsPerRotation: 8))
         let continuousRotation = HIDDeviceManager.outputReport(mode: .continuous, repetitions: 1)
         let steppedPulse = HIDDeviceManager.outputReport(mode: .buzz, repetitions: 1)
         let stoppedRotation = HIDDeviceManager.outputReport(mode: .none, repetitions: 1)
 
         #expect(disabledDetents[4] == 0x02)
         #expect(steppedDetents[4] == 0x03)
+        #expect(steppedDetents[1] == 8)
+        #expect(steppedDetents[2] == 0)
         #expect(continuousRotation == [0x01, 0x00, 0x04, 0x00, 0x00])
         #expect(steppedPulse == [0x01, 0x00, 0x03, 0x00, 0x00])
         #expect(stoppedRotation == [0x01, 0x00, 0x02, 0x00, 0x00])

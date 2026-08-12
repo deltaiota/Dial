@@ -313,13 +313,22 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 
     static func detentReport(for feedback: DialRotationFeedback) -> [UInt8] {
-        let steps = UInt16(360)
+        let steps: UInt16
+        let mode: HapticsMode
+        switch feedback {
+        case .none, .continuous:
+            steps = 360
+            mode = .none
+        case let .stepped(stepsPerRotation):
+            steps = UInt16(clamping: min(max(stepsPerRotation, 1), 3600))
+            mode = .buzz
+        }
         return [
             0x01,
             UInt8(truncatingIfNeeded: steps),
             UInt8(truncatingIfNeeded: steps >> 8),
             0x00,
-            feedback == .stepped ? HapticsMode.buzz.rawValue : HapticsMode.none.rawValue,
+            mode.rawValue,
             0x00,
             0x00,
             0x00

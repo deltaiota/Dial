@@ -80,7 +80,8 @@ final class ActionRouter {
                   let transformedGesture = inputTransformer.transform(
                       gesture,
                       for: currentAction,
-                      actionsDirectionReversed: Defaults[.actionsDirectionReversed]
+                      actionsDirectionReversed: Defaults[.actionsDirectionReversed],
+                      steppedRotationStepsPerRotation: steppedRotationStepsPerRotation
                   )
             else { return }
 
@@ -88,7 +89,7 @@ final class ActionRouter {
                 globalEnabled: Defaults[.globalHapticsEnabled],
                 actionEnabled: currentAction.hapticsEnabled
             )
-            let feedback = hapticsEnabled ? currentAction.rotationFeedback : .none
+            let feedback = hapticsEnabled ? automaticRotationFeedback(for: currentAction) : .none
             device.configureRotationFeedback(feedback)
             switch currentAction.kind {
             case let .adapter(configuration):
@@ -124,7 +125,11 @@ final class ActionRouter {
 
     func reloadActions() {
         systemExecutor.cancelAll()
-        let catalog = Defaults[.systemActions]
+        let storedCatalog = Defaults[.systemActions]
+        let catalog = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: storedCatalog)
+        if catalog != storedCatalog {
+            Defaults[.systemActions] = catalog
+        }
         let configuredIDs = activeApplicationBundleIdentifier
             .flatMap { Defaults[.applicationActionIDs][$0] }
             ?? Defaults[.activeActionIDs]
@@ -159,11 +164,38 @@ final class ActionRouter {
         }
     }
 
+    func refreshRotationFeedback() {
+        synchronizeRotationFeedback()
+    }
+
     private func effectiveRotationFeedback(for action: DialAction) -> DialRotationFeedback {
-        ActionInputResolver.hapticsEnabled(
+        guard ActionInputResolver.hapticsEnabled(
             globalEnabled: Defaults[.globalHapticsEnabled],
             actionEnabled: action.hapticsEnabled
-        ) ? action.rotationFeedback : .none
+        ) else { return .none }
+        return automaticRotationFeedback(for: action)
+    }
+
+    private func automaticRotationFeedback(for action: DialAction) -> DialRotationFeedback {
+        if case .adapter = action.kind { return .none }
+        if case .none = action.kind { return .none }
+        return switch action.rotationInputMode {
+        case .continuous:
+            .continuous
+        case .stepped:
+            .stepped(
+                stepsPerRotation: SteppedRotationConfiguration.effectiveStepsPerRotation(
+                    configuredSteps: steppedRotationStepsPerRotation,
+                    sensitivity: action.effectiveSensitivity
+                )
+            )
+        }
+    }
+
+    private var steppedRotationStepsPerRotation: Int {
+        SteppedRotationConfiguration.normalizedStepsPerRotation(
+            Defaults[.steppedActionStepsPerRotation]
+        )
     }
 
     private func synchronizeRotationFeedback() {

@@ -40,6 +40,7 @@ struct DeviceSettingsView: View {
     @Default(.globalDirectionReversed) private var directionReversed
     @Default(.dialMenuSensitivity) private var sensitivity
     @Default(.globalHapticsEnabled) private var hapticsEnabled
+    @Default(.steppedActionStepsPerRotation) private var steppedActionStepsPerRotation
 
     @Environment(\.luminareFormSpacing) private var formSpacing
 
@@ -91,6 +92,14 @@ struct DeviceSettingsView: View {
                             format: .number.precision(.fractionLength(1))
                         )
 
+                        LuminareSlider(
+                            "Detents per rotation",
+                            value: $steppedActionStepsPerRotation,
+                            in: SteppedRotationConfiguration.supportedStepsPerRotation,
+                            format: .number.precision(.fractionLength(0)),
+                            suffix: Text("steps")
+                        )
+
                         LuminareSectionStack(hasDividers: false) {
                             DialToggle("Haptic feedback", isOn: $hapticsEnabled)
                                 .luminareRoundingBehavior(bottom: false)
@@ -119,10 +128,10 @@ struct DeviceSettingsView: View {
             .luminareFormLayout(.none)
         }
         .onChange(of: hapticsEnabled) {
-            let feedback = hapticsEnabled
-                ? ActionRouter.shared.currentAction?.rotationFeedback ?? .none
-                : .none
-            device.configureRotationFeedback(feedback)
+            ActionRouter.shared.refreshRotationFeedback()
+        }
+        .onChange(of: steppedActionStepsPerRotation) {
+            ActionRouter.shared.refreshRotationFeedback()
         }
     }
 

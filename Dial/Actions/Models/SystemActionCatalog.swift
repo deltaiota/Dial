@@ -72,10 +72,22 @@ nonisolated enum SystemActionCatalog {
             symbol: .squareOnSquare,
             kind: .missionControl,
             inputDescriptions: [
-                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Move to the next open application.")),
-                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Move to the previous open application.")),
-                .init(input: .click, title: #tk("Click"), description: #tk("Open the selected application."))
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Show the next visible window of the current application.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Show the previous visible window of the current application.")),
+                .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Open the application switcher and move forward.")),
+                .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Open the application switcher and move backward.")),
+                .init(input: .click, title: #tk("Click"), description: #tk("Switch to the next application.")),
+                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Switch to the previous application."))
             ]
         )
     ]
+
+    static func refreshingBuiltinInputDescriptions(in actions: [DialAction]) -> [DialAction] {
+        var actions = actions
+        for index in actions.indices {
+            guard let builtin = defaults.first(where: { $0.id == actions[index].id }) else { continue }
+            actions[index].inputDescriptions = builtin.inputDescriptions
+        }
+        return actions
+    }
 }

@@ -10,7 +10,7 @@ struct DialActionTests {
         .init(input: .generic, title: "Input", description: "Perform the configured action.")
     ]
 
-    @Test func defaultActionIDsAreStableAndUnique() {
+    @Test func defaultActionIDsAreStableAndUnique() throws {
         let actions = SystemActionCatalog.defaults
 
         #expect(Set(actions.map(\.id)).count == actions.count)
@@ -25,6 +25,18 @@ struct DialActionTests {
             .pressRotateClockwise,
             .pressRotateCounterclockwise,
             .click
+        ])
+
+        let applications = try #require(
+            actions.first(where: { $0.id == SystemActionCatalog.missionControlID })
+        )
+        #expect(applications.inputDescriptions.map(\.input) == [
+            .rotateClockwise,
+            .rotateCounterclockwise,
+            .pressRotateClockwise,
+            .pressRotateCounterclockwise,
+            .click,
+            .doubleClick
         ])
     }
 
@@ -50,6 +62,22 @@ struct DialActionTests {
         )
 
         #expect(matches.map(\.id) == [SystemActionCatalog.brightnessID])
+    }
+
+    @Test func builtinInputDescriptionsRefreshWithoutReplacingUserSettings() throws {
+        var applications = try #require(
+            SystemActionCatalog.defaults.first(where: { $0.id == SystemActionCatalog.missionControlID })
+        )
+        applications.inputDescriptions = inputDescriptions
+        applications.sensitivity = 1.5
+        applications.hapticsEnabled = false
+
+        let refreshed = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: [applications])
+        let result = try #require(refreshed.first)
+
+        #expect(result.inputDescriptions.count == 6)
+        #expect(result.sensitivity == 1.5)
+        #expect(!result.hapticsEnabled)
     }
 
     @Test func availableProvidersKeepBuiltinFirstAndSortAdapters() {
@@ -143,7 +171,7 @@ struct DialActionTests {
         let action = DialAction(
             name: "Slow",
             symbol: .tortoise,
-            kind: .volume,
+            kind: .scroll(.init(mode: .continuous)),
             inputDescriptions: inputDescriptions,
             sensitivity: 0.5
         )
@@ -151,12 +179,14 @@ struct DialActionTests {
         #expect(transformer.transform(
             .rotation(delta: 1, velocity: 4),
             for: action,
-            actionsDirectionReversed: false
+            actionsDirectionReversed: false,
+            steppedRotationStepsPerRotation: 8
         ) == nil)
         #expect(transformer.transform(
             .rotation(delta: 1, velocity: 4),
             for: action,
-            actionsDirectionReversed: false
+            actionsDirectionReversed: false,
+            steppedRotationStepsPerRotation: 8
         ) == .rotation(delta: 1, velocity: 2))
     }
 
@@ -165,7 +195,7 @@ struct DialActionTests {
         let action = DialAction(
             name: "Reverse",
             symbol: .arrowLeftArrowRight,
-            kind: .volume,
+            kind: .scroll(.init(mode: .continuous)),
             inputDescriptions: inputDescriptions,
             directionReversed: true
         )
@@ -173,7 +203,8 @@ struct DialActionTests {
         #expect(transformer.transform(
             .rotation(delta: 1, velocity: 4),
             for: action,
-            actionsDirectionReversed: true
+            actionsDirectionReversed: true,
+            steppedRotationStepsPerRotation: 8
         ) == .rotation(delta: 1, velocity: 4))
     }
 
@@ -202,10 +233,17 @@ struct DialActionTests {
             kind: .keyboard(.init(doublePress: .init(keyCode: 1))),
             inputDescriptions: inputDescriptions
         )
+        let applications = DialAction(
+            name: "Applications",
+            symbol: .squareOnSquare,
+            kind: .missionControl,
+            inputDescriptions: inputDescriptions
+        )
 
         #expect(media.clickPolicy == .exclusiveDoubleClick)
         #expect(volume.clickPolicy == .singleOnly)
         #expect(keyboard.clickPolicy == .exclusiveDoubleClick)
+        #expect(applications.clickPolicy == .exclusiveDoubleClick)
     }
 
     @Test func legacyAdapterConfigurationDefaultsToSingleOnlyClicks() throws {
@@ -299,7 +337,7 @@ struct DialActionTests {
         #expect(decoded == action)
     }
 
-    @Test func continuousScrollingUsesContinuousFeedback() {
+    @Test func continuousScrollingUsesContinuousInput() {
         let action = DialAction(
             name: "Continuous Scroll",
             symbol: .arrowUpAndDown,
@@ -307,30 +345,87 @@ struct DialActionTests {
             inputDescriptions: inputDescriptions
         )
 
-        #expect(action.rotationFeedback == .continuous)
+        #expect(action.rotationInputMode == .continuous)
     }
 
-    @Test func steppedScrollingUsesDetentFeedback() {
-        let action = DialAction(
+    @Test func steppedActionsUseDetentInput() {
+        let steppedScroll = DialAction(
             name: "Step Scroll",
             symbol: .arrowUpAndDown,
             kind: .scroll(.init(mode: .stepped)),
             inputDescriptions: inputDescriptions
         )
-
-        #expect(action.rotationFeedback == .stepped)
-    }
-
-    @Test func disabledActionHapticsProduceNoFeedback() {
-        let action = DialAction(
-            name: "Volume",
-            symbol: .speakerWave2,
-            kind: .volume,
-            inputDescriptions: inputDescriptions,
-            hapticsEnabled: false
+        let applications = DialAction(
+            name: "Applications",
+            symbol: .squareOnSquare,
+            kind: .missionControl,
+            inputDescriptions: inputDescriptions
         )
 
-        #expect(action.rotationFeedback == .none)
+        #expect(steppedScroll.rotationInputMode == .stepped)
+        #expect(applications.rotationInputMode == .stepped)
+    }
+
+    @Test func steppedRotationEmitsOnlyAfterCrossingConfiguredDetent() {
+        var transformer = ActionInputTransformer()
+        let action = DialAction(
+            name: "Applications",
+            symbol: .squareOnSquare,
+            kind: .missionControl,
+            inputDescriptions: inputDescriptions
+        )
+
+        #expect(transformer.transform(
+            .rotation(delta: 44, velocity: 90),
+            for: action,
+            actionsDirectionReversed: false,
+            steppedRotationStepsPerRotation: 8
+        ) == nil)
+        #expect(transformer.transform(
+            .rotation(delta: 1, velocity: 90),
+            for: action,
+            actionsDirectionReversed: false,
+            steppedRotationStepsPerRotation: 8
+        ) == .rotation(delta: 1, velocity: 2))
+    }
+
+    @Test func steppedRotationPreservesDirectionAndResetsAcrossPressState() {
+        var transformer = ActionInputTransformer()
+        let action = DialAction(
+            name: "Applications",
+            symbol: .squareOnSquare,
+            kind: .missionControl,
+            inputDescriptions: inputDescriptions
+        )
+
+        #expect(transformer.transform(
+            .rotation(delta: 40, velocity: 0),
+            for: action,
+            actionsDirectionReversed: false,
+            steppedRotationStepsPerRotation: 8
+        ) == nil)
+        #expect(transformer.transform(
+            .pressRotation(delta: -44, velocity: -90),
+            for: action,
+            actionsDirectionReversed: false,
+            steppedRotationStepsPerRotation: 8
+        ) == nil)
+        #expect(transformer.transform(
+            .pressRotation(delta: -1, velocity: -90),
+            for: action,
+            actionsDirectionReversed: false,
+            steppedRotationStepsPerRotation: 8
+        ) == .pressRotation(delta: -1, velocity: -2))
+    }
+
+    @Test func steppedRotationConfigurationClampsAndRounds() {
+        #expect(SteppedRotationConfiguration.normalizedStepsPerRotation(1) == 4)
+        #expect(SteppedRotationConfiguration.normalizedStepsPerRotation(7.6) == 8)
+        #expect(SteppedRotationConfiguration.normalizedStepsPerRotation(100) == 36)
+        #expect(SteppedRotationConfiguration.effectiveStepsPerRotation(
+            configuredSteps: 8,
+            sensitivity: 1.5
+        ) == 12)
     }
 
     @Test func legacyScrollConfigurationDefaultsToContinuous() throws {

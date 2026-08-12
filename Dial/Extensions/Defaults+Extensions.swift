@@ -6,6 +6,11 @@ extension Defaults.Keys {
     static let globalDirectionReversed = Key<Bool>("globalDirectionReversed", default: false)
     static let globalHapticsEnabled = Key<Bool>("globalHapticsEnabled", default: true)
     static let actionsDirectionReversed = Key<Bool>("actionsDirectionReversed", default: false)
+    static let steppedActionStepsPerRotation = Key<Double>(
+        "steppedActionStepsPerRotation",
+        default: SteppedRotationConfiguration.defaultStepsPerRotation
+    )
+
     static let gesturePressDelayMilliseconds = Key<Double>("gesturePressDelayMilliseconds", default: 250)
     static let gestureMenuDelayMilliseconds = Key<Double>("gestureMenuDelayMilliseconds", default: 600)
     static let gestureDoubleClickIntervalMilliseconds = Key<Double>(

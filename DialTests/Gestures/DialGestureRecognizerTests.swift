@@ -11,8 +11,9 @@ struct DialGestureRecognizerTests {
         recognizer.handler = { gestures.append($0) }
 
         recognizer.process(report(button: .released, delta: 1))
-        try? await Task.sleep(for: .milliseconds(2))
+        try? await Task.sleep(for: .milliseconds(12))
         recognizer.process(report(button: .released, delta: 2))
+        try? await Task.sleep(for: .milliseconds(12))
 
         #expect(gestures.count == 2)
         #expect(gestures[0] == .rotation(delta: 1, velocity: 0))
@@ -29,8 +30,8 @@ struct DialGestureRecognizerTests {
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
-        recognizer.process(report(button: .pressed, delta: 1))
-        recognizer.process(report(button: .pressed, delta: 1))
+        recognizer.process(report(button: .pressed, delta: 2))
+        recognizer.process(report(button: .pressed, delta: 2))
         recognizer.process(report(button: .released))
 
         #expect(gestures == [.click])
@@ -128,13 +129,13 @@ struct DialGestureRecognizerTests {
         ])
     }
 
-    @Test func pressedRotationActivatesPressImmediatelyAfterTolerance() {
+    @Test func pressedRotationConsumesClickSlopBeforeEmission() {
         let recognizer = makeRecognizer(pressDelay: .seconds(1), menuDelay: .seconds(2))
         var gestures: [DialGesture] = []
         recognizer.handler = { gestures.append($0) }
 
-        recognizer.process(report(button: .pressed, delta: 1))
-        recognizer.process(report(button: .pressed, delta: 2))
+        recognizer.process(report(button: .pressed, delta: 3))
+        recognizer.process(report(button: .pressed, delta: 3))
         recognizer.process(report(button: .released))
 
         #expect(gestures.count == 4)
@@ -143,9 +144,21 @@ struct DialGestureRecognizerTests {
             Issue.record("Expected pressed rotation")
             return
         }
-        #expect(delta == 3)
+        #expect(delta == 1)
         #expect(gestures[2] == .pressingChanged(isPressed: false, followsClick: false))
         #expect(gestures[3] == .interactionEnded)
+    }
+
+    @Test func releasedMicroRotationImmediatelyBeforePressBecomesClickSlop() async {
+        let recognizer = makeRecognizer(policy: .singleOnly)
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+
+        recognizer.process(report(button: .released, delta: 2))
+        recognizer.process(report(button: .pressed))
+        recognizer.process(report(button: .released))
+        try? await Task.sleep(for: .milliseconds(12))
+        #expect(gestures == [.click])
     }
 
     @Test func exclusiveClickThenPressCommitsClickAndMarksContext() {
@@ -158,7 +171,7 @@ struct DialGestureRecognizerTests {
         recognizer.handler = { gestures.append($0) }
 
         click(recognizer)
-        recognizer.process(report(button: .pressed, delta: 3))
+        recognizer.process(report(button: .pressed, delta: 6))
 
         #expect(gestures.count == 4)
         #expect(gestures[0] == .clickPending)
@@ -180,7 +193,7 @@ struct DialGestureRecognizerTests {
         recognizer.handler = { gestures.append($0) }
 
         click(recognizer)
-        recognizer.process(report(button: .pressed, delta: 3))
+        recognizer.process(report(button: .pressed, delta: 6))
 
         #expect(gestures.count == 3)
         #expect(gestures[0] == .click)
@@ -240,7 +253,8 @@ struct DialGestureRecognizerTests {
                 pressHoldDelay: pressDelay,
                 menuHoldDelay: menuDelay,
                 doubleClickInterval: doubleClickInterval,
-                clickRotationTolerance: 2,
+                clickRotationTolerance: 5,
+                releasedRotationDelay: .milliseconds(5),
                 velocityResetDelay: .milliseconds(250)
             )
         )

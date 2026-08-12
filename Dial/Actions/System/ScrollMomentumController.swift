@@ -22,14 +22,19 @@ nonisolated enum ScrollEventMapping {
 
 nonisolated struct ScrollMomentumState {
     struct Configuration {
-        var decayRate = 12.0
+        var baseDecayRate = 8.0
+        var lowSpeedDecayBoost = 12.0
+        var responseRate = 22.0
         var maximumVelocity = 2400.0
-        var minimumVelocity = 12.0
-        var fallbackSampleDuration = 0.075
+        var minimumVelocity = 8.0
+        var velocityAtMaximumScale = 120.0
+        var minimumScaleFactor = 0.5
+        var fallbackSampleDuration = 0.12
         var inputBlend = 0.7
     }
 
     private(set) var velocity = 0.0
+    private(set) var targetVelocity = 0.0
     private let configuration: Configuration
 
     init(configuration: Configuration = .init()) {
@@ -37,42 +42,56 @@ nonisolated struct ScrollMomentumState {
     }
 
     var isAtRest: Bool {
-        velocity == 0
+        velocity == 0 && targetVelocity == 0
     }
 
     mutating func ingest(delta: Int, reportedVelocity: Double, pointsPerStep: Int) {
         guard delta != 0 else { return }
-        let scale = Double(max(1, pointsPerStep))
+        let maximumScale = Double(max(1, pointsPerStep))
+        let minimumScale = max(1, maximumScale * configuration.minimumScaleFactor)
+        let normalizedSpeed = min(abs(reportedVelocity) / configuration.velocityAtMaximumScale, 1)
+        let easedSpeed = normalizedSpeed * normalizedSpeed * (3 - 2 * normalizedSpeed)
+        let scale = minimumScale + (maximumScale - minimumScale) * easedSpeed
         let distance = Double(delta) * scale
-        let reportedPointsPerSecond = reportedVelocity * scale
-        let candidate = if reportedPointsPerSecond.sign == distance.sign,
-                           abs(reportedPointsPerSecond) >= configuration.minimumVelocity {
-            reportedPointsPerSecond
+        let candidate = if reportedVelocity.sign == distance.sign,
+                           abs(reportedVelocity) > 0 {
+            reportedVelocity * scale
         } else {
             distance / configuration.fallbackSampleDuration
         }
         let clampedCandidate = min(max(candidate, -configuration.maximumVelocity), configuration.maximumVelocity)
 
-        if velocity == 0 || velocity.sign != clampedCandidate.sign {
-            velocity = clampedCandidate
+        if targetVelocity == 0 || targetVelocity.sign != clampedCandidate.sign {
+            velocity = 0
+            targetVelocity = clampedCandidate
         } else {
-            velocity = velocity * (1 - configuration.inputBlend) + clampedCandidate * configuration.inputBlend
+            targetVelocity = targetVelocity * (1 - configuration.inputBlend)
+                + clampedCandidate * configuration.inputBlend
         }
     }
 
     mutating func advance(by seconds: Double) -> Double {
-        guard seconds > 0, velocity != 0 else { return 0 }
+        guard seconds > 0, !isAtRest else { return 0 }
 
+        let response = 1 - exp(-configuration.responseRate * seconds)
+        velocity += (targetVelocity - velocity) * response
         let emittedPixels = velocity * seconds
-        velocity *= exp(-configuration.decayRate * seconds)
-        if abs(velocity) < configuration.minimumVelocity {
+        let normalizedTarget = min(abs(targetVelocity) / configuration.maximumVelocity, 1)
+        let decayRate = configuration.baseDecayRate
+            + configuration.lowSpeedDecayBoost * (1 - normalizedTarget)
+        targetVelocity *= exp(-decayRate * seconds)
+
+        if abs(targetVelocity) < configuration.minimumVelocity,
+           abs(velocity) < configuration.minimumVelocity {
             velocity = 0
+            targetVelocity = 0
         }
         return emittedPixels
     }
 
     mutating func reset() {
         velocity = 0
+        targetVelocity = 0
     }
 }
 

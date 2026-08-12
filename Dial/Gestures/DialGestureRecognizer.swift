@@ -7,7 +7,8 @@ final class DialGestureRecognizer {
         var pressHoldDelay: Duration = .milliseconds(250)
         var menuHoldDelay: Duration = .milliseconds(600)
         var doubleClickInterval: Duration = .milliseconds(300)
-        var clickRotationTolerance = 2
+        var clickRotationTolerance = 5
+        var releasedRotationDelay: Duration = .milliseconds(24)
         var velocityResetDelay: Duration = .milliseconds(250)
     }
 
@@ -29,6 +30,7 @@ final class DialGestureRecognizer {
     private var pressTask: Task<Void, Never>?
     private var menuTask: Task<Void, Never>?
     private var pendingClickTask: Task<Void, Never>?
+    private var pendingReleasedRotationTask: Task<Void, Never>?
     private var pendingClick: PendingClick?
     private var nextPendingClickID = 0
     private var currentPressPolicy: DialClickPolicy = .singleOnly
@@ -39,6 +41,8 @@ final class DialGestureRecognizer {
     private var rotatedWhilePressed = false
     private var pressFollowsClick = false
     private var pendingPressedRotation = 0
+    private var pendingReleasedRotation = 0
+    private var pendingReleasedRotationVelocity = 0.0
     private var previousRotationTime: ContinuousClock.Instant?
     private var menuRotationDegrees = 0.0
     private var menuActionCount = 0
@@ -65,6 +69,7 @@ final class DialGestureRecognizer {
     func cancel() {
         cancelHoldTasks()
         clearPendingClick()
+        clearPendingReleasedRotation()
         if pressingIsActive {
             handler?(.pressingChanged(isPressed: false, followsClick: pressFollowsClick))
         }
@@ -105,7 +110,7 @@ final class DialGestureRecognizer {
         currentPressStart = now
         pressingIsActive = false
         rotatedWhilePressed = false
-        pendingPressedRotation = 0
+        pendingPressedRotation = consumePendingReleasedRotation()
         pressFollowsClick = false
         isSecondClickCandidate = false
 
@@ -153,7 +158,7 @@ final class DialGestureRecognizer {
         let velocity = rotationVelocity(delta: delta)
 
         guard buttonState == .pressed else {
-            handler?(.rotation(delta: delta, velocity: velocity))
+            bufferReleasedRotation(delta: delta, velocity: velocity)
             return
         }
 
@@ -171,14 +176,15 @@ final class DialGestureRecognizer {
         }
 
         pendingPressedRotation += delta
-        guard abs(pendingPressedRotation) > max(0, configuration.clickRotationTolerance) else { return }
+        let tolerance = max(0, configuration.clickRotationTolerance)
+        guard abs(pendingPressedRotation) > tolerance else { return }
 
-        let accumulatedDelta = pendingPressedRotation
+        let direction = pendingPressedRotation > 0 ? 1 : -1
+        let emittedDelta = pendingPressedRotation - direction * tolerance
         rotatedWhilePressed = true
         cancelHoldTasks()
         activatePressing()
-        pendingPressedRotation = 0
-        handler?(.pressRotation(delta: accumulatedDelta, velocity: velocity))
+        handler?(.pressRotation(delta: emittedDelta, velocity: velocity))
     }
 
     private func scheduleHoldTasks() {
@@ -307,6 +313,55 @@ final class DialGestureRecognizer {
         pendingClickTask?.cancel()
         pendingClickTask = nil
         pendingClick = nil
+    }
+
+    private func bufferReleasedRotation(delta: Int, velocity: Double) {
+        pendingReleasedRotation += delta
+        pendingReleasedRotationVelocity = velocity
+
+        if abs(pendingReleasedRotation) > max(0, configuration.clickRotationTolerance) {
+            emitPendingReleasedRotation()
+            return
+        }
+        guard pendingReleasedRotationTask == nil else { return }
+
+        let delay = configuration.releasedRotationDelay
+        pendingReleasedRotationTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, let self, buttonState == .released else { return }
+            emitPendingReleasedRotation()
+        }
+    }
+
+    private func emitPendingReleasedRotation() {
+        pendingReleasedRotationTask?.cancel()
+        pendingReleasedRotationTask = nil
+        let delta = pendingReleasedRotation
+        let velocity = pendingReleasedRotationVelocity
+        pendingReleasedRotation = 0
+        pendingReleasedRotationVelocity = 0
+        guard delta != 0 else { return }
+        handler?(.rotation(delta: delta, velocity: velocity))
+    }
+
+    private func consumePendingReleasedRotation() -> Int {
+        pendingReleasedRotationTask?.cancel()
+        pendingReleasedRotationTask = nil
+        let delta = pendingReleasedRotation
+        pendingReleasedRotation = 0
+        pendingReleasedRotationVelocity = 0
+        return delta
+    }
+
+    private func clearPendingReleasedRotation() {
+        pendingReleasedRotationTask?.cancel()
+        pendingReleasedRotationTask = nil
+        pendingReleasedRotation = 0
+        pendingReleasedRotationVelocity = 0
     }
 
     private func cancelHoldTasks() {

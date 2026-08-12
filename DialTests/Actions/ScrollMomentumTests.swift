@@ -13,7 +13,9 @@ struct ScrollMomentumStateTests {
 
         #expect(!samples.isEmpty)
         #expect(samples.allSatisfy { $0 > 0 })
-        #expect(samples.last.map(abs) ?? 0 < abs(samples[0]))
+        let peak = samples.max() ?? 0
+        #expect(peak > samples[0])
+        #expect(samples.last.map(abs) ?? 0 < peak)
         #expect(state.isAtRest)
     }
 
@@ -23,8 +25,31 @@ struct ScrollMomentumStateTests {
         _ = state.advance(by: 1.0 / 120.0)
         state.ingest(delta: -1, reportedVelocity: -100, pointsPerStep: 24)
 
-        #expect(state.velocity < 0)
+        #expect(state.targetVelocity < 0)
         #expect(state.advance(by: 1.0 / 120.0) < 0)
+    }
+
+    @Test func slowSmallRotationIsPreciseWhileFastRotationAccelerates() {
+        var slow = ScrollMomentumState()
+        slow.ingest(delta: 1, reportedVelocity: 0, pointsPerStep: 24)
+        var slowSamples: [Double] = []
+        while !slow.isAtRest, slowSamples.count < 240 {
+            slowSamples.append(slow.advance(by: 1.0 / 120.0))
+        }
+
+        var fast = ScrollMomentumState()
+        fast.ingest(delta: 1, reportedVelocity: 100, pointsPerStep: 24)
+        var fastSamples: [Double] = []
+        while !fast.isAtRest, fastSamples.count < 240 {
+            fastSamples.append(fast.advance(by: 1.0 / 120.0))
+        }
+
+        let slowDistance = slowSamples.reduce(0, +)
+        let fastDistance = fastSamples.reduce(0, +)
+        #expect(slowSamples[0] < 1)
+        #expect(slowDistance < 12)
+        #expect(fastDistance > slowDistance * 10)
+        #expect((fastSamples.max() ?? 0) > (slowSamples.max() ?? 0) * 10)
     }
 
     @Test func physicalAndPressedRotationMapToIntuitiveAxes() {

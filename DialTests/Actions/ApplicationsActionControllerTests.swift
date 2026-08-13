@@ -58,9 +58,15 @@ struct ApplicationsActionControllerTests {
         context.controller.perform(.rotation(delta: -1, velocity: 0))
 
         #expect(context.recorder.events == [
+            .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
+            .modifier(0x37, isDown: false, []),
+            .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
-            .key(0x30, [.maskCommand, .maskShift])
+            .modifier(0x37, isDown: false, []),
+            .modifier(0x37, isDown: true, .maskCommand),
+            .key(0x30, [.maskCommand, .maskShift]),
+            .modifier(0x37, isDown: false, [])
         ])
     }
 
@@ -74,9 +80,9 @@ struct ApplicationsActionControllerTests {
         context.controller.perform(.interactionEnded)
 
         #expect(context.recorder.events == [
-            .monitorStarted,
             .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
+            .monitorStarted,
             .key(0x30, [.maskCommand, .maskShift]),
             .key(0x30, [.maskCommand, .maskShift]),
             .monitorStopped,
@@ -93,9 +99,9 @@ struct ApplicationsActionControllerTests {
         context.controller.perform(.pressRotation(delta: -2, velocity: 0))
 
         #expect(context.recorder.events == [
-            .monitorStarted,
             .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
+            .monitorStarted,
             .monitorStopped,
             .modifier(0x37, isDown: false, [])
         ])
@@ -106,9 +112,9 @@ struct ApplicationsActionControllerTests {
         context.controller.perform(.interactionEnded)
 
         #expect(context.recorder.events.suffix(5) == [
-            .monitorStarted,
             .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, [.maskCommand, .maskShift]),
+            .monitorStarted,
             .monitorStopped,
             .modifier(0x37, isDown: false, [])
         ])
@@ -122,9 +128,9 @@ struct ApplicationsActionControllerTests {
         context.controller.perform(.pressRotation(delta: 1, velocity: 0))
 
         #expect(context.recorder.events == [
-            .monitorStarted,
             .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
+            .monitorStarted,
             .monitorStopped,
             .modifier(0x37, isDown: false, [])
         ])

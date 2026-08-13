@@ -7,92 +7,156 @@ struct ApplicationsActionControllerTests {
     private enum Event: Equatable {
         case key(CGKeyCode, CGEventFlags)
         case modifier(CGKeyCode, isDown: Bool, CGEventFlags)
+        case monitorStarted
+        case monitorStopped
     }
 
     private final class Recorder {
         var events: [Event] = []
     }
 
-    @Test func rotationCyclesCurrentApplicationWindowsByDetent() {
-        let recorder = Recorder()
-        let controller = makeController(recorder: recorder)
+    private final class DismissalMonitor: ApplicationSwitcherDismissalMonitoring {
+        let recorder: Recorder
+        private var onDismissal: (@MainActor () -> Void)?
 
-        controller.perform(.rotation(delta: 2, velocity: 0))
-        controller.perform(.rotation(delta: -1, velocity: 0))
+        init(recorder: Recorder) {
+            self.recorder = recorder
+        }
 
-        #expect(recorder.events == [
-            .key(0x32, .maskCommand),
+        func start(onDismissal: @escaping @MainActor () -> Void) {
+            self.onDismissal = onDismissal
+            recorder.events.append(.monitorStarted)
+        }
+
+        func stop() {
+            guard onDismissal != nil else { return }
+            onDismissal = nil
+            recorder.events.append(.monitorStopped)
+        }
+
+        func dismiss() {
+            onDismissal?()
+        }
+    }
+
+    @Test func clickCyclesForwardAndDoubleClickCyclesBackwardThroughWindows() {
+        let context = makeController()
+
+        context.controller.perform(.click)
+        context.controller.perform(.doubleClick)
+
+        #expect(context.recorder.events == [
             .key(0x32, .maskCommand),
             .key(0x32, [.maskCommand, .maskShift])
         ])
     }
 
-    @Test func clickMovesForwardAndDoubleClickMovesBackwardThroughApplications() {
-        let recorder = Recorder()
-        let controller = makeController(recorder: recorder)
+    @Test func rotationSwitchesApplicationsOncePerDetent() {
+        let context = makeController()
 
-        controller.perform(.click)
-        controller.perform(.doubleClick)
+        context.controller.perform(.rotation(delta: 2, velocity: 0))
+        context.controller.perform(.rotation(delta: -1, velocity: 0))
 
-        #expect(recorder.events == [
+        #expect(context.recorder.events == [
+            .key(0x30, .maskCommand),
             .key(0x30, .maskCommand),
             .key(0x30, [.maskCommand, .maskShift])
         ])
     }
 
     @Test func pressRotationHoldsCommandAndStepsUntilRelease() {
-        let recorder = Recorder()
-        let controller = makeController(recorder: recorder)
+        let context = makeController()
 
-        controller.perform(.pressingChanged(isPressed: true, followsClick: false))
-        controller.perform(.pressRotation(delta: 1, velocity: 0))
-        controller.perform(.pressRotation(delta: -2, velocity: 0))
-        controller.perform(.pressingChanged(isPressed: false, followsClick: false))
-        controller.perform(.interactionEnded)
+        context.controller.perform(.pressingChanged(isPressed: true, followsClick: false))
+        context.controller.perform(.pressRotation(delta: 1, velocity: 0))
+        context.controller.perform(.pressRotation(delta: -2, velocity: 0))
+        context.controller.perform(.pressingChanged(isPressed: false, followsClick: false))
+        context.controller.perform(.interactionEnded)
 
-        #expect(recorder.events == [
+        #expect(context.recorder.events == [
+            .monitorStarted,
             .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
             .key(0x30, [.maskCommand, .maskShift]),
             .key(0x30, [.maskCommand, .maskShift]),
+            .monitorStopped,
             .modifier(0x37, isDown: false, [])
         ])
     }
 
-    @Test func cancellationDismissesSwitcherBeforeReleasingCommand() {
-        let recorder = Recorder()
-        let controller = makeController(recorder: recorder)
+    @Test func externalDismissalReleasesCommandAndIgnoresGestureRemainder() {
+        let context = makeController()
 
-        controller.perform(.pressRotation(delta: 1, velocity: 0))
-        controller.cancel()
-        controller.cancel()
+        context.controller.perform(.pressRotation(delta: 1, velocity: 0))
+        context.monitor.dismiss()
+        context.controller.perform(.pressRotation(delta: 3, velocity: 0))
+        context.controller.perform(.pressRotation(delta: -2, velocity: 0))
 
-        #expect(recorder.events == [
+        #expect(context.recorder.events == [
+            .monitorStarted,
             .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
-            .key(0x35, .maskCommand),
+            .monitorStopped,
+            .modifier(0x37, isDown: false, [])
+        ])
+
+        context.controller.perform(.pressingChanged(isPressed: false, followsClick: false))
+        context.controller.perform(.pressingChanged(isPressed: true, followsClick: false))
+        context.controller.perform(.pressRotation(delta: -1, velocity: 0))
+        context.controller.perform(.interactionEnded)
+
+        #expect(context.recorder.events.suffix(5) == [
+            .monitorStarted,
+            .modifier(0x37, isDown: true, .maskCommand),
+            .key(0x30, [.maskCommand, .maskShift]),
+            .monitorStopped,
+            .modifier(0x37, isDown: false, [])
+        ])
+    }
+
+    @Test func cancellationReleasesCommandWithoutSendingEscape() {
+        let context = makeController()
+
+        context.controller.perform(.pressRotation(delta: 1, velocity: 0))
+        context.controller.cancel()
+        context.controller.perform(.pressRotation(delta: 1, velocity: 0))
+
+        #expect(context.recorder.events == [
+            .monitorStarted,
+            .modifier(0x37, isDown: true, .maskCommand),
+            .key(0x30, .maskCommand),
+            .monitorStopped,
             .modifier(0x37, isDown: false, [])
         ])
     }
 
     @Test func zeroPressRotationDoesNotHoldCommand() {
-        let recorder = Recorder()
-        let controller = makeController(recorder: recorder)
+        let context = makeController()
 
-        controller.perform(.pressRotation(delta: 0, velocity: 0))
-        controller.perform(.interactionEnded)
+        context.controller.perform(.pressRotation(delta: 0, velocity: 0))
+        context.controller.perform(.interactionEnded)
 
-        #expect(recorder.events.isEmpty)
+        #expect(context.recorder.events.isEmpty)
     }
 
-    private func makeController(recorder: Recorder) -> ApplicationsActionController {
-        ApplicationsActionController(
+    private struct Context {
+        let controller: ApplicationsActionController
+        let recorder: Recorder
+        let monitor: DismissalMonitor
+    }
+
+    private func makeController() -> Context {
+        let recorder = Recorder()
+        let monitor = DismissalMonitor(recorder: recorder)
+        let controller = ApplicationsActionController(
             postKey: { keyCode, flags in
                 recorder.events.append(.key(keyCode, flags))
             },
             postModifier: { keyCode, isDown, flags in
                 recorder.events.append(.modifier(keyCode, isDown: isDown, flags))
-            }
+            },
+            dismissalMonitor: monitor
         )
+        return Context(controller: controller, recorder: recorder, monitor: monitor)
     }
 }

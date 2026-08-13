@@ -7,46 +7,56 @@ final class ApplicationsActionController {
 
     private enum KeyCode {
         static let command: CGKeyCode = 0x37
-        static let escape: CGKeyCode = 0x35
         static let tab: CGKeyCode = 0x30
         static let grave: CGKeyCode = 0x32
     }
 
+    private enum PressScrollState {
+        case idle
+        case active
+        case ignoredUntilRelease
+    }
+
     private let postKey: KeyHandler
     private let postModifier: ModifierHandler
-    private var appSwitcherIsActive = false
+    private let dismissalMonitor: any ApplicationSwitcherDismissalMonitoring
+    private var pressScrollState = PressScrollState.idle
 
     init(
         postKey: @escaping KeyHandler,
-        postModifier: @escaping ModifierHandler
+        postModifier: @escaping ModifierHandler,
+        dismissalMonitor: any ApplicationSwitcherDismissalMonitoring = GlobalApplicationSwitcherDismissalMonitor()
     ) {
         self.postKey = postKey
         self.postModifier = postModifier
+        self.dismissalMonitor = dismissalMonitor
     }
 
     func perform(_ gesture: DialGesture) {
         switch gesture {
         case let .rotation(delta, _):
-            cycleWindows(delta)
+            switchApplications(delta)
         case .click:
-            switchApplications(1)
+            cycleWindows(1)
         case .doubleClick:
-            switchApplications(-1)
+            cycleWindows(-1)
         case let .pressRotation(delta, _):
             moveApplicationSwitcher(delta)
+        case .pressingChanged(isPressed: true, followsClick: _):
+            if pressScrollState == .ignoredUntilRelease {
+                pressScrollState = .idle
+            }
         case .pressingChanged(isPressed: false, followsClick: _), .interactionEnded:
-            commitApplicationSwitcher()
+            finishPressScroll()
         case .cancelled:
-            cancel()
+            cancelGesture()
         default:
             break
         }
     }
 
     func cancel() {
-        guard appSwitcherIsActive else { return }
-        postKey(KeyCode.escape, .maskCommand)
-        releaseCommandModifier()
+        abortPressScroll()
     }
 
     private func cycleWindows(_ delta: Int) {
@@ -64,23 +74,41 @@ final class ApplicationsActionController {
     }
 
     private func moveApplicationSwitcher(_ delta: Int) {
-        guard delta != 0 else { return }
-        if !appSwitcherIsActive {
-            appSwitcherIsActive = true
+        guard delta != 0, pressScrollState != .ignoredUntilRelease else { return }
+        if pressScrollState == .idle {
+            pressScrollState = .active
+            dismissalMonitor.start { [weak self] in
+                self?.abortPressScroll()
+            }
             postModifier(KeyCode.command, true, .maskCommand)
         }
 
         switchApplications(delta)
     }
 
-    private func commitApplicationSwitcher() {
-        guard appSwitcherIsActive else { return }
-        releaseCommandModifier()
+    private func finishPressScroll() {
+        switch pressScrollState {
+        case .active:
+            dismissalMonitor.stop()
+            postModifier(KeyCode.command, false, [])
+            pressScrollState = .idle
+        case .ignoredUntilRelease:
+            pressScrollState = .idle
+        case .idle:
+            break
+        }
     }
 
-    private func releaseCommandModifier() {
+    private func abortPressScroll() {
+        guard pressScrollState == .active else { return }
+        dismissalMonitor.stop()
         postModifier(KeyCode.command, false, [])
-        appSwitcherIsActive = false
+        pressScrollState = .ignoredUntilRelease
+    }
+
+    private func cancelGesture() {
+        abortPressScroll()
+        pressScrollState = .idle
     }
 
     private func repeatInput(_ delta: Int, action: () -> Void) {

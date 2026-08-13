@@ -72,12 +72,12 @@ nonisolated enum SystemActionCatalog {
             symbol: .squareOnSquare,
             kind: .missionControl,
             inputDescriptions: [
-                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Show the next visible window of the current application.")),
-                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Show the previous visible window of the current application.")),
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Switch to the next application.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Switch to the previous application.")),
                 .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Open the application switcher and move forward.")),
                 .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Open the application switcher and move backward.")),
-                .init(input: .click, title: #tk("Click"), description: #tk("Switch to the next application.")),
-                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Switch to the previous application."))
+                .init(input: .click, title: #tk("Click"), description: #tk("Show the next visible window of the current application.")),
+                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Show the previous visible window of the current application."))
             ]
         )
     ]

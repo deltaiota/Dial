@@ -275,7 +275,7 @@ struct DeviceSettingsView: View {
     }
 
     private var rotationDirection: DeviceSettingsPresentation.RotationDirection {
-        DeviceSettingsPresentation.rotationDirection(device.displayedRotationDelta)
+        DeviceSettingsPresentation.rotationDirection(device.latestPhysicalRotationDelta)
     }
 
     private var rotationSymbol: SFSymbol {

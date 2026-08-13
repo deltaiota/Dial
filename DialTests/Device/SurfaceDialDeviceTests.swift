@@ -4,60 +4,32 @@ import Testing
 
 @MainActor
 struct SurfaceDialDeviceTests {
-    @Test func resetsDisplayedRotationAfterIdle() async throws {
-        let device = SurfaceDialDevice(rotationIdleDelay: .milliseconds(10))
-        defer { device.stop() }
-        let report = SurfaceDialReport(
-            buttonState: .pressed,
-            rotationDelta: 3,
-            timestamp: 1,
-            bytes: Data([0x01, 0x01, 0x03])
-        )
-
-        device.accept(report)
-        #expect(device.lastReport?.rotationDelta == 3)
-        #expect(device.displayedRotationDelta == 3)
-        #expect(device.rawRotationDegrees == 3)
-
-        try await Task.sleep(for: .milliseconds(30))
-
-        #expect(device.lastReport == report)
-        #expect(device.displayedRotationDelta == 0)
-        #expect(device.rawRotationDegrees == 3)
-    }
-
-    @Test func zeroReportsDoNotEraseActiveRotationBeforeIdle() async throws {
-        let device = SurfaceDialDevice(rotationIdleDelay: .milliseconds(30))
+    @Test func retainsLatestPhysicalRotationAcrossZeroReports() {
+        let device = SurfaceDialDevice()
         defer { device.stop() }
 
-        device.accept(.init(buttonState: .released, rotationDelta: 2, timestamp: 1, bytes: Data([0x02])))
+        device.accept(.init(buttonState: .released, rotationDelta: 3, timestamp: 1, bytes: Data([0x03])))
         device.accept(.init(buttonState: .pressed, rotationDelta: 0, timestamp: 2, bytes: Data([0x00])))
 
         #expect(device.lastReport?.rotationDelta == 0)
         #expect(device.lastReport?.buttonState == .pressed)
-        #expect(device.displayedRotationDelta == 2)
-
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(device.displayedRotationDelta == 0)
+        #expect(device.latestPhysicalRotationDelta == 3)
+        #expect(device.rawRotationDegrees == 3)
     }
 
-    @Test func newerRotationCancelsEarlierIdleReset() async throws {
-        let device = SurfaceDialDevice(rotationIdleDelay: .milliseconds(40))
+    @Test func newerPhysicalRotationReplacesPreviousDirection() {
+        let device = SurfaceDialDevice()
         defer { device.stop() }
 
         device.accept(.init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data()))
-        try await Task.sleep(for: .milliseconds(20))
-        device.accept(.init(buttonState: .released, rotationDelta: 2, timestamp: 2, bytes: Data()))
-        try await Task.sleep(for: .milliseconds(25))
+        device.accept(.init(buttonState: .released, rotationDelta: -2, timestamp: 2, bytes: Data()))
 
-        #expect(device.displayedRotationDelta == 2)
-
-        try await Task.sleep(for: .milliseconds(30))
-        #expect(device.displayedRotationDelta == 0)
+        #expect(device.latestPhysicalRotationDelta == -2)
+        #expect(device.rawRotationDegrees == -1)
     }
 
     @Test func accumulatesRawPhysicalRotation() {
-        let device = SurfaceDialDevice(rotationIdleDelay: .seconds(1))
+        let device = SurfaceDialDevice()
         defer { device.stop() }
 
         device.accept(.init(buttonState: .released, rotationDelta: 4, timestamp: 1, bytes: Data()))
@@ -65,7 +37,7 @@ struct SurfaceDialDeviceTests {
 
         #expect(device.rawRotationDegrees == 3)
         #expect(device.lastReport?.rotationDelta == -1)
-        #expect(device.displayedRotationDelta == -1)
+        #expect(device.latestPhysicalRotationDelta == -1)
     }
 
     @Test func routesReversedInputWithoutChangingPhysicalReport() {
@@ -87,7 +59,6 @@ struct SurfaceDialDeviceTests {
 
     @Test func deviceEmitsReversedInputToConsumers() {
         let device = SurfaceDialDevice(
-            rotationIdleDelay: .seconds(1),
             directionReversedProvider: { true }
         )
         defer { device.stop() }
@@ -104,5 +75,6 @@ struct SurfaceDialDeviceTests {
         #expect(routedDelta == -3)
         #expect(device.lastReport == report)
         #expect(device.rawRotationDegrees == 3)
+        #expect(device.latestPhysicalRotationDelta == 3)
     }
 }

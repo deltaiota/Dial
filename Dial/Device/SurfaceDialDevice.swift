@@ -23,7 +23,7 @@ final class SurfaceDialDevice {
     private(set) var connectionState: ConnectionState = .stopped
     private(set) var lastReport: SurfaceDialReport?
     private(set) var rawRotationDegrees = 0
-    private(set) var displayedRotationDelta = 0
+    private(set) var latestPhysicalRotationDelta = 0
 
     var onReport: (@MainActor (SurfaceDialReport) -> Void)?
     #if DEBUG
@@ -31,20 +31,15 @@ final class SurfaceDialDevice {
     #endif
 
     private let manager: HIDDeviceManager
-    @ObservationIgnored private let rotationIdleDelay: Duration
-    @ObservationIgnored private var rotationIdleTask: Task<Void, Never>?
-    @ObservationIgnored private var reportGeneration = 0
     @ObservationIgnored private let directionReversedProvider: @MainActor () -> Bool
 
     init(
         manager: HIDDeviceManager = .init(),
-        rotationIdleDelay: Duration = .milliseconds(300),
         directionReversedProvider: @escaping @MainActor () -> Bool = {
             Defaults[.globalDirectionReversed]
         }
     ) {
         self.manager = manager
-        self.rotationIdleDelay = rotationIdleDelay
         self.directionReversedProvider = directionReversedProvider
         manager.eventHandler = { [weak self] event in
             Task { @MainActor [weak self] in
@@ -62,8 +57,7 @@ final class SurfaceDialDevice {
     func stop() {
         manager.stop()
         connectionState = .stopped
-        cancelRotationIdleReset()
-        displayedRotationDelta = 0
+        latestPhysicalRotationDelta = 0
     }
 
     func reconnect() {
@@ -92,8 +86,7 @@ final class SurfaceDialDevice {
         case let .connected(identity):
             connectionState = .connected(identity)
         case .disconnected:
-            cancelRotationIdleReset()
-            displayedRotationDelta = 0
+            latestPhysicalRotationDelta = 0
             if connectionState != .stopped {
                 connectionState = .discovering
             }
@@ -117,24 +110,7 @@ final class SurfaceDialDevice {
         rawRotationDegrees += report.rotationDelta
 
         guard report.rotationDelta != 0 else { return }
-
-        cancelRotationIdleReset()
-        displayedRotationDelta = report.rotationDelta
-        reportGeneration &+= 1
-        let generation = reportGeneration
-        rotationIdleTask = Task { [weak self] in
-            guard let self else { return }
-            do {
-                try await Task.sleep(for: rotationIdleDelay)
-            } catch {
-                return
-            }
-            guard !Task.isCancelled,
-                  generation == reportGeneration
-            else { return }
-            displayedRotationDelta = 0
-            rotationIdleTask = nil
-        }
+        latestPhysicalRotationDelta = report.rotationDelta
     }
 
     nonisolated static func routedReport(
@@ -148,11 +124,5 @@ final class SurfaceDialDevice {
             timestamp: report.timestamp,
             bytes: report.bytes
         )
-    }
-
-    private func cancelRotationIdleReset() {
-        rotationIdleTask?.cancel()
-        rotationIdleTask = nil
-        reportGeneration &+= 1
     }
 }

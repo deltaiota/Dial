@@ -210,17 +210,20 @@ final class SystemActionExecutor {
     }
 
     private func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
-        guard let source = CGEventSource(stateID: .hidSystemState),
-              let down = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
-        else {
-            return
+        /// A fresh source per edge matches the last proven Mission controller's
+        /// Command-Tab sequence; do not consolidate these events onto one source.
+        func post(isDown: Bool) {
+            guard let source = CGEventSource(stateID: .hidSystemState),
+                  let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: isDown)
+            else {
+                return
+            }
+            event.flags = flags
+            event.post(tap: .cghidEventTap)
         }
 
-        down.flags = flags
-        up.flags = flags
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
+        post(isDown: true)
+        post(isDown: false)
     }
 
     private func postModifier(

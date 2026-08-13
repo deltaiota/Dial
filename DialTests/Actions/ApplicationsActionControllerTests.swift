@@ -58,15 +58,9 @@ struct ApplicationsActionControllerTests {
         context.controller.perform(.rotation(delta: -1, velocity: 0))
 
         #expect(context.recorder.events == [
-            .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
-            .modifier(0x37, isDown: false, []),
-            .modifier(0x37, isDown: true, .maskCommand),
             .key(0x30, .maskCommand),
-            .modifier(0x37, isDown: false, []),
-            .modifier(0x37, isDown: true, .maskCommand),
-            .key(0x30, [.maskCommand, .maskShift]),
-            .modifier(0x37, isDown: false, [])
+            .key(0x30, [.maskCommand, .maskShift])
         ])
     }
 

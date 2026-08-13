@@ -59,8 +59,11 @@ struct ApplicationsActionControllerTests {
 
         #expect(context.recorder.events == [
             .key(0x30, .maskCommand),
+            .modifier(0x37, isDown: false, []),
             .key(0x30, .maskCommand),
-            .key(0x30, [.maskCommand, .maskShift])
+            .modifier(0x37, isDown: false, []),
+            .key(0x30, [.maskCommand, .maskShift]),
+            .modifier(0x37, isDown: false, [])
         ])
     }
 

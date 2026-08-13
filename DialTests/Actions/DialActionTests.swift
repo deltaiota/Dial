@@ -179,14 +179,12 @@ struct DialActionTests {
         #expect(transformer.transform(
             .rotation(delta: 1, velocity: 4),
             for: action,
-            actionsDirectionReversed: false,
-            steppedRotationStepsPerRotation: 8
+            actionsDirectionReversed: false
         ) == nil)
         #expect(transformer.transform(
             .rotation(delta: 1, velocity: 4),
             for: action,
-            actionsDirectionReversed: false,
-            steppedRotationStepsPerRotation: 8
+            actionsDirectionReversed: false
         ) == .rotation(delta: 1, velocity: 2))
     }
 
@@ -203,8 +201,7 @@ struct DialActionTests {
         #expect(transformer.transform(
             .rotation(delta: 1, velocity: 4),
             for: action,
-            actionsDirectionReversed: true,
-            steppedRotationStepsPerRotation: 8
+            actionsDirectionReversed: true
         ) == .rotation(delta: 1, velocity: 4))
     }
 
@@ -366,7 +363,7 @@ struct DialActionTests {
         #expect(applications.rotationInputMode == .stepped)
     }
 
-    @Test func steppedRotationEmitsOnlyAfterCrossingConfiguredDetent() {
+    @Test func steppedRotationEmitsEveryHardwareDetent() {
         var transformer = ActionInputTransformer()
         let action = DialAction(
             name: "Applications",
@@ -376,56 +373,43 @@ struct DialActionTests {
         )
 
         #expect(transformer.transform(
-            .rotation(delta: 44, velocity: 90),
+            .rotation(delta: 1, velocity: 9),
             for: action,
-            actionsDirectionReversed: false,
-            steppedRotationStepsPerRotation: 8
-        ) == nil)
-        #expect(transformer.transform(
-            .rotation(delta: 1, velocity: 90),
-            for: action,
-            actionsDirectionReversed: false,
-            steppedRotationStepsPerRotation: 8
-        ) == .rotation(delta: 1, velocity: 2))
+            actionsDirectionReversed: false
+        ) == .rotation(delta: 1, velocity: 9))
     }
 
-    @Test func steppedRotationPreservesDirectionAndResetsAcrossPressState() {
+    @Test func steppedRotationResetsFractionalRemainderAcrossPressState() {
         var transformer = ActionInputTransformer()
         let action = DialAction(
             name: "Applications",
             symbol: .squareOnSquare,
             kind: .missionControl,
-            inputDescriptions: inputDescriptions
+            inputDescriptions: inputDescriptions,
+            sensitivity: 0.5
         )
 
         #expect(transformer.transform(
-            .rotation(delta: 40, velocity: 0),
+            .rotation(delta: 1, velocity: 0),
             for: action,
-            actionsDirectionReversed: false,
-            steppedRotationStepsPerRotation: 8
-        ) == nil)
-        #expect(transformer.transform(
-            .pressRotation(delta: -44, velocity: -90),
-            for: action,
-            actionsDirectionReversed: false,
-            steppedRotationStepsPerRotation: 8
+            actionsDirectionReversed: false
         ) == nil)
         #expect(transformer.transform(
             .pressRotation(delta: -1, velocity: -90),
             for: action,
-            actionsDirectionReversed: false,
-            steppedRotationStepsPerRotation: 8
-        ) == .pressRotation(delta: -1, velocity: -2))
+            actionsDirectionReversed: false
+        ) == nil)
+        #expect(transformer.transform(
+            .pressRotation(delta: -1, velocity: -90),
+            for: action,
+            actionsDirectionReversed: false
+        ) == .pressRotation(delta: -1, velocity: -45))
     }
 
     @Test func steppedRotationConfigurationClampsAndRounds() {
         #expect(SteppedRotationConfiguration.normalizedStepsPerRotation(1) == 4)
         #expect(SteppedRotationConfiguration.normalizedStepsPerRotation(7.6) == 8)
         #expect(SteppedRotationConfiguration.normalizedStepsPerRotation(100) == 36)
-        #expect(SteppedRotationConfiguration.effectiveStepsPerRotation(
-            configuredSteps: 8,
-            sensitivity: 1.5
-        ) == 12)
     }
 
     @Test func legacyScrollConfigurationDefaultsToContinuous() throws {

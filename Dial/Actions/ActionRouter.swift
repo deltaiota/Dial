@@ -80,8 +80,7 @@ final class ActionRouter {
                   let transformedGesture = inputTransformer.transform(
                       gesture,
                       for: currentAction,
-                      actionsDirectionReversed: Defaults[.actionsDirectionReversed],
-                      steppedRotationStepsPerRotation: steppedRotationStepsPerRotation
+                      actionsDirectionReversed: Defaults[.actionsDirectionReversed]
                   )
             else { return }
 
@@ -183,12 +182,7 @@ final class ActionRouter {
         case .continuous:
             .continuous
         case .stepped:
-            .stepped(
-                stepsPerRotation: SteppedRotationConfiguration.effectiveStepsPerRotation(
-                    configuredSteps: steppedRotationStepsPerRotation,
-                    sensitivity: action.effectiveSensitivity
-                )
-            )
+            .stepped(stepsPerRotation: steppedRotationStepsPerRotation)
         }
     }
 

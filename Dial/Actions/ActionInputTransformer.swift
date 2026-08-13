@@ -8,10 +8,6 @@ nonisolated enum SteppedRotationConfiguration {
         let clamped = min(max(value, supportedStepsPerRotation.lowerBound), supportedStepsPerRotation.upperBound)
         return Int(clamped.rounded())
     }
-
-    static func effectiveStepsPerRotation(configuredSteps: Int, sensitivity: Double) -> Int {
-        min(max(Int((Double(configuredSteps) * sensitivity).rounded()), 1), 3600)
-    }
 }
 
 nonisolated enum ActionInputResolver {
@@ -45,21 +41,18 @@ nonisolated enum ActionInputResolver {
 nonisolated struct ActionInputTransformer {
     private var activeActionID: UUID?
     private var activeRotationIsPressed: Bool?
-    private var activeStepsPerRotation: Int?
     private var rotationRemainder = 0.0
     mutating func transform(
         _ gesture: DialGesture,
         for action: DialAction,
-        actionsDirectionReversed: Bool,
-        steppedRotationStepsPerRotation: Int
+        actionsDirectionReversed: Bool
     ) -> DialGesture? {
         switch gesture {
         case .rotation, .pressRotation:
             return transformedRotation(
                 gesture,
                 action: action,
-                actionsDirectionReversed: actionsDirectionReversed,
-                steppedRotationStepsPerRotation: steppedRotationStepsPerRotation
+                actionsDirectionReversed: actionsDirectionReversed
             )
         case .interactionEnded, .cancelled:
             reset()
@@ -72,15 +65,13 @@ nonisolated struct ActionInputTransformer {
     mutating func reset() {
         activeActionID = nil
         activeRotationIsPressed = nil
-        activeStepsPerRotation = nil
         rotationRemainder = 0
     }
 
     private mutating func transformedRotation(
         _ gesture: DialGesture,
         action: DialAction,
-        actionsDirectionReversed: Bool,
-        steppedRotationStepsPerRotation: Int
+        actionsDirectionReversed: Bool
     ) -> DialGesture? {
         let delta: Int
         let velocity: Double
@@ -98,46 +89,25 @@ nonisolated struct ActionInputTransformer {
             return gesture
         }
 
+        if activeActionID != action.id || activeRotationIsPressed != isPressed {
+            activeActionID = action.id
+            activeRotationIsPressed = isPressed
+            rotationRemainder = 0
+        }
+
         let direction = ActionInputResolver.additionalDirectionMultiplier(
             actionsDirectionReversed: actionsDirectionReversed,
             actionDirectionReversed: action.directionReversed
         )
         let sensitivity = action.effectiveSensitivity
-        let normalizedSteps = switch action.rotationInputMode {
-        case .continuous:
-            max(1, steppedRotationStepsPerRotation)
-        case .stepped:
-            SteppedRotationConfiguration.effectiveStepsPerRotation(
-                configuredSteps: steppedRotationStepsPerRotation,
-                sensitivity: sensitivity
-            )
-        }
-        if activeActionID != action.id
-            || activeRotationIsPressed != isPressed
-            || activeStepsPerRotation != normalizedSteps {
-            activeActionID = action.id
-            activeRotationIsPressed = isPressed
-            activeStepsPerRotation = normalizedSteps
-            rotationRemainder = 0
-        }
-
-        let directedDelta = Double(delta) * direction
-        let emittedDelta: Int
-        let transformedVelocity: Double
-        switch action.rotationInputMode {
-        case .continuous:
-            let scaledDelta = directedDelta * sensitivity + rotationRemainder
-            emittedDelta = Int(scaledDelta.rounded(.towardZero))
-            rotationRemainder = scaledDelta - Double(emittedDelta)
-            transformedVelocity = velocity * direction * sensitivity
-        case .stepped:
-            let degreesPerStep = 360.0 / Double(normalizedSteps)
-            let scaledDelta = directedDelta + rotationRemainder
-            emittedDelta = Int((scaledDelta / degreesPerStep).rounded(.towardZero))
-            rotationRemainder = scaledDelta - Double(emittedDelta) * degreesPerStep
-            transformedVelocity = velocity * direction / degreesPerStep
-        }
+        // Live Surface Dial input is already quantized to the configured hardware detents.
+        // Treat each raw tick as a logical step instead of quantizing it against 360 again.
+        let scaledDelta = Double(delta) * direction * sensitivity + rotationRemainder
+        let emittedDelta = Int(scaledDelta.rounded(.towardZero))
+        rotationRemainder = scaledDelta - Double(emittedDelta)
         guard emittedDelta != 0 else { return nil }
+
+        let transformedVelocity = velocity * direction * sensitivity
 
         return isPressed
             ? .pressRotation(delta: emittedDelta, velocity: transformedVelocity)

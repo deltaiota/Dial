@@ -35,7 +35,7 @@ final class ApplicationsActionController {
     func perform(_ gesture: DialGesture) {
         switch gesture {
         case let .rotation(delta, _):
-            switchApplications(delta)
+            switchApplications(delta, commandIsHeld: false)
         case .click:
             cycleWindows(1)
         case .doubleClick:
@@ -66,10 +66,13 @@ final class ApplicationsActionController {
         }
     }
 
-    private func switchApplications(_ delta: Int) {
+    private func switchApplications(_ delta: Int, commandIsHeld: Bool) {
         let flags: CGEventFlags = delta > 0 ? .maskCommand : [.maskCommand, .maskShift]
         repeatInput(delta) {
             postKey(KeyCode.tab, flags)
+            if !commandIsHeld {
+                postModifier(KeyCode.command, false, [])
+            }
         }
     }
 
@@ -78,14 +81,14 @@ final class ApplicationsActionController {
         if pressScrollState == .idle {
             pressScrollState = .active
             postModifier(KeyCode.command, true, .maskCommand)
-            switchApplications(delta)
+            switchApplications(delta, commandIsHeld: true)
             dismissalMonitor.start { [weak self] in
                 self?.abortPressScroll()
             }
             return
         }
 
-        switchApplications(delta)
+        switchApplications(delta, commandIsHeld: true)
     }
 
     private func finishPressScroll() {

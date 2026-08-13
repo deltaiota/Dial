@@ -36,6 +36,7 @@ nonisolated enum DeviceSettingsPresentation {
 
 struct DeviceSettingsView: View {
     @State private var device = SurfaceDialDevice.shared
+    @State private var detentInfoIsPresented = false
 
     @Default(.globalDirectionReversed) private var directionReversed
     @Default(.dialMenuSensitivity) private var sensitivity
@@ -93,12 +94,14 @@ struct DeviceSettingsView: View {
                         )
 
                         LuminareSlider(
-                            "Detents per rotation",
                             value: $steppedActionStepsPerRotation,
                             in: SteppedRotationConfiguration.supportedStepsPerRotation,
+                            step: 1,
                             format: .number.precision(.fractionLength(0)),
                             suffix: Text("steps")
-                        )
+                        ) {
+                            detentControlLabel
+                        }
 
                         LuminareSectionStack(hasDividers: false) {
                             DialToggle("Haptic feedback", isOn: $hapticsEnabled)
@@ -119,7 +122,7 @@ struct DeviceSettingsView: View {
                         .luminareRoundingBehavior(bottom: true)
                     }
 
-                    latestReportSection
+                    latestReportView
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: max(0, geometry.size.height - 24), alignment: .top)
@@ -135,25 +138,90 @@ struct DeviceSettingsView: View {
         }
     }
 
-    private var latestReportSection: some View {
-        LuminareSection("Latest Report") {
-            HStack(spacing: 28) {
-                rotationKnob
+    private var detentControlLabel: some View {
+        HStack(spacing: 6) {
+            Text("Detents per rotation")
 
-                VStack(alignment: .leading, spacing: 8) {
-                    reportRow(symbol: buttonSymbol, title: #tk("Button"), value: buttonValue)
-                    reportRow(symbol: rotationSymbol, title: #tk("Rotation"), value: rotationValue)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                detentInfoIsPresented.toggle()
+            } label: {
+                Image(systemSymbol: .infoCircle)
+                    .foregroundStyle(.secondary)
+                    .contentShape(.circle)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity)
-            .frame(height: 116)
-            .opacity(isConnected ? 1 : 0.4)
-            .disabled(!isConnected)
-            .animation(.smooth(duration: 0.2), value: isConnected)
-            .luminareRoundingBehavior(top: true, bottom: true)
+            .buttonStyle(.plain)
+            .accessibilityLabel("About rotation modes")
+            .luminarePopover(
+                isPresented: $detentInfoIsPresented,
+                arrowEdge: .top,
+                shouldHideAnchor: false
+            ) {
+                rotationModesPopover
+            }
         }
+    }
+
+    private var rotationModesPopover: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Rotation modes")
+                .font(.headline)
+
+            rotationModeDescription(
+                systemName: "waveform.path",
+                title: #tk("Continuous"),
+                description: #tk("Responds smoothly to every movement. Sensitivity controls the response rate.")
+            )
+
+            Divider()
+
+            rotationModeDescription(
+                systemName: "circle.grid.3x3.fill",
+                title: #tk("Stepped"),
+                description: #tk("Responds once per detent. This setting controls the number of detents in one rotation.")
+            )
+        }
+        .padding(14)
+        .frame(width: 290, alignment: .leading)
+    }
+
+    private func rotationModeDescription(
+        systemName: String,
+        title: String,
+        description: String
+    ) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: systemName)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.tint)
+                .frame(width: 20, height: 20)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.callout.weight(.semibold))
+                Text(description)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var latestReportView: some View {
+        HStack(spacing: 24) {
+            rotationKnob
+
+            VStack(alignment: .leading, spacing: 6) {
+                reportRow(symbol: buttonSymbol, title: #tk("Button"), value: buttonValue)
+                reportRow(symbol: rotationSymbol, title: #tk("Rotation"), value: rotationValue)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .opacity(isConnected ? 1 : 0.4)
+        .disabled(!isConnected)
+        .animation(.smooth(duration: 0.2), value: isConnected)
     }
 
     private var rotationKnob: some View {
@@ -164,12 +232,12 @@ struct DeviceSettingsView: View {
             ForEach(0 ..< 18, id: \.self) { marker in
                 Capsule()
                     .fill(isButtonPressed ? AnyShapeStyle(selectedMarkerColor) : AnyShapeStyle(.secondary.opacity(0.45)))
-                    .frame(width: 2, height: 6)
-                    .offset(y: -35)
+                    .frame(width: 2, height: 5)
+                    .offset(y: -28)
                     .rotationEffect(.degrees(Double(marker) * 20))
             }
         }
-        .frame(width: 88, height: 88)
+        .frame(width: 72, height: 72)
         .rotationEffect(.degrees(Double(device.rawRotationDegrees)))
         .animation(.smooth(duration: 0.15), value: isButtonPressed)
         .accessibilityHidden(true)

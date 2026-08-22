@@ -27,9 +27,13 @@ nonisolated enum DeviceSettingsPresentation {
         report?.buttonState == .pressed
     }
 
-    static func rotationDirection(_ delta: Int) -> RotationDirection {
-        if delta > 0 { return .clockwise }
-        if delta < 0 { return .counterclockwise }
+    static func rotationDirection(_ delta: Double) -> RotationDirection {
+        if delta > 0 {
+            return .clockwise
+        }
+        if delta < 0 {
+            return .counterclockwise
+        }
         return .none
     }
 }
@@ -238,7 +242,7 @@ struct DeviceSettingsView: View {
             }
         }
         .frame(width: 72, height: 72)
-        .rotationEffect(.degrees(Double(device.rawRotationDegrees)))
+        .rotationEffect(.degrees(device.physicalRotationDegrees))
         .animation(.smooth(duration: 0.15), value: isButtonPressed)
         .accessibilityHidden(true)
     }
@@ -275,7 +279,7 @@ struct DeviceSettingsView: View {
     }
 
     private var rotationDirection: DeviceSettingsPresentation.RotationDirection {
-        DeviceSettingsPresentation.rotationDirection(device.latestPhysicalRotationDelta)
+        DeviceSettingsPresentation.rotationDirection(device.latestPhysicalRotationDegrees)
     }
 
     private var rotationSymbol: SFSymbol {
@@ -295,7 +299,11 @@ struct DeviceSettingsView: View {
     }
 
     private var isConnected: Bool {
-        if case .connected = device.connectionState { true } else { false }
+        if case .connected = device.connectionState {
+            true
+        } else {
+            false
+        }
     }
 
     private var connectionTitle: String {

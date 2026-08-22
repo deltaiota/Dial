@@ -8,13 +8,16 @@ struct SurfaceDialDeviceTests {
         let device = SurfaceDialDevice()
         defer { device.stop() }
 
-        device.accept(.init(buttonState: .released, rotationDelta: 3, timestamp: 1, bytes: Data([0x03])))
+        device.accept(
+            .init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data([0x01])),
+            subdivisionsPerRotation: 8
+        )
         device.accept(.init(buttonState: .pressed, rotationDelta: 0, timestamp: 2, bytes: Data([0x00])))
 
         #expect(device.lastReport?.rotationDelta == 0)
         #expect(device.lastReport?.buttonState == .pressed)
-        #expect(device.latestPhysicalRotationDelta == 3)
-        #expect(device.rawRotationDegrees == 3)
+        #expect(device.latestPhysicalRotationDegrees == 45)
+        #expect(device.physicalRotationDegrees == 45)
     }
 
     @Test func newerPhysicalRotationReplacesPreviousDirection() {
@@ -24,20 +27,26 @@ struct SurfaceDialDeviceTests {
         device.accept(.init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data()))
         device.accept(.init(buttonState: .released, rotationDelta: -2, timestamp: 2, bytes: Data()))
 
-        #expect(device.latestPhysicalRotationDelta == -2)
-        #expect(device.rawRotationDegrees == -1)
+        #expect(device.latestPhysicalRotationDegrees == -2)
+        #expect(device.physicalRotationDegrees == -1)
     }
 
-    @Test func accumulatesRawPhysicalRotation() {
+    @Test func physicalRotationSurvivesResolutionChanges() {
         let device = SurfaceDialDevice()
         defer { device.stop() }
 
-        device.accept(.init(buttonState: .released, rotationDelta: 4, timestamp: 1, bytes: Data()))
-        device.accept(.init(buttonState: .released, rotationDelta: -1, timestamp: 2, bytes: Data()))
+        device.accept(
+            .init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data()),
+            subdivisionsPerRotation: 8
+        )
+        device.accept(
+            .init(buttonState: .released, rotationDelta: -10, timestamp: 2, bytes: Data()),
+            subdivisionsPerRotation: 360
+        )
 
-        #expect(device.rawRotationDegrees == 3)
-        #expect(device.lastReport?.rotationDelta == -1)
-        #expect(device.latestPhysicalRotationDelta == -1)
+        #expect(device.physicalRotationDegrees == 35)
+        #expect(device.lastReport?.rotationDelta == -10)
+        #expect(device.latestPhysicalRotationDegrees == -10)
     }
 
     @Test func routesReversedInputWithoutChangingPhysicalReport() {
@@ -70,11 +79,11 @@ struct SurfaceDialDeviceTests {
             timestamp: 1,
             bytes: Data()
         )
-        device.process(report)
+        device.process(report, subdivisionsPerRotation: 8)
 
         #expect(routedDelta == -3)
         #expect(device.lastReport == report)
-        #expect(device.rawRotationDegrees == 3)
-        #expect(device.latestPhysicalRotationDelta == 3)
+        #expect(device.physicalRotationDegrees == 135)
+        #expect(device.latestPhysicalRotationDegrees == 135)
     }
 }

@@ -34,6 +34,10 @@ struct HIDDeviceManagerLifecycleTests {
         #expect(continuousRotation == [0x01, 0x00, 0x04, 0x00, 0x00])
         #expect(steppedPulse == [0x01, 0x00, 0x03, 0x00, 0x00])
         #expect(stoppedRotation == [0x01, 0x00, 0x02, 0x00, 0x00])
+        #expect(DialRotationFeedback.none.subdivisionsPerRotation == 360)
+        #expect(DialRotationFeedback.continuous.subdivisionsPerRotation == 360)
+        #expect(DialRotationFeedback.stepped(stepsPerRotation: 8).subdivisionsPerRotation == 8)
+        #expect(DialRotationFeedback.stepped(stepsPerRotation: 4000).subdivisionsPerRotation == 3600)
     }
 
     @Test func steppedHapticGateRejectsOverlappingPlayback() {

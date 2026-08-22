@@ -19,7 +19,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     enum Event {
         case connected(DeviceIdentity)
         case disconnected
-        case report(SurfaceDialReport)
+        case report(SurfaceDialReport, subdivisionsPerRotation: Int)
         case failure(HIDFailure)
     }
 
@@ -54,6 +54,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var isRunning = false
     private var restartAfterCancellation = false
     private var rotationFeedback: DialRotationFeedback = .none
+    private var inputSubdivisionsPerRotation = DialRotationFeedback.none.subdivisionsPerRotation
     private var steppedHapticGate = HapticPlaybackGate()
     private var steppedHapticRelease: DispatchWorkItem?
     private var continuousFeedbackIsPlaying = false
@@ -143,6 +144,7 @@ final class HIDDeviceManager: @unchecked Sendable {
             device = nil
             resetSteppedHapticPlayback()
             continuousFeedbackIsPlaying = false
+            inputSubdivisionsPerRotation = DialRotationFeedback.none.subdivisionsPerRotation
             self.manager = nil
             eventHandler?(.disconnected)
             if restartAfterCancellation {
@@ -197,6 +199,7 @@ final class HIDDeviceManager: @unchecked Sendable {
 
         self.device = nil
         resetSteppedHapticPlayback()
+        inputSubdivisionsPerRotation = DialRotationFeedback.none.subdivisionsPerRotation
         continuousFeedbackIsPlaying = false
         eventHandler?(.disconnected)
     }
@@ -221,7 +224,8 @@ final class HIDDeviceManager: @unchecked Sendable {
                         data,
                         reportID: UInt32(reportID),
                         timestamp: timestamp
-                    )
+                    ),
+                    subdivisionsPerRotation: inputSubdivisionsPerRotation
                 )
             )
         } catch {
@@ -251,11 +255,13 @@ final class HIDDeviceManager: @unchecked Sendable {
             stopContinuousFeedbackOnQueue()
         }
         rotationFeedback = feedback
-        send(
+        if send(
             Self.detentReport(for: feedback),
             type: kIOHIDReportTypeFeature,
             operation: .featureReport
-        )
+        ) {
+            inputSubdivisionsPerRotation = feedback.subdivisionsPerRotation
+        }
     }
 
     private func playSteppedHapticOnQueue(repetitions: UInt8) {
@@ -313,15 +319,11 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 
     static func detentReport(for feedback: DialRotationFeedback) -> [UInt8] {
-        let steps: UInt16
-        let mode: HapticsMode
-        switch feedback {
-        case .none, .continuous:
-            steps = 360
-            mode = .none
-        case let .stepped(stepsPerRotation):
-            steps = UInt16(clamping: min(max(stepsPerRotation, 1), 3600))
-            mode = .buzz
+        let steps = UInt16(feedback.subdivisionsPerRotation)
+        let mode: HapticsMode = if case .stepped = feedback {
+            .buzz
+        } else {
+            .none
         }
         return [
             0x01,
@@ -339,8 +341,13 @@ final class HIDDeviceManager: @unchecked Sendable {
         [0x01, repetitions - 1, mode.rawValue, 0x00, 0x00]
     }
 
-    private func send(_ report: [UInt8], type: IOHIDReportType, operation: HIDFailure.Operation) {
-        guard let device else { return }
+    @discardableResult
+    private func send(
+        _ report: [UInt8],
+        type: IOHIDReportType,
+        operation: HIDFailure.Operation
+    ) -> Bool {
+        guard let device else { return false }
         let result = report.withUnsafeBytes { bytes in
             IOHIDDeviceSetReport(
                 device,
@@ -350,9 +357,11 @@ final class HIDDeviceManager: @unchecked Sendable {
                 report.count
             )
         }
-        if result != kIOReturnSuccess {
+        guard result == kIOReturnSuccess else {
             eventHandler?(.failure(.init(operation: operation, code: result)))
+            return false
         }
+        return true
     }
 }
 

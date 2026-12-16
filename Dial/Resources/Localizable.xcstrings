@@ -25,33 +25,14 @@
     "DEBUG" : {
 
     },
+    "Detents per rotation" : {
+
+    },
     "Dial" : {
 
     },
     "Dial Input Inspector" : {
 
-    },
-    "DialMenuRotationMode.Title.actionRing" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Action Ring"
-          }
-        }
-      }
-    },
-    "DialMenuRotationMode.Title.selectionFan" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selection Fan"
-          }
-        }
-      }
     },
     "Enable an action in Actions to preview the Dial menu." : {
 
@@ -107,30 +88,14 @@
     "Reverse direction" : {
 
     },
+    "Rotation modes" : {
+
+    },
     "Single only" : {
 
     },
-    "ThemeColorMode.Title.custom" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom"
-          }
-        }
-      }
-    },
-    "ThemeColorMode.Title.system" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System"
-          }
-        }
-      }
+    "steps" : {
+
     },
     "This action supports the following Dial inputs." : {
 

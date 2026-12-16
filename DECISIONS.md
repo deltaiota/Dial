@@ -1,4 +1,4 @@
-# Dial design decisions
+# Dial Design Decisions
 
 These decisions date from 7–8 August 2026. See the [README](README.md) for setup and controls.
 

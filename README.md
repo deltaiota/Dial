@@ -4,7 +4,7 @@
 
 Dial is a macOS menu bar app for Microsoft Surface Dial. Turn the dial to scroll, adjust volume or brightness, control playback or switch apps. A separate adapter adds timeline controls for DaVinci Resolve.
 
-## Run from source
+## Run from Source
 
 Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) so that both the host and the optional adapter are available. Choose the **Dial** scheme, select **My Mac** and run. The host works without the Resolve adapter.
 
@@ -13,7 +13,7 @@ Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace]
 3. In **General → Permissions**, grant Accessibility access for actions that send input to other apps.
 4. Open **Actions** to add or reorder actions. Switch to the app you want to control: the available actions depend on the frontmost app.
 
-## Choose an action
+## Choose an Action
 
 Hold the dial still until the circular menu appears. Turn to highlight an action, then release to select it. Turning **before** the menu opens sends a press-and-turn gesture instead. Change the delay in **General → Gesture Recognition**.
 

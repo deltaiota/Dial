@@ -2,7 +2,7 @@
 
 These decisions date from 7–8 August 2026. See the [README](README.md) for setup and controls.
 
-## One process owns the dial
+## One Process Owns the Dial
 
 The host opens only the Surface Dial (`045E:091B`) with exclusive access through `IOHIDManager`. Extensions receive gestures, not device handles. The host also owns Accessibility permission and sends system input on behalf of adapters.
 
@@ -10,19 +10,19 @@ The host opens only the Surface Dial (`045E:091B`) with exclusive access through
 
 The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. An unrelated or malformed report is not a disconnect.
 
-## Distinguish clicks, holds and turns
+## Distinguish Clicks, Holds and Turns
 
 [Gesture recognition](Dial/Gestures/DialGestureRecognizer.swift) uses the selected action’s click policy. A single-click action can fire immediately. When single and double clicks are exclusive, the recognizer defers the first click rather than firing it and trying to undo it. An additive double click keeps the first action.
 
 Turning while pressed cancels the pending menu. Holding still opens it; releasing commits the selection. Menu sensitivity scales the physical angle before the recognizer compares it with `360° / action count`. Keeping the unused angle makes small successive movements count. The menu keeps an unbounded selection position so the last item can advance to the first without animating backward.
 
-## Route actions by application
+## Route Actions by Application
 
 [The router](Dial/Actions/ActionRouter.swift) looks up stable action IDs for the frontmost app, falling back to the global order. Provider defaults and user overrides determine which actions are compatible. A rename or reorder must not break an assignment.
 
 [Action input](Dial/Actions/ActionInputTransformer.swift) is separate from menu navigation. Continuous actions use sensitivity and carry fractional movement between reports. Stepped actions use detents per rotation. Reversing direction twice cancels out: the device setting applies first, then the Actions and individual action settings. The latter two don’t reverse the menu. Action feedback requires both the global and per-action haptic settings.
 
-## Isolate adapters from the host
+## Isolate Adapters from the Host
 
 Each adapter is a sandboxed, non-UI ExtensionKit extension in its own containing app. Use the `com.apple.product-type.extensionkit-extension` target type; legacy app-extension targets don’t participate in this discovery path. The user approves adapters in the system extension browser.
 
@@ -30,20 +30,20 @@ Each adapter is a sandboxed, non-UI ExtensionKit extension in its own containing
 
 [DialAdapterKit](Packages/DialAdapterKit/) defines the versioned binary property-list messages sent over XPC. The Resolve bridge and XPC transport each time out after three seconds so an unavailable app can’t hold up input indefinitely.
 
-### Why Resolve uses Python
+### Why Resolve Uses Python
 
 Blackmagic provides a scripting API for Python and Lua. The [Resolve adapter](Adapters/Resolve/) keeps one Python process running rather than starting an interpreter for each movement. [The bridge](Adapters/Resolve/ResolveBridge/resolve_bridge.py) talks to Resolve. [Swift](Adapters/Resolve/Packages/ResolveAdapterCore/) handles SMPTE timecode, drop-frame conversion and timeline bounds.
 
 Frame and second actions read and set timeline timecode. Edit navigation, playback and shuttle controls request key events from the host. Unit tests cover the conversion and bridge logic; verifying playhead movement requires a running Resolve instance that accepts external scripts.
 
-## Windows, settings and localization
+## Windows, Settings and Localization
 
 - AppKit owns the settings window and the nonactivating, click-through menu panel. The settings preview and the panel share `DialMenuView`, so the preview uses the same selection geometry. Removing the preview column lets Luminare resize the window to its content.
 - Optional window effects are isolated in [WindowEffects.swift](Dial/Private%20APIs/WindowEffects.swift). Device handling, focus and actions must work without private APIs.
 - Request Accessibility access only after a user action. Refresh authorization when macOS reports a change and when Dial becomes active.
 - Use Defaults for typed preferences, LaunchAtLogin for the login item and SFSafeSymbols for symbol names. SwiftUI literals and TranslateKit’s `#tk` cover visible text. Never localize bundle IDs, adapter IDs, symbol names or protocol values.
 
-## Dependencies and references
+## Dependencies and References
 
 The [project specification](project.yml) follows Luminare’s `main` branch during development. Pin a tested revision before release. Format Swift changes with SwiftFormat before validation.
 

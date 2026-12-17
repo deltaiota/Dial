@@ -42,6 +42,12 @@ nonisolated struct ActionInputTransformer {
     private var activeActionID: UUID?
     private var activeRotationIsPressed: Bool?
     private var rotationRemainder = 0.0
+    private let stepsPerRotation: Int
+
+    init(stepsPerRotation: Double = SteppedRotationConfiguration.defaultStepsPerRotation) {
+        self.stepsPerRotation = SteppedRotationConfiguration.normalizedStepsPerRotation(stepsPerRotation)
+    }
+
     mutating func transform(
         _ gesture: DialGesture,
         for action: DialAction,
@@ -99,15 +105,16 @@ nonisolated struct ActionInputTransformer {
             actionsDirectionReversed: actionsDirectionReversed,
             actionDirectionReversed: action.directionReversed
         )
-        let sensitivity = action.effectiveSensitivity
-        // Live Surface Dial input is already quantized to the configured hardware detents.
-        // Treat each raw tick as a logical step instead of quantizing it against 360 again.
-        let scaledDelta = Double(delta) * direction * sensitivity + rotationRemainder
-        let emittedDelta = Int(scaledDelta.rounded(.towardZero))
-        rotationRemainder = scaledDelta - Double(emittedDelta)
+        let stepped = action.rotationInputMode == .stepped
+        let scale = direction * (stepped ? Double(stepsPerRotation) : action.effectiveSensitivity)
+        let threshold = stepped ? 360.0 / action.effectiveSensitivity : 1.0
+        // Accumulate before dividing so non-divisors of 360 still yield exactly one turn's steps.
+        rotationRemainder += Double(delta) * scale
+        let emittedDelta = Int(rotationRemainder / threshold)
         guard emittedDelta != 0 else { return nil }
+        rotationRemainder -= Double(emittedDelta) * threshold
 
-        let transformedVelocity = velocity * direction * sensitivity
+        let transformedVelocity = velocity * scale / threshold
 
         return isPressed
             ? .pressRotation(delta: emittedDelta, velocity: transformedVelocity)

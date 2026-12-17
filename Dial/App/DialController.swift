@@ -51,17 +51,21 @@ final class DialController {
             #endif
             return router?.currentAction?.clickPolicy ?? .singleOnly
         }
-        recognizer.configurationProvider = {
+        recognizer.configurationProvider = { [weak router] in
             .init(
                 pressHoldDelay: .milliseconds(Int(Defaults[.gesturePressDelayMilliseconds].rounded())),
                 menuHoldDelay: .milliseconds(Int(Defaults[.gestureMenuDelayMilliseconds].rounded())),
                 doubleClickInterval: .milliseconds(
                     Int(Defaults[.gestureDoubleClickIntervalMilliseconds].rounded())
-                )
+                ),
+                rotationInputMode: router?.currentAction?.rotationInputMode ?? .continuous
             )
         }
         device.onReport = { [weak recognizer] report in
             recognizer?.process(report)
+        }
+        device.onDisconnect = { [weak recognizer] in
+            recognizer?.cancel()
         }
         applicationObserver.didChange = { [weak router] application in
             router?.applicationDidChange(to: application?.bundleIdentifier)
@@ -101,7 +105,6 @@ final class DialController {
                 gestureHandler: gestureHandler,
                 clickPolicy: clickPolicy
             )
-            device.configureRotationFeedback(.none)
         }
 
         func endDebugCapture() {

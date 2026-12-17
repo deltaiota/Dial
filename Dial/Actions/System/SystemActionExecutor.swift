@@ -31,6 +31,9 @@ final class SystemActionExecutor {
     }
 
     func perform(_ gesture: DialGesture, for action: DialAction, hapticsEnabled: Bool) {
+        if hapticsEnabled, action.rotationInputMode == .stepped, gesture.rotationDelta != nil {
+            device.playSteppedHaptic()
+        }
         switch action.kind {
         case let .scroll(configuration):
             performScroll(gesture, configuration: configuration, hapticsEnabled: hapticsEnabled)

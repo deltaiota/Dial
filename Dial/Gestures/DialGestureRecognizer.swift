@@ -10,6 +10,7 @@ final class DialGestureRecognizer {
         var clickRotationTolerance = 5
         var releasedRotationDelay: Duration = .milliseconds(24)
         var velocityResetDelay: Duration = .milliseconds(250)
+        var rotationInputMode: DialRotationInputMode = .continuous
     }
 
     var handler: ((DialGesture) -> Void)?
@@ -171,16 +172,23 @@ final class DialGestureRecognizer {
             rotatedWhilePressed = true
             menuTask?.cancel()
             menuTask = nil
-            handler?(.pressRotation(delta: delta, velocity: velocity))
+            let movement = delta + pendingPressedRotation
+            pendingPressedRotation = 0
+            if movement != 0 {
+                handler?(.pressRotation(delta: movement, velocity: velocity))
+            }
             return
         }
 
         pendingPressedRotation += delta
+        let configuration = configuration
         let tolerance = max(0, configuration.clickRotationTolerance)
         guard abs(pendingPressedRotation) > tolerance else { return }
 
-        let direction = pendingPressedRotation > 0 ? 1 : -1
-        let emittedDelta = pendingPressedRotation - direction * tolerance
+        // A full first detent includes the movement that disambiguated the press from a click.
+        let slop = configuration.rotationInputMode == .stepped ? 0 : tolerance
+        let emittedDelta = pendingPressedRotation - pendingPressedRotation.signum() * slop
+        pendingPressedRotation = 0
         rotatedWhilePressed = true
         cancelHoldTasks()
         activatePressing()
@@ -223,7 +231,9 @@ final class DialGestureRecognizer {
         guard !pressingIsActive else { return }
         flushPendingClickBeforePressIfNeeded()
         pressingIsActive = true
-        pendingPressedRotation = 0
+        if configuration.rotationInputMode == .continuous {
+            pendingPressedRotation = 0
+        }
         handler?(.pressingChanged(isPressed: true, followsClick: pressFollowsClick))
     }
 

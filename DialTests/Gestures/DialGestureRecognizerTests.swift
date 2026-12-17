@@ -149,6 +149,24 @@ struct DialGestureRecognizerTests {
         #expect(gestures[3] == .interactionEnded)
     }
 
+    @Test func steppedPressKeepsFirstDetentWithoutTurningClickJitterIntoSteps() {
+        let recognizer = DialGestureRecognizer(configuration: .init(rotationInputMode: .stepped))
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+        recognizer.process(report(button: .pressed, delta: 4))
+        recognizer.process(report(button: .released))
+        #expect(gestures == [.click])
+        recognizer.process(report(button: .pressed, delta: -3))
+        recognizer.process(report(button: .pressed, delta: -42))
+        guard case let .pressRotation(delta, _) = gestures.last else {
+            Issue.record("Expected a pressed turn")
+            return
+        }
+        #expect(delta == -45)
+        recognizer.process(report(button: .released))
+        #expect(gestures.last == .interactionEnded)
+    }
+
     @Test func releasedMicroRotationImmediatelyBeforePressBecomesClickSlop() async {
         let recognizer = makeRecognizer(policy: .singleOnly)
         var gestures: [DialGesture] = []

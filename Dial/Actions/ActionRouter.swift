@@ -23,7 +23,7 @@ final class ActionRouter {
     private let systemExecutor: SystemActionExecutor
     private let adapterExecutor: AdapterActionExecutor
     private let device: SurfaceDialDevice
-    private var inputTransformer = ActionInputTransformer()
+    private var inputTransformer = ActionInputTransformer(stepsPerRotation: Defaults[.steppedActionStepsPerRotation])
 
     init(
         systemExecutor: SystemActionExecutor? = nil,
@@ -54,13 +54,11 @@ final class ActionRouter {
         case .menuBegan:
             inputTransformer.reset()
             systemExecutor.cancelAll()
-            device.configureRotationFeedback(.none)
             menuIsPresented = true
         case let .menuChanged(delta):
             selectRelative(delta)
         case .menuCommitted:
             menuIsPresented = false
-            synchronizeRotationFeedback()
         case .clickPending:
             guard let currentAction,
                   ActionInputResolver.hapticsEnabled(
@@ -72,7 +70,6 @@ final class ActionRouter {
         case .cancelled:
             inputTransformer.reset()
             menuIsPresented = false
-            synchronizeRotationFeedback()
             systemExecutor.cancelAll()
             adapterExecutor.cancel()
         default:
@@ -88,8 +85,6 @@ final class ActionRouter {
                 globalEnabled: Defaults[.globalHapticsEnabled],
                 actionEnabled: currentAction.hapticsEnabled
             )
-            let feedback = hapticsEnabled ? automaticRotationFeedback(for: currentAction) : .none
-            device.configureRotationFeedback(feedback)
             switch currentAction.kind {
             case let .adapter(configuration):
                 adapterExecutor.perform(
@@ -119,10 +114,10 @@ final class ActionRouter {
         selectionPosition += abs(forward) <= abs(backward) ? forward : backward
         selectedIndex = index
         Defaults[.currentActionID] = id
-        synchronizeRotationFeedback()
     }
 
     func reloadActions() {
+        let previousAction = currentAction
         systemExecutor.cancelAll()
         let storedCatalog = Defaults[.systemActions]
         let catalog = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: storedCatalog)
@@ -145,8 +140,10 @@ final class ActionRouter {
             Defaults[.currentActionID] = actions.first?.id
         }
         selectionPosition = selectedIndex
-        inputTransformer.reset()
-        synchronizeRotationFeedback()
+        // Command-Tab changes the frontmost app at each step, not the ongoing turn.
+        if currentAction != previousAction || currentAction?.rotationInputMode != .stepped {
+            inputTransformer.reset()
+        }
     }
 
     private func selectRelative(_ delta: Int) {
@@ -163,45 +160,8 @@ final class ActionRouter {
         }
     }
 
-    func refreshRotationFeedback() {
-        synchronizeRotationFeedback()
-    }
-
-    private func effectiveRotationFeedback(for action: DialAction) -> DialRotationFeedback {
-        guard ActionInputResolver.hapticsEnabled(
-            globalEnabled: Defaults[.globalHapticsEnabled],
-            actionEnabled: action.hapticsEnabled
-        ) else { return .none }
-        return automaticRotationFeedback(for: action)
-    }
-
-    private func automaticRotationFeedback(for action: DialAction) -> DialRotationFeedback {
-        if case .adapter = action.kind { return .none }
-        if case .none = action.kind { return .none }
-        return switch action.rotationInputMode {
-        case .continuous:
-            .continuous
-        case .stepped:
-            .stepped(stepsPerRotation: steppedRotationStepsPerRotation)
-        }
-    }
-
-    private var steppedRotationStepsPerRotation: Int {
-        SteppedRotationConfiguration.normalizedStepsPerRotation(
-            Defaults[.steppedActionStepsPerRotation]
-        )
-    }
-
-    private func synchronizeRotationFeedback() {
-        if menuIsPresented {
-            device.configureRotationFeedback(.none)
-            return
-        }
-        guard let currentAction else {
-            device.configureRotationFeedback(.none)
-            return
-        }
-        device.configureRotationFeedback(effectiveRotationFeedback(for: currentAction))
+    func setStepsPerRotation(_ steps: Double) {
+        inputTransformer = ActionInputTransformer(stepsPerRotation: steps)
     }
 
     private func isActionAvailable(_ action: DialAction) -> Bool {

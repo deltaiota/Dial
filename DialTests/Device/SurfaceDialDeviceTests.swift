@@ -8,11 +8,8 @@ struct SurfaceDialDeviceTests {
         let device = SurfaceDialDevice()
         defer { device.stop() }
 
-        device.accept(
-            .init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data([0x01])),
-            subdivisionsPerRotation: 8
-        )
-        device.accept(.init(buttonState: .pressed, rotationDelta: 0, timestamp: 2, bytes: Data([0x00])))
+        device.process(.init(buttonState: .released, rotationDelta: 45, timestamp: 1, bytes: Data()))
+        device.process(.init(buttonState: .pressed, rotationDelta: 0, timestamp: 2, bytes: Data()))
 
         #expect(device.lastReport?.rotationDelta == 0)
         #expect(device.lastReport?.buttonState == .pressed)
@@ -24,29 +21,39 @@ struct SurfaceDialDeviceTests {
         let device = SurfaceDialDevice()
         defer { device.stop() }
 
-        device.accept(.init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data()))
-        device.accept(.init(buttonState: .released, rotationDelta: -2, timestamp: 2, bytes: Data()))
+        device.process(.init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data()))
+        device.process(.init(buttonState: .released, rotationDelta: -2, timestamp: 2, bytes: Data()))
 
         #expect(device.latestPhysicalRotationDegrees == -2)
         #expect(device.physicalRotationDegrees == -1)
     }
 
-    @Test func physicalRotationSurvivesResolutionChanges() {
-        let device = SurfaceDialDevice()
-        defer { device.stop() }
+    @Test(arguments: [true, false])
+    func physicalReportTracksMotionBetweenReversedSteps(haptics: Bool) throws {
+        let device = SurfaceDialDevice(directionReversedProvider: { true })
+        let recognizer = DialGestureRecognizer()
+        var transformer = ActionInputTransformer(stepsPerRotation: 8)
+        var action = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        action.sensitivity = 0.5
+        action.hapticsEnabled = haptics
+        var steps: [Int] = []
+        device.onReport = { recognizer.process($0) }
+        recognizer.handler = { input in
+            if case let .rotation(delta, _) = transformer.transform(input, for: action, actionsDirectionReversed: false) {
+                steps.append(delta)
+            }
+        }
 
-        device.accept(
-            .init(buttonState: .released, rotationDelta: 1, timestamp: 1, bytes: Data()),
-            subdivisionsPerRotation: 8
-        )
-        device.accept(
-            .init(buttonState: .released, rotationDelta: -10, timestamp: 2, bytes: Data()),
-            subdivisionsPerRotation: 360
-        )
-
-        #expect(device.physicalRotationDegrees == 35)
-        #expect(device.lastReport?.rotationDelta == -10)
-        #expect(device.latestPhysicalRotationDegrees == -10)
+        device.process(.init(buttonState: .released, rotationDelta: 10, timestamp: 1, bytes: Data()))
+        #expect(device.physicalRotationDegrees == 10)
+        #expect(steps.isEmpty)
+        device.process(.init(buttonState: .released, rotationDelta: -7, timestamp: 2, bytes: Data()))
+        #expect(device.physicalRotationDegrees == 3)
+        #expect(device.latestPhysicalRotationDegrees == -7)
+        #expect(steps.isEmpty)
+        device.process(.init(buttonState: .released, rotationDelta: 87, timestamp: 3, bytes: Data()))
+        #expect(device.physicalRotationDegrees == 90)
+        #expect(steps == [-1])
     }
 
     @Test func routesReversedInputWithoutChangingPhysicalReport() {
@@ -79,11 +86,11 @@ struct SurfaceDialDeviceTests {
             timestamp: 1,
             bytes: Data()
         )
-        device.process(report, subdivisionsPerRotation: 8)
+        device.process(report)
 
         #expect(routedDelta == -3)
         #expect(device.lastReport == report)
-        #expect(device.physicalRotationDegrees == 135)
-        #expect(device.latestPhysicalRotationDegrees == 135)
+        #expect(device.physicalRotationDegrees == 3)
+        #expect(device.latestPhysicalRotationDegrees == 3)
     }
 }

@@ -1,6 +1,6 @@
 # Dial Design Decisions
 
-These decisions date from 7–8 August 2026. See the [README](README.md) for setup and controls.
+See the [README](README.md) for setup and controls.
 
 ## One Process Owns the Dial
 
@@ -9,6 +9,8 @@ The host opens only the Surface Dial (`045E:091B`) with exclusive access through
 [Device management](Dial/Device/HIDDeviceManager.swift) uses one serial queue for matching, removal, timestamped reports, feature reports and cancellation. A reconnect waits for the old manager to finish cancelling. Callbacks must check the manager identity so a late removal can’t close the replacement session. This avoids a polling loop.
 
 The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. An unrelated or malformed report is not a disconnect.
+
+The Dial reports 360 units per turn for every action. Hardware detents would hide movement between steps, so the Device page reads degrees before gesture recognition or reversal. Stepped actions accumulate that movement in software and request a haptic pulse only when a step fires. Turning feedback off doesn’t change the step size.
 
 ## Distinguish Clicks, Holds and Turns
 

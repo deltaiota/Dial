@@ -363,20 +363,46 @@ struct DialActionTests {
         #expect(applications.rotationInputMode == .stepped)
     }
 
-    @Test func steppedRotationEmitsEveryHardwareDetent() {
-        var transformer = ActionInputTransformer()
-        let action = DialAction(
-            name: "Applications",
-            symbol: .squareOnSquare,
-            kind: .missionControl,
-            inputDescriptions: inputDescriptions
-        )
+    @Test(arguments: [4, 6, 7, 8, 19, 36])
+    func fullTurnsPreserveEveryStepInBothDirections(steps: Int) throws {
+        let action = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        var transformer = ActionInputTransformer(stepsPerRotation: Double(steps))
+        for direction in [1, -1] {
+            var total = 0
+            for degree in 1 ... 360 {
+                if case let .rotation(delta, _) = transformer.transform(
+                    .rotation(delta: direction, velocity: 0),
+                    for: action,
+                    actionsDirectionReversed: false
+                ) {
+                    total += delta
+                }
+                #expect(total == direction * (degree * steps / 360))
+            }
+        }
+    }
 
-        #expect(transformer.transform(
-            .rotation(delta: 1, velocity: 9),
-            for: action,
-            actionsDirectionReversed: false
-        ) == .rotation(delta: 1, velocity: 9))
+    @Test func lowSensitivityAccumulatesSmallReportsToAnExactDetent() throws {
+        var action = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        action.sensitivity = 0.1
+        var transformer = ActionInputTransformer(stepsPerRotation: 8)
+        for degree in 1 ... 450 {
+            let output = transformer.transform(.rotation(delta: 1, velocity: 450), for: action, actionsDirectionReversed: false)
+            #expect(output == (degree == 450 ? .rotation(delta: 1, velocity: 1) : nil))
+        }
+    }
+
+    @Test func steppedRotationCarriesOvershootButNotCancellation() throws {
+        let action = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        var transformer = ActionInputTransformer(stepsPerRotation: 8)
+        func rotate(_ delta: Int) -> DialGesture? {
+            transformer.transform(.rotation(delta: delta, velocity: 90), for: action, actionsDirectionReversed: true)
+        }
+        #expect(rotate(100) == .rotation(delta: -2, velocity: -2))
+        #expect(rotate(35) == .rotation(delta: -1, velocity: -2))
+        #expect(rotate(44) == nil)
+        _ = transformer.transform(.cancelled, for: action, actionsDirectionReversed: true)
+        #expect(rotate(1) == nil)
     }
 
     @Test func steppedRotationResetsFractionalRemainderAcrossPressState() {
@@ -390,20 +416,20 @@ struct DialActionTests {
         )
 
         #expect(transformer.transform(
-            .rotation(delta: 1, velocity: 0),
+            .rotation(delta: -45, velocity: 0),
             for: action,
             actionsDirectionReversed: false
         ) == nil)
         #expect(transformer.transform(
-            .pressRotation(delta: -1, velocity: -90),
+            .pressRotation(delta: -45, velocity: -90),
             for: action,
             actionsDirectionReversed: false
         ) == nil)
         #expect(transformer.transform(
-            .pressRotation(delta: -1, velocity: -90),
+            .pressRotation(delta: -45, velocity: -90),
             for: action,
             actionsDirectionReversed: false
-        ) == .pressRotation(delta: -1, velocity: -45))
+        ) == .pressRotation(delta: -1, velocity: -1))
     }
 
     @Test func steppedRotationConfigurationClampsAndRounds() {

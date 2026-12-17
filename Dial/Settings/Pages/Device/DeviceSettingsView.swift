@@ -135,10 +135,10 @@ struct DeviceSettingsView: View {
             .luminareFormLayout(.none)
         }
         .onChange(of: hapticsEnabled) {
-            ActionRouter.shared.refreshRotationFeedback()
+            if !hapticsEnabled { device.stopContinuousFeedback() }
         }
         .onChange(of: steppedActionStepsPerRotation) {
-            ActionRouter.shared.refreshRotationFeedback()
+            ActionRouter.shared.setStepsPerRotation(steppedActionStepsPerRotation)
         }
     }
 

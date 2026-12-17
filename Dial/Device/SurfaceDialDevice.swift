@@ -2,23 +2,6 @@ import Defaults
 import Foundation
 import Observation
 
-nonisolated enum DialRotationFeedback: Equatable {
-    case none
-    case stepped(stepsPerRotation: Int)
-    case continuous
-}
-
-nonisolated extension DialRotationFeedback {
-    var subdivisionsPerRotation: Int {
-        switch self {
-        case .none, .continuous:
-            360
-        case let .stepped(stepsPerRotation):
-            min(max(stepsPerRotation, 1), 3600)
-        }
-    }
-}
-
 @MainActor
 @Observable
 final class SurfaceDialDevice {
@@ -37,6 +20,7 @@ final class SurfaceDialDevice {
     private(set) var latestPhysicalRotationDegrees = 0.0
 
     var onReport: (@MainActor (SurfaceDialReport) -> Void)?
+    var onDisconnect: (@MainActor () -> Void)?
     #if DEBUG
         var onRawReport: (@MainActor (SurfaceDialReport) -> Void)?
     #endif
@@ -68,6 +52,7 @@ final class SurfaceDialDevice {
     func stop() {
         manager.stop()
         connectionState = .stopped
+        lastReport = nil
         latestPhysicalRotationDegrees = 0
     }
 
@@ -88,51 +73,34 @@ final class SurfaceDialDevice {
         manager.stopContinuousFeedback()
     }
 
-    func configureRotationFeedback(_ feedback: DialRotationFeedback) {
-        manager.configureRotationFeedback(feedback)
-    }
-
     private func handle(_ event: HIDDeviceManager.Event) {
         switch event {
         case let .connected(identity):
             connectionState = .connected(identity)
         case .disconnected:
+            lastReport = nil
             latestPhysicalRotationDegrees = 0
             if connectionState != .stopped {
                 connectionState = .discovering
+                onDisconnect?()
             }
-        case let .report(report, subdivisionsPerRotation):
-            process(report, subdivisionsPerRotation: subdivisionsPerRotation)
+        case let .report(report):
+            process(report)
         case let .failure(failure):
             connectionState = .failed(failure)
         }
     }
 
-    func process(_ report: SurfaceDialReport, subdivisionsPerRotation: Int = 360) {
+    func process(_ report: SurfaceDialReport) {
+        lastReport = report
+        if report.rotationDelta != 0 {
+            latestPhysicalRotationDegrees = Double(report.rotationDelta)
+            physicalRotationDegrees += latestPhysicalRotationDegrees
+        }
         #if DEBUG
             onRawReport?(report)
         #endif
-        accept(report, subdivisionsPerRotation: subdivisionsPerRotation)
         onReport?(Self.routedReport(report, directionReversed: directionReversedProvider()))
-    }
-
-    func accept(_ report: SurfaceDialReport, subdivisionsPerRotation: Int = 360) {
-        lastReport = report
-        guard report.rotationDelta != 0 else { return }
-
-        let physicalDelta = Self.physicalRotationDelta(
-            rawDelta: report.rotationDelta,
-            subdivisionsPerRotation: subdivisionsPerRotation
-        )
-        physicalRotationDegrees += physicalDelta
-        latestPhysicalRotationDegrees = physicalDelta
-    }
-
-    nonisolated static func physicalRotationDelta(
-        rawDelta: Int,
-        subdivisionsPerRotation: Int
-    ) -> Double {
-        Double(rawDelta) * 360 / Double(max(1, subdivisionsPerRotation))
     }
 
     nonisolated static func routedReport(

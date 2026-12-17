@@ -4,14 +4,14 @@ import SFSafeSymbols
 enum ActionHUD {
     case gauge(ActionGauge)
     case steps(symbol: SFSymbol, detents: ActionDetents)
-    case hue(ActionHue, original: ActionHue? = nil)
+    case color(HubColorSelection)
     case symbol(SFSymbol, label: String)
     case readout(value: String, subtitle: String?)
     case playback(PlaybackState)
     case mediaNotice(MediaNotice)
 
     var usesOuterPlate: Bool {
-        if case .hue = self { return true }
+        if case .color = self { return true }
         return false
     }
 }
@@ -48,18 +48,4 @@ struct ActionDetents {
         let remainder = position % count
         self.position = remainder < 0 ? remainder + count : remainder
     }
-}
-
-struct ActionHue {
-    let turns: Double
-    let saturation: Double
-    let brightness: Double
-
-    init(turns: Double, saturation: Double = 1, brightness: Double = 1) {
-        self.turns = turns - floor(turns)
-        self.saturation = saturation
-        self.brightness = brightness
-    }
-
-    var degrees: Int { Int((turns * 360).rounded()) % 360 }
 }

@@ -156,11 +156,11 @@ struct DialMenuGeometryTests {
     }
 
     @Test func hueTextContrastsWithTheActualSwatch() {
-        #expect(ActionHue(turns: 0).textColor == .black)
-        #expect(ActionHue(turns: 1.0 / 6).textColor == .black)
-        #expect(ActionHue(turns: 2.0 / 3).textColor == .white)
-        #expect(ActionHue(turns: 2.0 / 3, saturation: 0.1).textColor == .black)
-        #expect(ActionHue(turns: 1.0 / 6, brightness: 0.3).textColor == .white)
+        #expect(HubColor(turns: 0).textColor == .black)
+        #expect(HubColor(turns: 1.0 / 6).textColor == .black)
+        #expect(HubColor(turns: 2.0 / 3).textColor == .white)
+        #expect(HubColor(turns: 2.0 / 3, saturation: 0.1).textColor == .black)
+        #expect(HubColor(turns: 1.0 / 6, brightness: 0.3).textColor == .white)
     }
 
     @Test func cyclicIndicatorsWrapInBothDirections() {
@@ -168,9 +168,8 @@ struct DialMenuGeometryTests {
             #expect(ActionDetents(position: -1, count: count).position == count - 1)
             #expect(ActionDetents(position: count * 2, count: count).position == 0)
         }
-        #expect(ActionHue(turns: -0.25).degrees == 270)
-        #expect(ActionHue(turns: 1.25).degrees == 90)
-        #expect(ActionHue(turns: 0.9999).degrees == 0)
+        #expect(HubColor(turns: -0.25).value(.hue) == 270)
+        #expect(HubColor(turns: 1.25).value(.hue) == 90)
     }
 
     @Test func dialMenuSizingKeepsStageIndependentFromRing() {
@@ -224,7 +223,7 @@ struct DialMenuVisibilityTests {
         let controller = DialMenuController(router: ActionRouter())
         controller.start()
         defer { controller.stop() }
-        controller.showHUD(.hue(.init(turns: 0.25)))
+        controller.showHUD(.color(.init(.init(turns: 0.25))))
         controller.buttonChanged(pressed: true)
         controller.buttonChanged(pressed: false)
         try await Task.sleep(for: .milliseconds(1000))

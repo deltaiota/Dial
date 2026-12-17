@@ -45,8 +45,8 @@ struct ActionHUDReadout: View {
                 }
             }
             .accessibilityElement(children: .combine)
-        case let .hue(hue, original):
-            ActionHubHueReadout(hue: hue, original: original, size: size)
+        case let .color(selection):
+            ActionHubColorReadout(selection: selection, size: size)
         case let .playback(state):
             playback(state)
         case let .mediaNotice(notice):

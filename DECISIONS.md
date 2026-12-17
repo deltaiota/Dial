@@ -34,7 +34,7 @@ Debug Dial can opt into a single local simulator connection instead of opening B
 
 The host draws action feedback and the menu on the same glass stage. Bounded values use an arc, cyclic detents use a single selected dot, and hue uses the full outer plate. Track the input directly rather than animating through intermediate values. A command symbol confirms what was sent, not an unverified player state. Adapter timecodes appear during the action; replies from a previous session cannot reopen the Hub.
 
-In Debug, **Action Hub** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** keeps the original color in a smaller circle while the large circle follows the Dial. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
+In Debug, **Action Hub** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** freezes the original color in a separate circle below the current one. Choose HSB, sRGB, CIE L*a*b* or XYZ and a channel to edit. Hue wraps; other channels stop at their limits. **Alpha** adds an opacity channel without resetting transparency when hidden. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
 
 ## Isolate Adapters from the Host
 

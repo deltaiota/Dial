@@ -10,16 +10,14 @@
         @Default(.dialMenuThickness) private var thickness
         @Default(.steppedActionStepsPerRotation) private var steps
         @State private var simulatePress = false
-        @State private var original: ActionHue?
 
         var body: some View {
             let progress = model.previewRotation / 360
             let count = SteppedRotationConfiguration.normalizedStepsPerRotation(steps)
             let pressed = model.physicalButtonIsPressed || simulatePress
             let frame = Int(progress * 24 * 60)
-            let current = ActionHue(turns: progress)
-            let hue = ActionHUD.hue(current, original: original)
-            VStack(spacing: 20) {
+            let color = ActionHUD.color(model.previewColor)
+            VStack(spacing: 12) {
                 HStack(spacing: 24) {
                     stage(.gauge(.volume(level: Float(progress), muted: pressed)))
                     stage(.steps(symbol: .keyboard, detents: .init(position: Int(progress * Double(count)), count: count)))
@@ -28,8 +26,8 @@
                 HStack(spacing: 24) {
                     stage(.symbol(pressed ? .backwardEndFill : .forwardEndFill, label: pressed ? #tk("Previous track") : #tk("Next track")))
                     ZStack {
-                        ActionHubExpandedStage(size: size, thickness: thickness, hud: hue, isPresented: true) {}
-                        stage(hue)
+                        ActionHubExpandedStage(size: size, thickness: thickness, hud: color, isPresented: true) {}
+                        stage(color)
                     }
                     stage(.readout(
                         value: String(format: "01:%02d:%02d:%02d", frame / 1440, frame / 24 % 60, frame % 24),
@@ -37,15 +35,20 @@
                     ))
                 }
                 HStack(spacing: 16) {
-                    Slider(value: $model.previewRotation, in: 0 ... 360) { Text("Rotation") }
+                    Slider(value: Binding(
+                        get: { model.previewRotation },
+                        set: {
+                            model.previewRotation = $0
+                            model.previewColor.setFraction($0 / 360)
+                        }
+                    ), in: 0 ... 360) { Text("Rotation") }
                     Toggle("Pressed", isOn: $simulatePress)
-                    Toggle("Compare", isOn: Binding(
-                        get: { original != nil },
-                        set: { original = $0 ? current : nil }
-                    ))
-                    .help("Keep the current color below the new color as you turn.")
                 }
-                .frame(width: 460)
+                .frame(width: 400)
+                HubColorControls(selection: $model.previewColor)
+                    .onChange(of: model.previewColor.channel) {
+                        model.previewRotation = model.previewColor.fraction * 360
+                    }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -55,27 +58,66 @@
         }
     }
 
+    private struct HubColorControls: View {
+        @Binding var selection: HubColorSelection
+
+        var body: some View {
+            HStack(spacing: 16) {
+                Picker("Color space", selection: Binding(
+                    get: { selection.current.space },
+                    set: { selection.setSpace($0) }
+                )) {
+                    ForEach(HubColor.Space.allCases, id: \.self) { space in
+                        Text(verbatim: space.rawValue).tag(space)
+                    }
+                }
+                .frame(width: 200)
+                Picker("Channel", selection: Binding(
+                    get: { selection.channel },
+                    set: { selection.select($0) }
+                )) {
+                    ForEach(selection.channels, id: \.self) { channel in
+                        Text(verbatim: channel.label).tag(channel)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 176)
+                Toggle("Alpha", isOn: Binding(
+                    get: { selection.allowsAlpha },
+                    set: { selection.setAllowsAlpha($0) }
+                ))
+                Toggle("Compare", isOn: Binding(
+                    get: { selection.original != nil },
+                    set: { selection.compare($0) }
+                ))
+                .help("Keep the original color in the smaller circle as you turn.")
+            }
+        }
+    }
+
     #Preview("Action Hub Gallery") {
         @Previewable @State var model = DialInputInspectorModel()
         ActionHubGallery(model: model)
             .frame(width: 720, height: 520)
-            .onAppear { model.previewRotation = 225 }
+            .onAppear {
+                model.previewRotation = 225
+                model.previewColor.setFraction(225 / 360)
+            }
     }
 
-    #Preview("Hue comparison") {
-        @Previewable @State var turns = 0.65
-        let current = ActionHue(turns: turns)
-        let original = ActionHue(turns: 0.12, saturation: 0.8)
-        VStack {
-            HStack(spacing: 24) {
-                ForEach([false, true], id: \.self) { compare in
-                    DialMenuContentView(
-                        actions: [], selectedIndex: 0, selectionPosition: 0, rotationMode: .selectionFan,
-                        hud: .hue(current, original: compare ? original : nil)
-                    )
-                }
-            }
-            Slider(value: $turns).accessibilityLabel("Hue")
+    #Preview("Color comparison") {
+        @Previewable @State var selection = HubColorSelection(
+            .init(turns: 0.65), original: .init(turns: 0.12, saturation: 0.8), allowsAlpha: true
+        )
+        VStack(spacing: 16) {
+            DialMenuContentView(
+                actions: [], selectedIndex: 0, selectionPosition: 0, rotationMode: .selectionFan,
+                hud: .color(selection)
+            )
+            Slider(value: Binding(get: { selection.fraction }, set: { selection.setFraction($0) }))
+                .accessibilityLabel("Channel value")
+            HubColorControls(selection: $selection)
         }
         .padding(24)
     }

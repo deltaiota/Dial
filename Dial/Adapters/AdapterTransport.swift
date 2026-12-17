@@ -1,5 +1,6 @@
 import DialAdapterKit
 import Foundation
+import TranslateKit
 
 @MainActor
 protocol AdapterTransport: AnyObject {
@@ -13,4 +14,15 @@ enum AdapterHostError: Error, Equatable {
     case invalidResponse
     case timedOut
     case remote(String)
+}
+
+extension AdapterHostError: LocalizedError {
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: #tk("Adapter unavailable")
+        case .invalidResponse: #tk("Invalid adapter response")
+        case .timedOut: #tk("Adapter timed out")
+        case let .remote(message): message
+        }
+    }
 }

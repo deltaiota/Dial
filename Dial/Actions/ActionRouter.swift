@@ -45,10 +45,9 @@ final class ActionRouter {
                 self.adapterReadout = nil
                 return
             }
-            guard let value = output.displayValue, !value.isEmpty else { return }
-            let readout = ActionHUD.readout(value: value, subtitle: output.displaySubtitle)
-            self.adapterReadout = readout
-            presentation?.showHUD(readout)
+            guard let currentAction, let hud = ActionHUD.adapter(output, action: currentAction) else { return }
+            if case .readout = hud { self.adapterReadout = hud } else { self.adapterReadout = nil }
+            presentation?.showHUD(hud)
         }
         reloadActions()
     }
@@ -75,6 +74,7 @@ final class ActionRouter {
         func finishReplay() async {
             systemExecutor.media.finishTurn()
             await systemExecutor.media.drain()
+            await adapterExecutor.drain()
         }
     #endif
 
@@ -103,7 +103,7 @@ final class ActionRouter {
             inputTransformer.reset()
             menuIsPresented = false
             systemExecutor.cancelAll()
-            adapterExecutor.cancel()
+            adapterExecutor.endSession(cancelled: true)
             presentation?.cancel()
         default:
             guard let currentAction,
@@ -155,7 +155,18 @@ final class ActionRouter {
         presentation?.showHUD(nil)
         systemExecutor.cancelAll()
         let storedCatalog = Defaults[.systemActions]
-        let catalog = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: storedCatalog)
+        var catalog = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: storedCatalog)
+        for index in catalog.indices {
+            guard case var .adapter(config) = catalog[index].kind,
+                  let metadata = AdapterRegistry.shared.adapters.first(where: { $0.id == config.extensionBundleIdentifier })?.metadata,
+                  metadata.identifier == config.adapterIdentifier,
+                  let definition = metadata.actions.first(where: { $0.id == config.actionID }) else { continue }
+            config.rotationMode = definition.rotationMode
+            config.clickPolicy = definition.clickPolicy
+            config.configuration = metadata.configurationValues(for: config.actionID, overrides: config.configuration)
+            catalog[index].kind = .adapter(config)
+            catalog[index].inputDescriptions = definition.inputDescriptions
+        }
         if catalog != storedCatalog {
             Defaults[.systemActions] = catalog
         }
@@ -204,7 +215,8 @@ final class ActionRouter {
         guard action.isCompatible(with: activeApplicationBundleIdentifier) else { return false }
         guard case let .adapter(configuration) = action.kind else { return true }
         return AdapterRegistry.shared.adapters.contains { adapter in
-            adapter.id == configuration.extensionBundleIdentifier && adapter.metadata != nil
+            adapter.id == configuration.extensionBundleIdentifier && adapter.metadata?.identifier == configuration.adapterIdentifier &&
+                adapter.metadata?.actions.contains(where: { $0.id == configuration.actionID }) == true
         }
     }
 }

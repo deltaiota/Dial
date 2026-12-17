@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 @testable import Dial
+import DialAdapterKit
 import SFSafeSymbols
 import SwiftUI
 import Testing

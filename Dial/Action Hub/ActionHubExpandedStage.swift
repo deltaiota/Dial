@@ -1,3 +1,4 @@
+import DialAdapterKit
 import SwiftUI
 
 struct ActionHubExpandedStage<MenuRing: View>: View {

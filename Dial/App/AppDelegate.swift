@@ -4,6 +4,10 @@ import LaunchAtLogin
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         #if DEBUG
+            if CommandLine.arguments.contains("--dial-adapters") {
+                Task { await AdapterInspector.run() }
+                return
+            }
             if let index = CommandLine.arguments.firstIndex(of: "--dial-replay") {
                 let argument = CommandLine.arguments.dropFirst(index + 1).first ?? ""
                 Task { await DialInputReplay.runCommand(argument) }

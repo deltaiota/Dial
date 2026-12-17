@@ -71,19 +71,22 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         var actionID: String
         var configuration: [String: DialAdapterConfigurationValue] = [:]
         var clickPolicy: DialClickPolicy = .singleOnly
+        var rotationMode: DialAdapterRotationMode = .continuous
 
         init(
             extensionBundleIdentifier: String,
             adapterIdentifier: String,
             actionID: String,
             configuration: [String: DialAdapterConfigurationValue] = [:],
-            clickPolicy: DialClickPolicy = .singleOnly
+            clickPolicy: DialClickPolicy = .singleOnly,
+            rotationMode: DialAdapterRotationMode = .continuous
         ) {
             self.extensionBundleIdentifier = extensionBundleIdentifier
             self.adapterIdentifier = adapterIdentifier
             self.actionID = actionID
             self.configuration = configuration
             self.clickPolicy = clickPolicy
+            self.rotationMode = rotationMode
         }
 
         init(from decoder: any Decoder) throws {
@@ -99,6 +102,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
                 DialClickPolicy.self,
                 forKey: .clickPolicy
             ) ?? .singleOnly
+            self.rotationMode = try container.decodeIfPresent(DialAdapterRotationMode.self, forKey: .rotationMode) ?? .continuous
         }
     }
 
@@ -245,7 +249,9 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
             pressed ? .stepped : .continuous
         case .brightness, .missionControl, .keyboard:
             .stepped
-        case .volume, .adapter, .none:
+        case let .adapter(configuration):
+            configuration.rotationMode == .stepped ? .stepped : .continuous
+        case .volume, .none:
             .continuous
         }
     }

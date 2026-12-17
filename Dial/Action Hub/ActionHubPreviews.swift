@@ -1,5 +1,6 @@
 #if DEBUG
     import Defaults
+    import DialAdapterKit
     import SFSafeSymbols
     import SwiftUI
     import TranslateKit

@@ -8,6 +8,13 @@ public enum DialAdapterResponse: Codable, Equatable, Sendable {
     case pong
 }
 
+public enum DialAdapterFeedback: Codable, Equatable, Sendable {
+    case color(current: HubColor, original: HubColor?, channel: HubColor.Channel)
+    case gauge(progress: Double, value: String)
+    case steps(position: Int, count: Int)
+    case symbol
+}
+
 public struct DialAdapterOutput: Codable, Equatable, Sendable {
     public enum Haptic: String, Codable, Sendable {
         case none
@@ -20,17 +27,20 @@ public struct DialAdapterOutput: Codable, Equatable, Sendable {
     public let displaySubtitle: String?
     public let haptic: Haptic
     public let hostAction: DialAdapterHostAction?
+    public let feedback: DialAdapterFeedback?
 
     public init(
         displayValue: String? = nil,
         displaySubtitle: String? = nil,
         haptic: Haptic = .none,
-        hostAction: DialAdapterHostAction? = nil
+        hostAction: DialAdapterHostAction? = nil,
+        feedback: DialAdapterFeedback? = nil
     ) {
         self.displayValue = displayValue
         self.displaySubtitle = displaySubtitle
         self.haptic = haptic
         self.hostAction = hostAction
+        self.feedback = feedback
     }
 }
 

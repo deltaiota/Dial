@@ -19,6 +19,9 @@ final class AdapterClient: Identifiable {
     private(set) var latestOutput: DialAdapterOutput?
 
     private let transport: any AdapterTransport
+    private var lifecycleGeneration: UInt = 0
+    private var connectionAttemptGeneration: UInt?
+    private var connectionWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(id: String, providerName: String? = nil, transport: any AdapterTransport) {
         self.id = id
@@ -27,34 +30,46 @@ final class AdapterClient: Identifiable {
     }
 
     func connect() async {
+        if connectionAttemptGeneration != nil {
+            await withCheckedContinuation { connectionWaiters.append($0) }
+            return
+        }
         guard state == .idle || isFailed else { return }
+
+        lifecycleGeneration &+= 1
+        let generation = lifecycleGeneration
+        connectionAttemptGeneration = generation
         state = .connecting
+        defer { finishConnectionAttempt(generation: generation) }
 
         do {
             try await transport.connect()
+            guard generation == lifecycleGeneration else { return }
             let response = try await transport.send(
                 .metadata(protocolVersion: DialAdapterKit.protocolVersion)
             )
+            guard generation == lifecycleGeneration else { return }
             guard case let .metadata(metadata) = response else {
                 throw AdapterHostError.invalidResponse
             }
             self.metadata = metadata
             state = .ready
         } catch {
-            state = .failed(error.localizedDescription)
-            transport.invalidate()
+            guard generation == lifecycleGeneration else { return }
+            failConnection(with: error)
         }
     }
 
     func begin(_ session: DialAdapterSession) async throws {
+        if state != .ready { await connect() }
         guard state == .ready else { throw AdapterHostError.unavailable }
-        let response = try await transport.send(.beginSession(session))
+        let response = try await send(.beginSession(session))
         try acceptAcknowledgement(response)
     }
 
     func handle(_ event: DialAdapterEvent) async throws -> DialAdapterOutput? {
         guard state == .ready else { throw AdapterHostError.unavailable }
-        let response = try await transport.send(.handle(event))
+        let response = try await send(.handle(event))
 
         switch response {
         case let .handled(output):
@@ -71,12 +86,13 @@ final class AdapterClient: Identifiable {
 
     func end() async {
         if state == .ready {
-            _ = try? await transport.send(.endSession)
+            _ = try? await send(.endSession)
         }
         latestOutput = nil
     }
 
     func invalidate() {
+        lifecycleGeneration &+= 1
         transport.invalidate()
         metadata = nil
         latestOutput = nil
@@ -85,6 +101,36 @@ final class AdapterClient: Identifiable {
 
     private var isFailed: Bool {
         if case .failed = state { true } else { false }
+    }
+
+    private func send(_ request: DialAdapterRequest) async throws -> DialAdapterResponse {
+        let generation = lifecycleGeneration
+        do {
+            let response = try await transport.send(request)
+            guard generation == lifecycleGeneration, state == .ready else {
+                throw AdapterHostError.unavailable
+            }
+            return response
+        } catch {
+            if generation == lifecycleGeneration { failConnection(with: error) }
+            throw error
+        }
+    }
+
+    private func failConnection(with error: Error) {
+        lifecycleGeneration &+= 1
+        transport.invalidate()
+        latestOutput = nil
+        state = .failed(error.localizedDescription)
+    }
+
+    private func finishConnectionAttempt(generation: UInt) {
+        if connectionAttemptGeneration == generation {
+            connectionAttemptGeneration = nil
+        }
+        let waiters = connectionWaiters
+        connectionWaiters = []
+        waiters.forEach { $0.resume() }
     }
 
     private func acceptAcknowledgement(_ response: DialAdapterResponse) throws {

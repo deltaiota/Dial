@@ -23,9 +23,6 @@ enum ActionProviderCatalog {
 
     private static func adapterProvider(_ client: AdapterClient) -> ActionProvider? {
         guard let metadata = client.metadata, !metadata.actions.isEmpty else { return nil }
-        let configuration = Dictionary(uniqueKeysWithValues: metadata.configuration.map { field in
-            (field.id, field.defaultValue)
-        })
         let compatibility: DialAction.ApplicationCompatibility = switch metadata.applicationCompatibility {
         case let .blacklist(bundleIdentifiers):
             .init(mode: .blacklist, bundleIdentifiers: bundleIdentifiers)
@@ -43,8 +40,9 @@ enum ActionProviderCatalog {
                         extensionBundleIdentifier: client.id,
                         adapterIdentifier: metadata.identifier,
                         actionID: action.id,
-                        configuration: configuration,
-                        clickPolicy: action.clickPolicy
+                        configuration: metadata.configurationValues(for: action.id, overrides: [:]),
+                        clickPolicy: action.clickPolicy,
+                        rotationMode: action.rotationMode
                     )
                 ),
                 inputDescriptions: action.inputDescriptions,
@@ -69,16 +67,5 @@ enum ActionProviderCatalog {
             bytes[8], bytes[9], bytes[10], bytes[11],
             bytes[12], bytes[13], bytes[14], bytes[15]
         ))
-    }
-}
-
-private extension DialAdapterConfigurationField {
-    var defaultValue: DialAdapterConfigurationValue {
-        switch kind {
-        case let .toggle(defaultValue): .bool(defaultValue)
-        case let .number(defaultValue, _, _): .number(defaultValue)
-        case let .choice(defaultValue, _): .string(defaultValue)
-        case let .text(defaultValue): .string(defaultValue)
-        }
     }
 }

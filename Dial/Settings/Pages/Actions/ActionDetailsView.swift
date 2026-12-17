@@ -8,13 +8,15 @@ import TranslateKit
 import UniformTypeIdentifiers
 
 struct ActionDetailsView: View {
-    private enum Tab: CaseIterable, Equatable {
+    private enum Tab: Equatable {
         case input
+        case settings
         case compatibility
 
         var title: LocalizedStringKey {
             switch self {
             case .input: "Input"
+            case .settings: "Settings"
             case .compatibility: "Compatibility"
             }
         }
@@ -22,6 +24,7 @@ struct ActionDetailsView: View {
         var symbol: SFSymbol {
             switch self {
             case .input: .dialMedium
+            case .settings: .gearshape
             case .compatibility: .appBadge
             }
         }
@@ -32,6 +35,7 @@ struct ActionDetailsView: View {
     @State private var selectedTab = Tab.input
     @State private var selectedApplications: Set<String> = []
     @State private var expandedInputDescriptionIDs: Set<DialActionInput> = []
+    @State private var adapterRegistry = AdapterRegistry.shared
     @Default(.globalDirectionReversed) private var globalDirectionReversed
     @Default(.actionsDirectionReversed) private var actionsDirectionReversed
 
@@ -51,10 +55,29 @@ struct ActionDetailsView: View {
 
     @Environment(\.luminareAnimation) private var animation
 
+    private var tabs: [Tab] {
+        configurationFields.isEmpty ? [.input, .compatibility] : [.input, .settings, .compatibility]
+    }
+
+    private var adapterMetadata: DialAdapterMetadata? {
+        guard case let .adapter(configuration) = action.kind else { return nil }
+        return adapterRegistry.adapters.first { adapter in
+            adapter.id == configuration.extensionBundleIdentifier
+                && adapter.metadata?.identifier == configuration.adapterIdentifier
+        }?.metadata
+    }
+
+    private var configurationFields: [DialAdapterConfigurationField] {
+        guard case let .adapter(configuration) = action.kind,
+              let adapterMetadata
+        else { return [] }
+        return adapterMetadata.configurationFields(for: configuration.actionID)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             LuminareSection {
-                LuminarePicker(elements: Tab.allCases, selection: $selectedTab, columns: 2) { tab in
+                LuminarePicker(elements: tabs, selection: $selectedTab, columns: tabs.count) { tab in
                     HStack(spacing: 6) {
                         Image(systemSymbol: tab.symbol)
                         Text(tab.title)
@@ -73,6 +96,14 @@ struct ActionDetailsView: View {
                 switch selectedTab {
                 case .input:
                     inputSettings
+                case .settings:
+                    if let adapterMetadata {
+                        AdapterActionConfigurationSettings(
+                            action: $action,
+                            metadata: adapterMetadata,
+                            fields: configurationFields
+                        )
+                    }
                 case .compatibility:
                     compatibilitySettings
                 }
@@ -91,6 +122,11 @@ struct ActionDetailsView: View {
         .animation(animation, value: selectedTab)
         .onChange(of: action) { _, action in
             onActionChange(action)
+        }
+        .onChange(of: tabs) { _, tabs in
+            if !tabs.contains(selectedTab) {
+                selectedTab = .input
+            }
         }
     }
 

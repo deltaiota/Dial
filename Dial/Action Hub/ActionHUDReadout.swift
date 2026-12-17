@@ -1,3 +1,4 @@
+import DialAdapterKit
 import SFSafeSymbols
 import SwiftUI
 
@@ -8,11 +9,12 @@ struct ActionHUDReadout: View {
     var body: some View {
         switch hud {
         case let .gauge(gauge):
-            let percent = Text(gauge.value, format: .percent.precision(.fractionLength(0)))
+            let value = gauge.readout.map { Text(verbatim: $0) } ?? Text(gauge.value, format: .percent.precision(.fractionLength(0)))
             ActionHubReadout(size: size) {
                 ActionHubSymbol(symbol: gauge.symbol, size: size * 0.22)
             } detail: {
-                percent
+                value
+                    .frame(maxWidth: size * 0.65)
                     .font(.system(size: size * 0.175, weight: .semibold, design: .rounded))
                     .monospacedDigit()
             }

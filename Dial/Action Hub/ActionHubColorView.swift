@@ -1,6 +1,22 @@
+import DialAdapterKit
 import SwiftUI
 
 extension HubColor {
+    var color: Color { Color(cgColor: displayColor) }
+
+    func readout(_ channel: Channel) -> Text {
+        let number = value(channel)
+        switch channel {
+        case .hue: return Text(verbatim: "\(Int(number.rounded()) % 360)°")
+        case .alpha, .saturation, .brightness:
+            return Text(number / 100, format: .percent.precision(.fractionLength(0)))
+        case .red, .green, .blue:
+            return Text(number, format: .number.precision(.fractionLength(0)))
+        default:
+            return Text(number, format: .number.precision(.fractionLength(0 ... 1)))
+        }
+    }
+
     var textColor: Color {
         // Resolve the translucent sample over the midpoint of the two checker shades.
         let rgb = color.resolve(in: EnvironmentValues())

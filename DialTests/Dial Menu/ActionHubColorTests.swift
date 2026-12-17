@@ -1,4 +1,5 @@
 @testable import Dial
+import DialAdapterKit
 import SwiftUI
 import Testing
 

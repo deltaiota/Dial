@@ -1,14 +1,13 @@
 import AppKit
-import SwiftUI
 
-struct HubColor: Equatable {
-    enum Space: String, CaseIterable {
+public struct HubColor: Codable, Equatable, Sendable {
+    public enum Space: String, CaseIterable, Codable, Sendable {
         case hsb = "HSB"
         case rgb = "sRGB"
         case lab = "CIE L*a*b*"
         case xyz = "CIE XYZ"
 
-        var channels: [Channel] {
+        public var channels: [Channel] {
             switch self {
             case .hsb: [.hue, .saturation, .brightness]
             case .rgb: [.red, .green, .blue]
@@ -33,15 +32,15 @@ struct HubColor: Equatable {
         private static let cieXYZ = CGColorSpace(name: CGColorSpace.genericXYZ)!
     }
 
-    enum Channel: String {
+    public enum Channel: String, Codable, Sendable {
         case hue = "H", saturation = "S", brightness = "B"
         case red = "R", green = "G", blue
         case lightness = "L*", labA = "a*", labB = "b*"
         case cieX = "X", cieY = "Y", cieZ = "Z", alpha = "α"
 
-        var label: String { self == .blue ? "B" : rawValue }
+        public var label: String { self == .blue ? "B" : rawValue }
 
-        var range: ClosedRange<Double> {
+        public var range: ClosedRange<Double> {
             switch self {
             case .hue: 0 ... 360
             case .red, .green, .blue: 0 ... 255
@@ -60,17 +59,17 @@ struct HubColor: Equatable {
         }
     }
 
-    let space: Space
-    private(set) var components: SIMD3<Double>
-    private(set) var alpha: Double
+    public let space: Space
+    public private(set) var components: SIMD3<Double>
+    public private(set) var alpha: Double
 
-    init(space: Space, components: SIMD3<Double>, alpha: Double = 1) {
+    public init(space: Space, components: SIMD3<Double>, alpha: Double = 1) {
         self.space = space
         self.components = components
         self.alpha = alpha
     }
 
-    init(turns: Double, saturation: Double = 1, brightness: Double = 1) {
+    public init(turns: Double, saturation: Double = 1, brightness: Double = 1) {
         self.init(space: .hsb, components: .init((turns - floor(turns)) * 360, saturation * 100, brightness * 100))
     }
 
@@ -82,31 +81,32 @@ struct HubColor: Equatable {
         return CGColor(colorSpace: space.profile, components: [values.x, values.y, values.z, 1])!
     }
 
-    func converted(to target: Space) -> Self {
+    public func converted(to target: Space) -> Self {
         guard space != target else { return self }
         // Keep alpha separate: even a fully transparent sample must retain its color.
         let converted = opaque.converted(to: target.profile, intent: .relativeColorimetric, options: nil)!
         if target == .hsb {
             let rgb = NSColor(cgColor: converted)!
-            return Self(space: .hsb, components: .init(rgb.hueComponent * 360, rgb.saturationComponent * 100, rgb.brightnessComponent * 100), alpha: alpha)
+            let hue = rgb.hueComponent.truncatingRemainder(dividingBy: 1)
+            return Self(space: .hsb, components: .init(hue * 360, rgb.saturationComponent * 100, rgb.brightnessComponent * 100), alpha: alpha)
         }
         let channels = converted.components!
         let scale: Double = target == .rgb ? 255 : target == .xyz ? 100 : 1
         return Self(space: target, components: SIMD3(channels[0], channels[1], channels[2]) * scale, alpha: alpha)
     }
 
-    var color: Color {
+    public var displayColor: CGColor {
         switch space {
-        case .rgb, .hsb: Color(cgColor: opaque)
-        case .lab, .xyz: Color(cgColor: opaque.converted(to: Space.rgb.profile, intent: .relativeColorimetric, options: nil)!)
+        case .rgb, .hsb: opaque
+        case .lab, .xyz: opaque.converted(to: Space.rgb.profile, intent: .relativeColorimetric, options: nil)!
         }
     }
 
-    func value(_ channel: Channel) -> Double {
+    public func value(_ channel: Channel) -> Double {
         channel == .alpha ? alpha * 100 : components[channel.index]
     }
 
-    func changing(_ channel: Channel, to value: Double) -> Self {
+    public func changing(_ channel: Channel, to value: Double) -> Self {
         var result = self
         let bounded = min(channel.range.upperBound, max(channel.range.lowerBound, value))
         if channel == .alpha {
@@ -117,31 +117,32 @@ struct HubColor: Equatable {
         return result
     }
 
-    func readout(_ channel: Channel) -> Text {
-        let number = value(channel)
-        switch channel {
-        case .hue:
-            return Text(verbatim: "\(Int(number.rounded()) % 360)°")
-        case .alpha, .saturation, .brightness:
-            return Text(number / 100, format: .percent.precision(.fractionLength(0)))
-        case .red, .green, .blue:
-            return Text(number, format: .number.precision(.fractionLength(0)))
-        default:
-            return Text(number, format: .number.precision(.fractionLength(0 ... 1)))
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let space = try container.decode(Space.self, forKey: .space)
+        let components = try container.decode(SIMD3<Double>.self, forKey: .components)
+        let alpha = try container.decode(Double.self, forKey: .alpha)
+        guard (0 ... 1).contains(alpha), space.channels.enumerated().allSatisfy({ index, channel in
+            // XYZ values can exceed the editing range after conversion from Lab.
+            let range = space == .xyz ? -200.0 ... 400.0 : channel.range
+            return range.contains(components[index])
+        }) else {
+            throw DecodingError.dataCorruptedError(forKey: .components, in: container, debugDescription: "Invalid color components")
         }
+        self.init(space: space, components: components, alpha: alpha)
     }
 }
 
-struct HubColorSelection {
+public struct HubColorSelection: Sendable {
     // Conversion to a smaller gamut is only a preview until that space is edited.
     private var source: HubColor
     private var reference: HubColor?
-    private(set) var current: HubColor
-    private(set) var original: HubColor?
-    private(set) var channel: HubColor.Channel
-    private(set) var allowsAlpha: Bool
+    public private(set) var current: HubColor
+    public private(set) var original: HubColor?
+    public private(set) var channel: HubColor.Channel
+    public private(set) var allowsAlpha: Bool
 
-    init(_ sample: HubColor, original: HubColor? = nil, allowsAlpha: Bool = false) {
+    public init(_ sample: HubColor, original: HubColor? = nil, allowsAlpha: Bool = false) {
         self.source = sample
         self.reference = original
         self.current = sample
@@ -150,45 +151,45 @@ struct HubColorSelection {
         self.allowsAlpha = allowsAlpha
     }
 
-    var channels: [HubColor.Channel] {
+    public var channels: [HubColor.Channel] {
         allowsAlpha ? current.space.channels + [.alpha] : current.space.channels
     }
 
-    var fraction: Double {
+    public var fraction: Double {
         let range = channel.range
         return min(1, max(0, (current.value(channel) - range.lowerBound) / (range.upperBound - range.lowerBound)))
     }
 
-    mutating func select(_ channel: HubColor.Channel) {
+    public mutating func select(_ channel: HubColor.Channel) {
         precondition(channels.contains(channel))
         self.channel = channel
     }
 
-    mutating func setSpace(_ space: HubColor.Space) {
+    public mutating func setSpace(_ space: HubColor.Space) {
         guard current.space != space else { return }
         current = source.converted(to: space)
         original = reference?.converted(to: space)
         if channel != .alpha { channel = space.channels[0] }
     }
 
-    mutating func setAllowsAlpha(_ enabled: Bool) {
+    public mutating func setAllowsAlpha(_ enabled: Bool) {
         allowsAlpha = enabled
         if !enabled, channel == .alpha { channel = current.space.channels[0] }
     }
 
-    mutating func compare(_ enabled: Bool) {
+    public mutating func compare(_ enabled: Bool) {
         reference = enabled ? source : nil
         original = enabled ? current : nil
     }
 
-    mutating func setFraction(_ fraction: Double) {
+    public mutating func setFraction(_ fraction: Double) {
         let range = channel.range
         let value = range.lowerBound + fraction * (range.upperBound - range.lowerBound)
         current = current.changing(channel, to: value)
         source = channel == .alpha ? source.changing(.alpha, to: value) : current
     }
 
-    mutating func rotate(degrees: Double) {
+    public mutating func rotate(degrees: Double) {
         let next = fraction + degrees / 360
         setFraction(channel == .hue ? next - floor(next) : next)
     }

@@ -1,3 +1,4 @@
+import DialAdapterKit
 import SFSafeSymbols
 import SwiftUI
 

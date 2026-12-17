@@ -16,6 +16,7 @@ final class AdapterRegistry {
     private var legacyTask: Task<Void, Never>?
     private var monitorTask: Task<Void, Never>?
     private var monitor: AnyObject?
+    private var discoveryGeneration: UInt = 0
     private let logger = Logger(subsystem: "d.iota.Dial", category: "Adapters")
 
     private init() {}
@@ -33,6 +34,7 @@ final class AdapterRegistry {
     }
 
     func stop() {
+        discoveryGeneration &+= 1
         legacyTask?.cancel()
         legacyTask = nil
         monitorTask?.cancel()
@@ -47,6 +49,7 @@ final class AdapterRegistry {
         do {
             let point = try AppExtensionPoint(identifier: "d.iota.Dial.adapter")
             let monitor = try await AppExtensionPoint.Monitor(appExtensionPoint: point)
+            guard !Task.isCancelled else { return }
             self.monitor = monitor
             await replaceAdapters(with: monitor.identities)
 
@@ -55,8 +58,13 @@ final class AdapterRegistry {
                 await replaceAdapters(with: identities)
             }
         } catch {
+            guard !Task.isCancelled else { return }
             logger.error("Modern adapter discovery failed: \(error.localizedDescription, privacy: .public)")
+            discoveryGeneration &+= 1
+            monitor = nil
+            adapters.forEach { $0.invalidate() }
             adapters = []
+            didUpdate?()
         }
     }
 
@@ -73,13 +81,30 @@ final class AdapterRegistry {
             }
         } catch {
             logger.error("Legacy adapter discovery failed: \(error.localizedDescription, privacy: .public)")
+            discoveryGeneration &+= 1
+            adapters.forEach { $0.invalidate() }
             adapters = []
+            didUpdate?()
         }
     }
 
     private func replaceAdapters(with identities: [AppExtensionIdentity]) async {
-        let existing = Dictionary(uniqueKeysWithValues: adapters.map { ($0.id, $0) })
-        let next = identities.map { identity in
+        discoveryGeneration &+= 1
+        let generation = discoveryGeneration
+
+        var seenIDs = Set<String>()
+        let uniqueIdentities = identities.filter { identity in
+            seenIDs.insert(identity.bundleIdentifier).inserted
+        }
+        var existing: [String: AdapterClient] = [:]
+        for adapter in adapters {
+            if existing[adapter.id] == nil {
+                existing[adapter.id] = adapter
+            } else {
+                adapter.invalidate()
+            }
+        }
+        let next = uniqueIdentities.map { identity in
             existing[identity.bundleIdentifier]
                 ?? AdapterClient(
                     id: identity.bundleIdentifier,
@@ -91,12 +116,18 @@ final class AdapterRegistry {
         let activeIDs = Set(next.map(\.id))
         adapters.filter { !activeIDs.contains($0.id) }.forEach { $0.invalidate() }
         adapters = next
-        logger.info("Discovered \(identities.count) enabled adapter extensions")
+        logger.info("Discovered \(next.count) enabled adapter extensions")
 
-        for adapter in adapters where adapter.state == .idle {
+        for adapter in next {
+            guard generation == discoveryGeneration, !Task.isCancelled else { return }
+            guard adapter.state == .idle || adapter.state == .connecting else { continue }
             await adapter.connect()
-            logger.info("Adapter \(adapter.id, privacy: .public) state: \(String(describing: adapter.state), privacy: .public)")
+            guard generation == discoveryGeneration, !Task.isCancelled else { return }
+            logger.info(
+                "Adapter \(adapter.id, privacy: .public) state: \(String(describing: adapter.state), privacy: .public)"
+            )
         }
+        guard generation == discoveryGeneration, !Task.isCancelled else { return }
         didUpdate?()
     }
 }

@@ -8,7 +8,7 @@ final class XPCAdapterTransport: AdapterTransport {
     private let codec = DialAdapterCodec()
     private var process: AppExtensionProcess?
     private var connection: NSXPCConnection?
-    private var remote: DialAdapterXPCProtocol?
+    private var connectionGeneration: UInt = 0
 
     init(identity: AppExtensionIdentity) {
         self.identity = identity
@@ -17,34 +17,72 @@ final class XPCAdapterTransport: AdapterTransport {
     func connect() async throws {
         guard connection == nil else { return }
 
+        connectionGeneration &+= 1
+        let generation = connectionGeneration
         let process = try await AppExtensionProcess(
             configuration: .init(appExtensionIdentity: identity)
         )
-        let connection = try process.makeXPCConnection()
-        connection.remoteObjectInterface = NSXPCInterface(with: DialAdapterXPCProtocol.self)
-        connection.resume()
-
-        guard let remote = connection.remoteObjectProxyWithErrorHandler({ _ in }) as? DialAdapterXPCProtocol else {
-            connection.invalidate()
+        guard generation == connectionGeneration else {
             process.invalidate()
             throw AdapterHostError.unavailable
         }
 
-        self.process = process
-        self.connection = connection
-        self.remote = remote
+        do {
+            let connection = try process.makeXPCConnection()
+            connection.remoteObjectInterface = NSXPCInterface(with: DialAdapterXPCProtocol.self)
+            connection.interruptionHandler = { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.disconnect(generation: generation)
+                }
+            }
+            connection.invalidationHandler = { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.disconnect(generation: generation)
+                }
+            }
+            connection.resume()
+
+            self.process = process
+            self.connection = connection
+        } catch {
+            process.invalidate()
+            throw error
+        }
     }
 
     func send(_ request: DialAdapterRequest) async throws -> DialAdapterResponse {
-        guard let remote else { throw AdapterHostError.unavailable }
+        guard let connection else { throw AdapterHostError.unavailable }
+        let generation = connectionGeneration
         let data = try codec.encode(request)
 
         return try await withCheckedThrowingContinuation { continuation in
             let gate = AdapterResponseGate(continuation)
-            Task {
-                try? await Task.sleep(for: .seconds(3))
-                gate.resume(.failure(AdapterHostError.timedOut))
+            let timeoutTask = Task { @MainActor [weak self] in
+                do {
+                    try await Task.sleep(for: .seconds(3))
+                } catch {
+                    return
+                }
+                if gate.resume(.failure(AdapterHostError.timedOut)) {
+                    self?.disconnect(generation: generation)
+                }
             }
+            gate.installTimeoutTask(timeoutTask)
+
+            guard let remote = connection.remoteObjectProxyWithErrorHandler({ [weak self] error in
+                guard gate.resume(.failure(error)) else { return }
+                Task { @MainActor [weak self] in
+                    self?.disconnect(generation: generation)
+                }
+            }) as? DialAdapterXPCProtocol else {
+                if gate.resume(.failure(AdapterHostError.unavailable)) {
+                    Task { @MainActor [weak self] in
+                        self?.disconnect(generation: generation)
+                    }
+                }
+                return
+            }
+
             remote.send(data) { [codec] responseData in
                 do {
                     try gate.resume(.success(codec.decodeResponse(responseData)))
@@ -56,27 +94,54 @@ final class XPCAdapterTransport: AdapterTransport {
     }
 
     func invalidate() {
-        remote = nil
+        disconnect()
+    }
+
+    private func disconnect(generation expectedGeneration: UInt? = nil) {
+        if let expectedGeneration, expectedGeneration != connectionGeneration { return }
+
+        connectionGeneration &+= 1
+        let connection = connection
+        self.connection = nil
+        connection?.interruptionHandler = nil
+        connection?.invalidationHandler = nil
         connection?.invalidate()
-        connection = nil
+
+        let process = process
+        self.process = nil
         process?.invalidate()
-        process = nil
     }
 }
 
 private final class AdapterResponseGate: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<DialAdapterResponse, Error>?
+    private var timeoutTask: Task<Void, Never>?
 
     init(_ continuation: CheckedContinuation<DialAdapterResponse, Error>) {
         self.continuation = continuation
     }
 
-    func resume(_ result: Result<DialAdapterResponse, Error>) {
-        let continuation = lock.withLock {
-            defer { self.continuation = nil }
-            return self.continuation
+    func installTimeoutTask(_ task: Task<Void, Never>) {
+        let shouldCancel = lock.withLock {
+            guard continuation != nil else { return true }
+            timeoutTask = task
+            return false
         }
-        continuation?.resume(with: result)
+        if shouldCancel { task.cancel() }
+    }
+
+    @discardableResult
+    func resume(_ result: Result<DialAdapterResponse, Error>) -> Bool {
+        let pending: (CheckedContinuation<DialAdapterResponse, Error>, Task<Void, Never>?)? = lock.withLock {
+            guard let continuation else { return nil }
+            self.continuation = nil
+            let timeoutTask = timeoutTask
+            self.timeoutTask = nil
+            return (continuation, timeoutTask)
+        }
+        pending?.1?.cancel()
+        pending?.0.resume(with: result)
+        return pending != nil
     }
 }

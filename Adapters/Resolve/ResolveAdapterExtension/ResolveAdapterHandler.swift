@@ -173,7 +173,15 @@ actor ResolveAdapterHandler {
                     .init(input: .rotateClockwise, title: localized("Rotate clockwise"), description: localized("Move the playhead forward by the configured number of frames.")),
                     .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Move the playhead backward by the configured number of frames.")),
                     .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
-                ]
+                ],
+                configuration: [
+                    .init(
+                        id: "framesPerDetent",
+                        name: localized("Frames per detent"),
+                        kind: .number(defaultValue: 1, range: 1 ... 30, step: 1)
+                    )
+                ],
+                rotationMode: .coalesced
             ),
             .init(
                 id: "timeline.seconds",
@@ -183,7 +191,15 @@ actor ResolveAdapterHandler {
                     .init(input: .rotateClockwise, title: localized("Rotate clockwise"), description: localized("Move the playhead forward by the configured number of seconds.")),
                     .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Move the playhead backward by the configured number of seconds.")),
                     .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
-                ]
+                ],
+                configuration: [
+                    .init(
+                        id: "secondsPerDetent",
+                        name: localized("Seconds per detent"),
+                        kind: .number(defaultValue: 1, range: 1 ... 10, step: 1)
+                    )
+                ],
+                rotationMode: .coalesced
             ),
             .init(
                 id: "timeline.edits",
@@ -193,7 +209,8 @@ actor ResolveAdapterHandler {
                     .init(input: .rotateClockwise, title: localized("Rotate clockwise"), description: localized("Move to the next edit point.")),
                     .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Move to the previous edit point.")),
                     .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
-                ]
+                ],
+                rotationMode: .stepped
             ),
             .init(
                 id: "playback.shuttle",
@@ -204,18 +221,6 @@ actor ResolveAdapterHandler {
                     .init(input: .rotateCounterclockwise, title: localized("Rotate counterclockwise"), description: localized("Shuttle playback backward.")),
                     .init(input: .click, title: localized("Click"), description: localized("Toggle playback."))
                 ]
-            )
-        ],
-        configuration: [
-            .init(
-                id: "framesPerDetent",
-                name: "Frames per detent",
-                kind: .number(defaultValue: 1, range: 1 ... 30, step: 1)
-            ),
-            .init(
-                id: "secondsPerDetent",
-                name: "Seconds per detent",
-                kind: .number(defaultValue: 1, range: 1 ... 10, step: 1)
             )
         ]
     )

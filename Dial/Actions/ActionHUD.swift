@@ -1,3 +1,4 @@
+import DialAdapterKit
 import Foundation
 import SFSafeSymbols
 
@@ -10,6 +11,26 @@ enum ActionHUD {
     case playback(PlaybackState)
     case mediaNotice(MediaNotice)
 
+    static func adapter(_ output: DialAdapterOutput, action: DialAction) -> Self? {
+        switch output.feedback {
+        case let .color(current, original, channel):
+            var selection = HubColorSelection(current, original: original, allowsAlpha: channel == .alpha)
+            guard selection.channels.contains(channel) else { return nil }
+            selection.select(channel)
+            return .color(selection)
+        case let .gauge(progress, value):
+            guard (0 ... 1).contains(progress), !value.isEmpty else { return nil }
+            return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value))
+        case let .steps(position, count):
+            guard (1 ... 36).contains(count) else { return nil }
+            return .steps(symbol: action.symbol, detents: .init(position: position, count: count))
+        case .symbol: return .symbol(action.symbol, label: action.name)
+        case nil:
+            guard let value = output.displayValue, !value.isEmpty else { return nil }
+            return .readout(value: value, subtitle: output.displaySubtitle)
+        }
+    }
+
     var usesOuterPlate: Bool {
         if case .color = self { return true }
         return false
@@ -20,6 +41,7 @@ struct ActionGauge {
     let value: Float
     let symbol: SFSymbol
     let muted: Bool
+    var readout: String?
 
     @MainActor
     static func volume(_ output: any VolumeOutput) -> Self? {

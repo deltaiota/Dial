@@ -162,10 +162,10 @@ private struct AdapterListRow: View {
     private var subtitle: some View {
         HStack(spacing: 4) {
             if let version = adapter.version, let actionCount = adapter.actionCount {
-                Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
+                Image(systemSymbol: .clockArrowTriangleheadCounterclockwiseRotate90)
                 Text(version)
                 separator
-                Image(systemName: "switch.2")
+                Image(systemSymbol: .switch2)
                 Text("\(actionCount)")
             } else {
                 Text(adapter.detail)

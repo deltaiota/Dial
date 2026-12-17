@@ -95,6 +95,12 @@ public enum DialClickPolicy: String, CaseIterable, Codable, Sendable {
     case exclusiveDoubleClick
 }
 
+public enum DialAdapterRotationMode: String, Codable, Sendable {
+    case continuous
+    case stepped
+    case coalesced
+}
+
 public enum DialActionInput: String, CaseIterable, Codable, Hashable, Sendable {
     case generic = "input"
     case rotate
@@ -152,6 +158,8 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
     public let description: String?
     public let inputDescriptions: [DialActionInputDescription]
     public let clickPolicy: DialClickPolicy
+    public let configuration: [DialAdapterConfigurationField]
+    public let rotationMode: DialAdapterRotationMode
 
     public init(
         id: String,
@@ -159,7 +167,9 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         symbol: SFSymbol,
         inputDescriptions: [DialActionInputDescription],
         description: String? = nil,
-        clickPolicy: DialClickPolicy = .singleOnly
+        clickPolicy: DialClickPolicy = .singleOnly,
+        configuration: [DialAdapterConfigurationField] = [],
+        rotationMode: DialAdapterRotationMode = .continuous
     ) {
         self.id = id
         self.name = name
@@ -172,6 +182,8 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         self.inputDescriptions = inputDescriptions
         self.description = description
         self.clickPolicy = clickPolicy
+        self.configuration = configuration
+        self.rotationMode = rotationMode
     }
 
     public var symbol: SFSymbol {
@@ -195,6 +207,14 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         }
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
         self.clickPolicy = try container.decodeIfPresent(DialClickPolicy.self, forKey: .clickPolicy) ?? .singleOnly
+        self.configuration = try container.decodeIfPresent(
+            [DialAdapterConfigurationField].self,
+            forKey: .configuration
+        ) ?? []
+        self.rotationMode = try container.decodeIfPresent(
+            DialAdapterRotationMode.self,
+            forKey: .rotationMode
+        ) ?? .continuous
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -205,6 +225,8 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         try container.encode(inputDescriptions, forKey: .inputDescriptions)
         try container.encodeIfPresent(description, forKey: .description)
         try container.encode(clickPolicy, forKey: .clickPolicy)
+        try container.encode(configuration, forKey: .configuration)
+        try container.encode(rotationMode, forKey: .rotationMode)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -214,6 +236,37 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         case inputDescriptions
         case description
         case clickPolicy
+        case configuration
+        case rotationMode
+    }
+}
+
+public extension DialAdapterMetadata {
+    func configurationFields(for actionID: String) -> [DialAdapterConfigurationField] {
+        guard let action = actions.first(where: { $0.id == actionID }) else { return [] }
+
+        var identifiers = Set<String>()
+        var fields: [DialAdapterConfigurationField] = []
+        fields.reserveCapacity(configuration.count + action.configuration.count)
+        for field in configuration where field.isValid && identifiers.insert(field.id).inserted {
+            fields.append(field)
+        }
+        for field in action.configuration where field.isValid && identifiers.insert(field.id).inserted {
+            fields.append(field)
+        }
+        return fields
+    }
+
+    func configurationValues(
+        for actionID: String,
+        overrides: [String: DialAdapterConfigurationValue]
+    ) -> [String: DialAdapterConfigurationValue] {
+        let fields = configurationFields(for: actionID)
+        var values = [String: DialAdapterConfigurationValue](minimumCapacity: fields.count)
+        for field in fields {
+            values[field.id] = field.normalizedValue(overrides[field.id])
+        }
+        return values
     }
 }
 
@@ -240,5 +293,57 @@ public struct DialAdapterConfigurationField: Codable, Equatable, Identifiable, S
         self.name = name
         self.description = description
         self.kind = kind
+    }
+
+    fileprivate var isValid: Bool {
+        guard !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return false }
+
+        return switch kind {
+        case .toggle, .text:
+            true
+        case let .number(defaultValue, range, step):
+            defaultValue.isFinite
+                && range.lowerBound.isFinite
+                && range.upperBound.isFinite
+                && range.lowerBound < range.upperBound
+                && range.contains(defaultValue)
+                && step.isFinite
+                && step > 0
+        case let .choice(defaultValue, options):
+            !options.isEmpty
+                && Set(options).count == options.count
+                && options.contains(defaultValue)
+        }
+    }
+
+    fileprivate func normalizedValue(
+        _ value: DialAdapterConfigurationValue?
+    ) -> DialAdapterConfigurationValue {
+        switch kind {
+        case let .toggle(defaultValue):
+            guard case let .bool(value) = value else { return .bool(defaultValue) }
+            return .bool(value)
+        case let .number(defaultValue, range, step):
+            let candidate: Double = if case let .number(value) = value, value.isFinite {
+                value
+            } else {
+                defaultValue
+            }
+            let clamped = min(max(candidate, range.lowerBound), range.upperBound)
+            let stepCount = (clamped - range.lowerBound) / step
+            guard stepCount.isFinite else { return .number(clamped) }
+            let stepped = range.lowerBound + stepCount.rounded() * step
+            return .number(min(max(stepped, range.lowerBound), range.upperBound))
+        case let .choice(defaultValue, options):
+            guard case let .string(value) = value, options.contains(value) else {
+                return .string(defaultValue)
+            }
+            return .string(value)
+        case let .text(defaultValue):
+            guard case let .string(value) = value else { return .string(defaultValue) }
+            return .string(value)
+        }
     }
 }

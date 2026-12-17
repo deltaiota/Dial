@@ -1,0 +1,169 @@
+@testable import Dial
+import DialAdapterKit
+import Foundation
+import SFSafeSymbols
+import Testing
+
+@MainActor
+struct AdapterOperationLifecycleTests {
+    @Test func nextBeginReconnectsAfterHandleFailureWithoutReplayingEvent() async throws {
+        let transport = LifecycleTransport(failNextHandle: true)
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let session = makeSession()
+        let event = DialAdapterEvent.click(timestamp: 1)
+
+        await client.connect()
+        try await client.begin(session)
+        await #expect(throws: LifecycleTransport.Failure.disconnected) {
+            try await client.handle(event)
+        }
+        guard case .failed = client.state else {
+            Issue.record("Expected the failed transport to leave the client disconnected")
+            return
+        }
+
+        await client.end()
+        try await client.begin(session)
+
+        #expect(transport.connectCount == 2)
+        #expect(transport.invalidationCount == 1)
+        #expect(transport.requests == [
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .beginSession(session),
+            .handle(event),
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .beginSession(session)
+        ])
+    }
+
+    @Test func concurrentConnectCallersShareOneMetadataNegotiation() async {
+        let transport = LifecycleTransport(pauseFirstMetadata: true)
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+
+        let first = Task { await client.connect() }
+        await transport.waitForFirstMetadataRequest()
+        let second = Task { await client.connect() }
+        await Task.yield()
+        transport.releaseFirstMetadata()
+        await first.value
+        await second.value
+
+        #expect(client.state == .ready)
+        #expect(transport.connectCount == 1)
+        #expect(transport.requests == [
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion)
+        ])
+    }
+
+    @Test func invalidationPreventsAnInFlightConnectionFromRestoringStaleState() async throws {
+        let transport = LifecycleTransport(pauseFirstMetadata: true)
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let session = makeSession()
+
+        let staleConnection = Task { await client.connect() }
+        await transport.waitForFirstMetadataRequest()
+        client.invalidate()
+        transport.releaseFirstMetadata()
+        await staleConnection.value
+
+        #expect(client.state == .idle)
+        #expect(client.metadata == nil)
+
+        try await client.begin(session)
+        #expect(client.state == .ready)
+        #expect(transport.connectCount == 2)
+        #expect(transport.requests == [
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .beginSession(session)
+        ])
+    }
+
+    private func makeSession() -> DialAdapterSession {
+        .init(
+            targetBundleIdentifier: "com.example.Editor",
+            targetProcessIdentifier: 42,
+            targetApplicationVersion: "1.0",
+            actionID: "timeline"
+        )
+    }
+}
+
+@MainActor
+private final class LifecycleTransport: AdapterTransport {
+    enum Failure: Error, Equatable {
+        case disconnected
+    }
+
+    var requests: [DialAdapterRequest] = []
+    private(set) var connectCount = 0
+    private(set) var invalidationCount = 0
+
+    private var failNextHandle: Bool
+    private let pauseFirstMetadata: Bool
+    private var metadataRequestCount = 0
+    private var metadataContinuation: CheckedContinuation<Void, Never>?
+    private var metadataRequestWaiters: [CheckedContinuation<Void, Never>] = []
+
+    init(failNextHandle: Bool = false, pauseFirstMetadata: Bool = false) {
+        self.failNextHandle = failNextHandle
+        self.pauseFirstMetadata = pauseFirstMetadata
+    }
+
+    func connect() async throws {
+        connectCount += 1
+    }
+
+    func send(_ request: DialAdapterRequest) async throws -> DialAdapterResponse {
+        requests.append(request)
+        switch request {
+        case .metadata:
+            metadataRequestCount += 1
+            let waiters = metadataRequestWaiters
+            metadataRequestWaiters = []
+            waiters.forEach { $0.resume() }
+            if pauseFirstMetadata, metadataRequestCount == 1 {
+                await withCheckedContinuation { metadataContinuation = $0 }
+            }
+            return .metadata(
+                .init(
+                    identifier: "test.adapter",
+                    name: "Test Adapter",
+                    version: "1.0",
+                    actions: [
+                        .init(
+                            id: "timeline",
+                            name: "Timeline",
+                            symbol: .filmStack,
+                            inputDescriptions: [.init(input: .click, title: "Click", description: "Start playback.")]
+                        )
+                    ]
+                )
+            )
+        case .beginSession, .endSession:
+            return .acknowledged
+        case .handle:
+            if failNextHandle {
+                failNextHandle = false
+                throw Failure.disconnected
+            }
+            return .handled(.init())
+        case .ping:
+            return .pong
+        }
+    }
+
+    func invalidate() {
+        invalidationCount += 1
+    }
+
+    func waitForFirstMetadataRequest() async {
+        guard metadataRequestCount == 0 else { return }
+        await withCheckedContinuation { metadataRequestWaiters.append($0) }
+    }
+
+    func releaseFirstMetadata() {
+        metadataContinuation?.resume()
+        metadataContinuation = nil
+    }
+}

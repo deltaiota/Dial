@@ -13,7 +13,14 @@ final class AdapterActionExecutor {
     private var activeAdapter: AdapterClient?
     private var activeAction: DialAction.AdapterConfiguration?
     private var operationTask: Task<Void, Never>?
+    private var generation = 0
     private var feedbackGeneration = 0
+    private var pendingRotation: PendingRotation?
+
+    private final class PendingRotation {
+        var event: DialAdapterEvent
+        init(_ event: DialAdapterEvent) { self.event = event }
+    }
 
     init(
         registry: AdapterRegistry = .shared,
@@ -30,62 +37,87 @@ final class AdapterActionExecutor {
         configuration: DialAction.AdapterConfiguration,
         hapticsEnabled: Bool
     ) {
+        guard let event = adapterEvent(for: gesture) else { return }
+        let pending: PendingRotation?
+        if configuration.rotationMode == .coalesced, case .rotation = event {
+            if let pendingRotation, let merged = pendingRotation.event.mergingRotation(event) {
+                pendingRotation.event = merged
+                return
+            }
+            pending = PendingRotation(event)
+        } else {
+            pending = nil
+        }
+        pendingRotation = pending
         let previousTask = operationTask
-        let generation = feedbackGeneration
+        let generation = generation
+        let feedback = feedbackGeneration
         operationTask = Task { [weak self] in
             await previousTask?.value
-            guard !Task.isCancelled, let self else { return }
-            await execute(gesture, configuration: configuration, hapticsEnabled: hapticsEnabled, generation: generation)
+            guard let self, self.generation == generation else { return }
+            if pendingRotation === pending { pendingRotation = nil }
+            await execute(
+                pending?.event ?? event,
+                configuration: configuration,
+                hapticsEnabled: hapticsEnabled,
+                generation: generation,
+                feedback: feedback
+            )
         }
     }
 
     /// Queued adapter events still need to finish (e.g. stop shuttle), but must not reopen the HUD.
     func invalidateFeedback() {
         feedbackGeneration &+= 1
+        pendingRotation = nil
     }
 
-    func endSession() {
+    func endSession(cancelled: Bool = false) {
         invalidateFeedback()
+        generation &+= 1
         outputHandler?(nil)
+        guard activeAdapter != nil || operationTask != nil else { return }
         let previousTask = operationTask
         operationTask = Task { [weak self] in
             await previousTask?.value
             guard let self else { return }
-            await activeAdapter?.end()
-            activeAdapter = nil
-            activeAction = nil
+            if cancelled {
+                _ = try? await activeAdapter?.handle(.cancelled(timestamp: DispatchTime.now().uptimeNanoseconds))
+            }
+            await finish()
         }
     }
 
-    func cancel() {
-        invalidateFeedback()
-        outputHandler?(nil)
-        operationTask?.cancel()
-        operationTask = nil
-        Task { [weak self] in
-            guard let self else { return }
-            _ = try? await activeAdapter?.handle(.cancelled(timestamp: DispatchTime.now().uptimeNanoseconds))
-            await activeAdapter?.end()
-            activeAdapter = nil
-            activeAction = nil
-        }
+    private func finish() async {
+        await activeAdapter?.end()
+        activeAdapter = nil
+        activeAction = nil
     }
+
+    #if DEBUG
+        func drain() async { await operationTask?.value }
+    #endif
 
     private func execute(
-        _ gesture: DialGesture,
+        _ event: DialAdapterEvent,
         configuration: DialAction.AdapterConfiguration,
         hapticsEnabled: Bool,
-        generation: Int
+        generation: Int,
+        feedback: Int
     ) async {
         do {
             let adapter = try await prepareAdapter(configuration)
-            guard let event = adapterEvent(for: gesture) else { return }
-            if let output = try await adapter.handle(event) {
-                if generation == feedbackGeneration { outputHandler?(output) }
-                apply(output, hapticsEnabled: hapticsEnabled)
+            guard generation == self.generation else { return }
+            if let output = try await adapter.handle(event), generation == self.generation {
+                if feedback == feedbackGeneration { outputHandler?(output) }
+                apply(output, hapticsEnabled: hapticsEnabled && feedback == feedbackGeneration)
             }
         } catch {
-            guard generation == feedbackGeneration else { return }
+            guard generation == self.generation else { return }
+            self.generation &+= 1
+            pendingRotation = nil
+            await finish()
+            guard feedback == feedbackGeneration else { return }
             outputHandler?(
                 .init(
                     displayValue: #tk("Unavailable"),
@@ -104,8 +136,10 @@ final class AdapterActionExecutor {
             return activeAdapter
         }
 
-        await activeAdapter?.end()
+        await finish()
         guard let adapter = registry.adapters.first(where: { $0.id == configuration.extensionBundleIdentifier }),
+              let metadata = adapter.metadata, metadata.identifier == configuration.adapterIdentifier,
+              metadata.actions.contains(where: { $0.id == configuration.actionID }),
               let application = NSWorkspace.shared.frontmostApplication,
               let bundleIdentifier = application.bundleIdentifier
         else {
@@ -121,7 +155,7 @@ final class AdapterActionExecutor {
                 targetProcessIdentifier: application.processIdentifier,
                 targetApplicationVersion: version,
                 actionID: configuration.actionID,
-                configuration: configuration.configuration
+                configuration: metadata.configurationValues(for: configuration.actionID, overrides: configuration.configuration)
             )
         )
         activeAdapter = adapter
@@ -169,5 +203,16 @@ final class AdapterActionExecutor {
         case .error:
             device.playSteppedHaptic(repetitions: 2)
         }
+    }
+}
+
+extension DialAdapterEvent {
+    func mergingRotation(_ newer: Self) -> Self? {
+        guard case let .rotation(delta, _, pressed, _) = self,
+              case let .rotation(next, velocity, nextPressed, time) = newer,
+              pressed == nextPressed, delta.signum() == next.signum() else { return nil }
+        let (sum, overflow) = delta.addingReportingOverflow(next)
+        guard !overflow else { return nil }
+        return .rotation(delta: sum, velocity: velocity, isPressed: pressed, timestamp: time)
     }
 }

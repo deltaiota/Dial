@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=dial_krita
+X-Python-2-Compatible=false
+X-Krita-Manual=manual.html
+Name=Dial Bridge
+Name[zh_CN]=Dial 桥接
+Comment=Connects Dial to Krita foreground color and tool controls over a local-only bridge.
+Comment[zh_CN]=通过仅限本机的桥接服务将 Dial 连接到 Krita 前景色和工具控制。

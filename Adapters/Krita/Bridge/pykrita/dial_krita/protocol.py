@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: MIT
+
+import json
+import math
+import os
+
+from .krita_api import KritaOperationError
+
+
+class ProtocolError(ValueError):
+    pass
+
+
+class RequestHandler:
+    VERSION = 1
+    OPERATIONS = {"status", "color", "setColor", "adjustTool", "stepTool"}
+    FIELDS = {
+        "status": {"version", "pid", "op"},
+        "color": {"version", "pid", "op"},
+        "setColor": {"version", "pid", "op", "rgba"},
+        "adjustTool": {"version", "pid", "op", "delta", "fine"},
+        "stepTool": {"version", "pid", "op", "delta"},
+    }
+
+    def __init__(self, facade, process_id=None):
+        self._facade = facade
+        self.process_id = os.getpid() if process_id is None else process_id
+
+    def handle_line(self, line):
+        try:
+            request = json.loads(line, parse_constant=self._reject_constant)
+            response = self._dispatch(request)
+        except (ProtocolError, json.JSONDecodeError, RecursionError) as error:
+            response = self._error(str(error) or "invalid request")
+        except KritaOperationError as error:
+            response = self._error(str(error))
+        except Exception:
+            # Do not expose host paths, objects or tracebacks to a socket peer.
+            response = self._error("Krita operation failed")
+        return response
+
+    def _dispatch(self, request):
+        if not isinstance(request, dict):
+            raise ProtocolError("request must be an object")
+        if not self._is_integer(request.get("version")):
+            raise ProtocolError("version must be an integer")
+        if request["version"] != self.VERSION:
+            raise ProtocolError("unsupported version")
+
+        operation = request.get("op")
+        if operation not in self.OPERATIONS:
+            raise ProtocolError("unsupported operation")
+        unexpected = set(request) - self.FIELDS[operation]
+        if unexpected:
+            raise ProtocolError("unexpected field")
+
+        if operation == "status":
+            if "pid" in request:
+                self._validate_pid_type(request["pid"])
+            return self._success(hasView=bool(self._facade.has_view()))
+
+        self._require_matching_pid(request)
+        if operation == "color":
+            return self._success(rgba=self._facade.foreground_rgba())
+        if operation == "setColor":
+            rgba = self._validate_rgba(request.get("rgba"))
+            return self._success(rgba=self._facade.set_foreground_rgba(rgba))
+        if operation == "adjustTool":
+            delta = self._require_integer(request, "delta")
+            fine = request.get("fine")
+            if not isinstance(fine, bool):
+                raise ProtocolError("fine must be a boolean")
+            value = self._facade.adjust_brush_size(delta, fine)
+            return self._success(value=float(value), unit="px")
+        if operation == "stepTool":
+            delta = self._require_integer(request, "delta")
+            if delta == 0 or not -32 <= delta <= 32:
+                raise ProtocolError("delta must be between -32 and 32 and nonzero")
+            self._facade.step_current_tool(delta)
+            return self._success()
+        raise ProtocolError("unsupported operation")
+
+    def _require_matching_pid(self, request):
+        if "pid" not in request:
+            raise ProtocolError("pid is required")
+        pid = request["pid"]
+        self._validate_pid_type(pid)
+        if pid != self.process_id:
+            raise ProtocolError("pid does not match Krita")
+
+    @classmethod
+    def _validate_pid_type(cls, pid):
+        if not cls._is_integer(pid) or pid <= 0:
+            raise ProtocolError("pid must be a positive integer")
+
+    @classmethod
+    def _require_integer(cls, request, field):
+        value = request.get(field)
+        if not cls._is_integer(value):
+            raise ProtocolError("%s must be an integer" % field)
+        return value
+
+    @staticmethod
+    def _validate_rgba(value):
+        if not isinstance(value, list) or len(value) != 4:
+            raise ProtocolError("rgba must contain four components")
+        result = []
+        for component in value:
+            if isinstance(component, bool) or not isinstance(component, (int, float)):
+                raise ProtocolError("rgba components must be numbers")
+            converted = float(component)
+            if not math.isfinite(converted) or not 0.0 <= converted <= 1.0:
+                raise ProtocolError("rgba components must be between 0 and 1")
+            result.append(converted)
+        return result
+
+    @staticmethod
+    def _is_integer(value):
+        return isinstance(value, int) and not isinstance(value, bool)
+
+    @staticmethod
+    def _reject_constant(_value):
+        raise ProtocolError("non-finite numbers are not allowed")
+
+    def _success(self, **fields):
+        return {"ok": True, "pid": self.process_id, **fields}
+
+    def _error(self, message):
+        return {"ok": False, "pid": self.process_id, "error": message}

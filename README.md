@@ -27,6 +27,16 @@ Hold the dial still until the circular menu appears. Turn to highlight an action
 
 If a single click feels delayed, check the double-click interval. Actions with mutually exclusive single and double clicks wait to see whether you click again.
 
+## Krita
+
+Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → Scripts → Import Python Plugin** in Krita. Enable **Dial Bridge** and restart Krita. If needed, enable it in **Preferences → Python Plugin Manager**. Open a document and use **Test Connection** in the adapter app. In Dial, enable the extension under **Adapters → Manage Adapters** and add its actions under **Actions**.
+
+- **Foreground Color**: turn to edit, click to cycle channels, hold and turn for fine control. In the action’s **Settings**, choose HSB, sRGB, CIE L*a*b* or XYZ, original-color comparison and optional alpha. The bridge exchanges canvas RGBA; the working space does not change the document profile.
+- **Current Tool Size**: use Krita’s native increase/decrease actions per detent. Availability depends on the active tool.
+- **Brush Size**: change the brush continuously, or hold and turn for tenths of a pixel. The Hub shows the value Krita reports.
+
+Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
+
 ## DaVinci Resolve
 
 Run the **DialResolveAdapter** scheme. Open a timeline in Resolve, allow external scripting and click **Test connection** in the adapter app. The bridge uses `/usr/bin/python3` and Blackmagic’s scripting API. A successful connection shows the current page and timecode.
@@ -53,11 +63,15 @@ The separate CoreHID commands (`send`, `verify`, `descriptor`) do not participat
 
 ### Tests
 
+Run the Debug executable with `--dial-adapters` to list enabled extension identifiers, connection states and action IDs without opening the Dial or sending gestures.
+
 Use **Product → Test** with the Dial scheme for host tests. The adapter protocol and Resolve timecode logic also have their own Swift package tests:
 
 ```sh
 swift test --package-path Packages/DialAdapterKit
 swift test --package-path Adapters/Resolve/Packages/ResolveAdapterCore
+swift test --package-path Adapters/Krita/Packages/KritaAdapterCore
+python3 -B -m unittest discover -s Adapters/Krita/Tests/Python
 ```
 
 See [Design decisions](DECISIONS.md) for device ownership, gesture handling and the adapter protocol.

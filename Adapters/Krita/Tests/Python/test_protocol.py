@@ -1,0 +1,184 @@
+import json
+from pathlib import Path
+import sys
+import types
+import unittest
+
+
+PLUGIN_ROOT = Path(__file__).parents[2] / "Bridge" / "pykrita"
+if "dial_krita" not in sys.modules:
+    package = types.ModuleType("dial_krita")
+    package.__path__ = [str(PLUGIN_ROOT / "dial_krita")]
+    sys.modules["dial_krita"] = package
+
+from dial_krita.krita_api import KritaOperationError
+from dial_krita.protocol import RequestHandler
+
+
+class FakeFacade:
+    def __init__(self):
+        self.calls = []
+        self.view = True
+        self.rgba = [0.1, 0.2, 0.3, 0.4]
+
+    def has_view(self):
+        self.calls.append(("status",))
+        return self.view
+
+    def foreground_rgba(self):
+        self.calls.append(("color",))
+        return self.rgba
+
+    def set_foreground_rgba(self, rgba):
+        self.calls.append(("setColor", rgba))
+        return [0.11, 0.22, 0.33, 0.44]
+
+    def adjust_brush_size(self, delta, fine):
+        self.calls.append(("adjustTool", delta, fine))
+        return 12.25
+
+    def step_current_tool(self, delta):
+        self.calls.append(("stepTool", delta))
+
+
+class RequestHandlerTests(unittest.TestCase):
+    def setUp(self):
+        self.facade = FakeFacade()
+        self.handler = RequestHandler(self.facade, process_id=123)
+
+    def send(self, value):
+        return self.handler.handle_line(json.dumps(value))
+
+    def test_status_is_the_only_operation_that_may_omit_pid(self):
+        self.assertEqual(
+            self.send({"version": 1, "op": "status"}),
+            {"ok": True, "pid": 123, "hasView": True},
+        )
+        for operation in ("color", "setColor", "adjustTool", "stepTool"):
+            request = {"version": 1, "op": operation}
+            if operation == "setColor":
+                request["rgba"] = [0, 0, 0, 1]
+            elif operation == "adjustTool":
+                request.update(delta=1, fine=False)
+            elif operation == "stepTool":
+                request["delta"] = 1
+            response = self.send(request)
+            self.assertFalse(response["ok"])
+            self.assertEqual(response["error"], "pid is required")
+
+    def test_wrong_pid_cannot_read_or_write(self):
+        requests = [
+            {"version": 1, "pid": 999, "op": "color"},
+            {
+                "version": 1,
+                "pid": 999,
+                "op": "setColor",
+                "rgba": [0, 0, 0, 1],
+            },
+            {
+                "version": 1,
+                "pid": 999,
+                "op": "adjustTool",
+                "delta": 1,
+                "fine": False,
+            },
+            {"version": 1, "pid": 999, "op": "stepTool", "delta": 1},
+        ]
+        for request in requests:
+            self.assertEqual(
+                self.send(request),
+                {"ok": False, "pid": 123, "error": "pid does not match Krita"},
+            )
+        self.assertEqual(self.facade.calls, [])
+
+    def test_color_operations_return_read_back_values(self):
+        self.assertEqual(
+            self.send({"version": 1, "pid": 123, "op": "color"}),
+            {"ok": True, "pid": 123, "rgba": [0.1, 0.2, 0.3, 0.4]},
+        )
+        self.assertEqual(
+            self.send(
+                {
+                    "version": 1,
+                    "pid": 123,
+                    "op": "setColor",
+                    "rgba": [0.5, 0.6, 0.7, 0.8],
+                }
+            ),
+            {"ok": True, "pid": 123, "rgba": [0.11, 0.22, 0.33, 0.44]},
+        )
+        self.assertEqual(
+            self.facade.calls[-1],
+            ("setColor", [0.5, 0.6, 0.7, 0.8]),
+        )
+
+    def test_adjust_tool_returns_native_read_back(self):
+        self.assertEqual(
+            self.send(
+                {
+                    "version": 1,
+                    "pid": 123,
+                    "op": "adjustTool",
+                    "delta": -3,
+                    "fine": True,
+                }
+            ),
+            {"ok": True, "pid": 123, "value": 12.25, "unit": "px"},
+        )
+        self.assertEqual(self.facade.calls, [("adjustTool", -3, True)])
+
+    def test_step_tool_uses_signed_bounded_steps_without_a_fake_value(self):
+        self.assertEqual(
+            self.send(
+                {"version": 1, "pid": 123, "op": "stepTool", "delta": -2}
+            ),
+            {"ok": True, "pid": 123},
+        )
+        self.assertEqual(self.facade.calls, [("stepTool", -2)])
+        for invalid in (-33, 0, 33, 1.0, True):
+            response = self.send(
+                {"version": 1, "pid": 123, "op": "stepTool", "delta": invalid}
+            )
+            self.assertFalse(response["ok"])
+
+    def test_rejects_non_finite_out_of_range_and_extra_input(self):
+        invalid_rgba = (
+            [0, 0, 0],
+            [0, 0, 0, 1.1],
+            [0, 0, 0, True],
+            [0, 0, 0, float("nan")],
+        )
+        for rgba in invalid_rgba:
+            response = self.send(
+                {"version": 1, "pid": 123, "op": "setColor", "rgba": rgba}
+            )
+            self.assertFalse(response["ok"])
+        self.assertFalse(
+            self.send({"version": 1, "op": "status", "script": "anything"})[
+                "ok"
+            ]
+        )
+        self.assertFalse(self.handler.handle_line('{"version":1,"op":"status","x":NaN}')["ok"])
+
+    def test_host_errors_are_protocol_errors_and_unexpected_details_are_hidden(self):
+        def unavailable():
+            raise KritaOperationError("no active view")
+
+        self.facade.foreground_rgba = unavailable
+        self.assertEqual(
+            self.send({"version": 1, "pid": 123, "op": "color"}),
+            {"ok": False, "pid": 123, "error": "no active view"},
+        )
+
+        def unexpected():
+            raise RuntimeError("/private/secret")
+
+        self.facade.foreground_rgba = unexpected
+        self.assertEqual(
+            self.send({"version": 1, "pid": 123, "op": "color"}),
+            {"ok": False, "pid": 123, "error": "Krita operation failed"},
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

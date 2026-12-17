@@ -44,6 +44,12 @@ Each adapter is a sandboxed, non-UI ExtensionKit extension in its own containing
 
 [DialAdapterKit](Packages/DialAdapterKit/) defines the versioned binary property-list messages sent over XPC. The Resolve bridge and XPC transport each time out after three seconds so an unavailable app can’t hold up input indefinitely.
 
+Adapters can request continuous input, explicitly opt into coalescing adjacent same-direction turns, or use host detents. A click, press change or reversal separates turns. Connection loss ends the session rather than retrying a possibly applied edit. New sessions negotiate again. Per-action settings override the shared defaults after validation against the installed schema.
+
+### Krita Bridge
+
+The sandboxed extension uses a local-only connection to a Krita Python plugin. The plugin accepts only foreground color, brush size, fixed tool-size actions and status. The target PID guards against sending input to the wrong instance; it is not authentication. Color conversion and channel adjustment live in DialAdapterKit. Dial draws the feedback, not the extension. A tool action without a reliable value returns a symbol rather than an invented size.
+
 ### Why Resolve Uses Python
 
 Blackmagic provides a scripting API for Python and Lua. The [Resolve adapter](Adapters/Resolve/) keeps one Python process running rather than starting an interpreter for each movement. [The bridge](Adapters/Resolve/ResolveBridge/resolve_bridge.py) talks to Resolve. [Swift](Adapters/Resolve/Packages/ResolveAdapterCore/) handles SMPTE timecode, drop-frame conversion and timeline bounds.

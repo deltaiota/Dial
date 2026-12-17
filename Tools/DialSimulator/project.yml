@@ -1,0 +1,31 @@
+name: DialSimulator
+options:
+  deploymentTarget:
+    macOS: "15.0"
+targets:
+  DialSimulator:
+    type: application
+    platform: macOS
+    sources:
+      - Simulator.swift
+      - VirtualDial.swift
+      - ../../Dial/Debug/DialInputTrace.swift
+      - ../../Dial/Device/HIDDeviceManager.swift
+      - ../../Dial/Device/SurfaceDialReport.swift
+      - ../../Dial/Device/SurfaceDialReportParser.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: d.iota.DialSimulator
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        CODE_SIGN_ENTITLEMENTS: DialSimulator.entitlements
+        SWIFT_VERSION: "6.0"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+        ENABLE_DEBUG_DYLIB: NO
+schemes:
+  DialSimulator:
+    build:
+      targets:
+        DialSimulator: all
+    run:
+      config: Debug

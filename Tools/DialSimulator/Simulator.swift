@@ -1,0 +1,134 @@
+import Foundation
+
+@main
+struct Simulator {
+    private static let usage = """
+    Usage: DialSimulator descriptor
+           DialSimulator (inspect|send|verify) (turn|pressTurn|doubleClick|menu|recording.json)
+    """
+
+    static func main() async {
+        do {
+            let arguments = CommandLine.arguments
+            if arguments.count == 2, arguments[1] == "descriptor" {
+                FileHandle.standardOutput.write(VirtualDial.descriptor)
+                return
+            }
+            guard arguments.count == 3, ["inspect", "send", "verify"].contains(arguments[1]) else {
+                throw SimulatorError(usage)
+            }
+            let input = arguments[2]
+            let trace = try DialInputTrace.Sample(rawValue: input)?.trace
+                ?? DialInputTrace.load(URL(fileURLWithPath: input))
+            try trace.validate()
+            if arguments[1] == "inspect" {
+                for frame in trace.frames {
+                    try print("\(frame.offsetUS) us input \(Array(packet(frame)))")
+                }
+                return
+            }
+            try VirtualDial.ensureNoOtherDial()
+            let session = Session(verify: arguments[1] == "verify")
+            try await session.run(trace)
+        } catch {
+            FileHandle.standardError.write(Data("dial-sim: \(error.localizedDescription)\n".utf8))
+            exit(EXIT_FAILURE)
+        }
+    }
+
+    static func packet(_ frame: DialInputTrace.Frame) throws -> Data {
+        let report = try SurfaceDialReportParser().parse(Data(frame.bytes))
+        return Data([
+            1, report.buttonState == .pressed ? 1 : 0,
+            UInt8(truncatingIfNeeded: report.rotationDelta), UInt8(truncatingIfNeeded: report.rotationDelta >> 8)
+        ])
+    }
+}
+
+private final class Session {
+    private let host: HIDDeviceManager?
+    private let delegate: VirtualDial
+    private let continuation: AsyncStream<VirtualDial.Event>.Continuation
+    private var iterator: AsyncStream<VirtualDial.Event>.Iterator
+
+    init(verify: Bool) {
+        let (stream, continuation) = AsyncStream<VirtualDial.Event>.makeStream()
+        self.continuation = continuation
+        self.iterator = stream.makeAsyncIterator()
+        self.delegate = VirtualDial(events: continuation)
+        self.host = verify ? HIDDeviceManager() : nil
+        host?.eventHandler = { continuation.yield(.host($0)) }
+    }
+
+    func run(_ trace: DialInputTrace) async throws {
+        guard let last = trace.frames.last else { throw DialInputTrace.Failure.invalidTrace }
+        let timeout = Task { [continuation] in
+            try await Task.sleep(for: .microseconds(last.offsetUS) + .seconds(10))
+            continuation.finish()
+        }
+        defer {
+            timeout.cancel()
+            host?.stop()
+            continuation.finish()
+        }
+        try await play(trace)
+        if host != nil {
+            guard case .host(.disconnected) = try await nextEvent() else {
+                throw SimulatorError("Expected removal after dropping the virtual device")
+            }
+            print("Verified connection, \(trace.frames.count) reports, haptics and removal")
+        }
+    }
+
+    private func play(_ trace: DialInputTrace) async throws {
+        let device = try await VirtualDial.connect(delegate: delegate)
+        host?.start()
+        guard case .configured = try await nextEvent() else {
+            throw SimulatorError("Expected the Dial configuration report")
+        }
+        if let host {
+            guard case let .host(.connected(identity)) = try await nextEvent(),
+                  identity.serialNumber == VirtualDial.serial
+            else { throw SimulatorError("Unexpected connected device") }
+            host.playSteppedHaptic()
+            try await expectOutput(.buzz)
+            host.startContinuousFeedback()
+            try await expectOutput(.continuous)
+            host.stopContinuousFeedback()
+            try await expectOutput(.none)
+        }
+        let start = SuspendingClock.now
+        for frame in trace.frames {
+            let packet = try Simulator.packet(frame)
+            try await Task.sleep(until: start.advanced(by: .microseconds(frame.offsetUS)), clock: .suspending)
+            try await delegate.send(packet, to: device)
+            if host != nil {
+                guard case let .host(.report(received)) = try await nextEvent(), received.bytes == packet else {
+                    throw SimulatorError("Input mismatch at \(frame.offsetUS) µs")
+                }
+            }
+        }
+        if host == nil {
+            // Let the app resolve deferred clicks and send feedback before device removal cancels the gesture.
+            try await Task.sleep(for: .seconds(1))
+            withExtendedLifetime(device) {}
+        }
+    }
+
+    private func expectOutput(_ mode: HIDDeviceManager.HapticsMode) async throws {
+        let expected = Data(HIDDeviceManager.outputReport(mode: mode, repetitions: 1))
+        guard case let .output(bytes) = try await nextEvent(), bytes == expected else {
+            throw SimulatorError("Expected \(mode) haptic report")
+        }
+    }
+
+    private func nextEvent() async throws -> VirtualDial.Event {
+        guard let event = await iterator.next() else {
+            throw SimulatorError("HID timeout. For send, start Dial. For verify, quit Dial first.")
+        }
+        if case let .host(.failure(failure)) = event {
+            throw SimulatorError("\(failure.operation): IOKit \(failure.code)")
+        }
+        return event
+    }
+}

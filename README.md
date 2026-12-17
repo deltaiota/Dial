@@ -43,6 +43,14 @@ For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleC
 {"version":1,"frames":[{"offsetUS":0,"bytes":[1,0,211,255]}]}
 ```
 
+### Virtual Dial
+
+Run `cd Tools/DialSimulator && xcodegen generate`, then build the **DialSimulator** scheme for macOS. Invoke `DialSimulator.app/Contents/MacOS/DialSimulator` from Terminal. `inspect pressTurn` prints timed packets; `descriptor` writes the binary HID descriptor to stdout. For offline use, build with `CODE_SIGNING_ALLOWED=NO`.
+
+`verify pressTurn` (quit Dial first) and `send pressTurn` (start Dial first) require a development profile granting [Virtual HID](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.hid.virtual.device) to the **simulator**, not Dial. Select the matching team and app ID in Xcode. Disconnect physical Dials. `verify` checks discovery, input, haptic reports and removal with the production HID manager. `send` can trigger real actions; open Input Inspector first for observation only. Replace `pressTurn` with any sample or recording path. The descriptor models Dial’s reports, not Bluetooth or motor behavior.
+
+### Tests
+
 Use **Product → Test** with the Dial scheme for host tests. The adapter protocol and Resolve timecode logic also have their own Swift package tests:
 
 ```sh

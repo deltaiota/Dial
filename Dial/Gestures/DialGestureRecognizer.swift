@@ -88,6 +88,14 @@ final class DialGestureRecognizer {
         handler?(.cancelled)
     }
 
+    #if DEBUG
+        func finishReplay() async {
+            // The final report can still be waiting for click disambiguation or the rotation buffer.
+            await pendingReleasedRotationTask?.value
+            await pendingClickTask?.value
+        }
+    #endif
+
     private var configuration: Configuration {
         configurationProvider?() ?? baseConfiguration
     }

@@ -1,7 +1,10 @@
 #if DEBUG
+    import AppKit
     import DialAdapterKit
     import Observation
+    import SFSafeSymbols
     import SwiftUI
+    import UniformTypeIdentifiers
 
     struct DialInputInspectorView: View {
         @Bindable var model: DialInputInspectorModel
@@ -10,7 +13,7 @@
             VStack(spacing: 0) {
                 header
                 Divider()
-                statusStrip
+                playbackControls
                 Divider()
                 HSplitView {
                     rawReportPane
@@ -20,52 +23,20 @@
                 }
             }
             .background(.ultraThinMaterial)
+            .alert("Input recording", isPresented: Binding(
+                get: { model.errorMessage != nil },
+                set: { if !$0 { model.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: model.errorMessage ?? "")
+            }
         }
 
         private var header: some View {
             HStack(spacing: 12) {
-                Image(systemName: "waveform.path.ecg.rectangle")
-                    .font(.title2)
-                    .foregroundStyle(.cyan)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 7) {
-                        Text("Dial Input Inspector")
-                            .font(.headline)
-                        Text("DEBUG")
-                            .font(.caption2.monospaced().weight(.semibold))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(.cyan.opacity(0.16), in: .rect(cornerRadius: 4))
-                            .foregroundStyle(.cyan)
-                    }
-                    Text("Physical HID reports → recognized, type-safe actions")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                Picker("Click policy", selection: $model.clickPolicy) {
-                    Text("Single only").tag(DialClickPolicy.singleOnly)
-                    Text("Additive").tag(DialClickPolicy.additiveDoubleClick)
-                    Text("Exclusive").tag(DialClickPolicy.exclusiveDoubleClick)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 300)
-
-                Button("Clear", systemImage: "trash") {
-                    model.clear()
-                }
-                .buttonStyle(.borderless)
-            }
-            .padding(16)
-        }
-
-        private var statusStrip: some View {
-            HStack(spacing: 24) {
                 status(
-                    "Physical button",
+                    "Button",
                     value: model.physicalButtonIsPressed ? "Pressed" : "Released",
                     active: model.physicalButtonIsPressed
                 )
@@ -74,12 +45,81 @@
                     value: model.recognizedPressIsActive ? "Active" : "Inactive",
                     active: model.recognizedPressIsActive
                 )
-                status("Raw reports", value: model.rawReports.count.formatted())
-                status("Actions", value: model.actions.count.formatted())
                 Spacer()
+                Picker("Click policy", selection: $model.clickPolicy) {
+                    Text("Single only").tag(DialClickPolicy.singleOnly)
+                    Text("Additive").tag(DialClickPolicy.additiveDoubleClick)
+                    Text("Exclusive").tag(DialClickPolicy.exclusiveDoubleClick)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 330)
+                .disabled(model.isBusy)
+
+                Button("Clear", systemSymbol: .trash) { model.clear() }
+                    .buttonStyle(.borderless)
+                    .disabled(model.isBusy)
             }
+            .padding(16)
+        }
+
+        private var playbackControls: some View {
+            HStack(spacing: 10) {
+                if model.isBusy {
+                    Button("Stop", systemSymbol: .stopFill) { model.stop() }
+                        .keyboardShortcut(.escape, modifiers: [])
+                    if model.isRecording {
+                        Text("Recording · \(model.recording.frames.count) reports")
+                            .foregroundStyle(.red)
+                    } else if model.countdown > 0 {
+                        Text("Switch to the target app. Running actions in \(model.countdown)…")
+                    } else {
+                        Text("Replaying input…")
+                    }
+                    Spacer()
+                } else {
+                    Button("Record", systemSymbol: .recordCircle) { model.startRecording() }
+                    Picker("Input", selection: $model.selectedSample) {
+                        if !model.recording.frames.isEmpty {
+                            Text("Recording · \(model.recording.frames.count) reports")
+                                .tag(nil as DialInputTrace.Sample?)
+                            Divider()
+                        }
+                        ForEach(DialInputTrace.Sample.allCases, id: \.self) { sample in
+                            Text(sample.title).tag(Optional(sample))
+                        }
+                    }
+                    .frame(width: 260)
+                    Button("Open…") { openTrace() }
+                    Button("Save…") { saveTrace() }
+                    Spacer()
+                    Button("Replay", systemSymbol: .playFill) { model.play() }
+                        .keyboardShortcut(.return, modifiers: [])
+                    Button("Run Actions in 3s") { model.play(runActions: true) }
+                        .help("Send input to the active action in the frontmost app using its own click policy.")
+                }
+            }
+            .frame(height: 26)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
+        }
+
+        private func openTrace() {
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = [.json]
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            model.load(url)
+        }
+
+        private func saveTrace() {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.json]
+            panel.nameFieldStringValue = "Dial.json"
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            do {
+                try model.selectedTrace.save(url)
+            } catch {
+                model.errorMessage = error.localizedDescription
+            }
         }
 
         private var rawReportPane: some View {
@@ -255,7 +295,7 @@
             ContentUnavailableView(title, systemImage: systemImage)
         }
 
-        private func status(_ title: String, value: String, active: Bool = false) -> some View {
+        private func status(_ title: LocalizedStringKey, value: LocalizedStringKey, active: Bool) -> some View {
             HStack(spacing: 7) {
                 Circle()
                     .fill(active ? Color.orange : Color.secondary.opacity(0.35))

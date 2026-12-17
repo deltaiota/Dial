@@ -14,43 +14,52 @@ final class DialController {
     private let recognizer: DialGestureRecognizer
     private var isRunning = false
     #if DEBUG
-        private struct DebugCapture {
-            let reportHandler: (SurfaceDialReport) -> Void
-            let gestureHandler: (DialGesture) -> Void
-            let clickPolicy: () -> DialClickPolicy
-        }
-
-        private var debugCapture: DebugCapture?
+        private weak var debugCapture: DialInputInspectorModel?
     #endif
 
     private init(
         device: SurfaceDialDevice = .shared,
         router: ActionRouter = .shared,
-        applicationObserver: FrontmostApplicationObserver = .init(),
-        recognizer: DialGestureRecognizer = .init()
+        applicationObserver: FrontmostApplicationObserver = .init()
     ) {
         self.device = device
         self.router = router
         self.applicationObserver = applicationObserver
-        self.recognizer = recognizer
+        self.recognizer = Self.makeRecognizer(router: router)
 
         recognizer.handler = { [weak self] gesture in
             self?.handle(gesture)
         }
-        recognizer.menuActionCountProvider = { [weak router] in
-            router?.actions.count ?? 0
-        }
-        recognizer.menuSensitivityProvider = {
-            Defaults[.dialMenuSensitivity]
-        }
-        recognizer.clickPolicyProvider = { [weak self, weak router] in
+        #if DEBUG
+            recognizer.clickPolicyProvider = { [weak self, weak router] in
+                self?.debugCapture?.clickPolicy ?? router?.currentAction?.clickPolicy ?? .singleOnly
+            }
+            device.onRawReport = { [weak self] report in
+                guard let model = self?.debugCapture, !model.isReplaying else { return }
+                model.receiveLiveReport(report)
+            }
+        #endif
+        device.onReport = { [weak self] report in
             #if DEBUG
-                if let capture = self?.debugCapture {
-                    return capture.clickPolicy()
-                }
+                if self?.debugCapture?.isReplaying == true { return }
             #endif
-            return router?.currentAction?.clickPolicy ?? .singleOnly
+            self?.recognizer.process(report)
         }
+        device.onDisconnect = { [weak recognizer] in
+            recognizer?.cancel()
+        }
+        applicationObserver.didChange = { [weak router] application in
+            router?.applicationDidChange(to: application?.bundleIdentifier)
+        }
+    }
+
+    static func makeRecognizer(router: ActionRouter?) -> DialGestureRecognizer {
+        let recognizer = DialGestureRecognizer()
+        recognizer.menuActionCountProvider = { [weak router] in
+            router?.actions.count ?? Defaults[.activeActionIDs].count
+        }
+        recognizer.menuSensitivityProvider = { Defaults[.dialMenuSensitivity] }
+        recognizer.clickPolicyProvider = { [weak router] in router?.currentAction?.clickPolicy ?? .singleOnly }
         recognizer.configurationProvider = { [weak router] in
             .init(
                 pressHoldDelay: .milliseconds(Int(Defaults[.gesturePressDelayMilliseconds].rounded())),
@@ -61,25 +70,12 @@ final class DialController {
                 rotationInputMode: router?.currentAction?.rotationInputMode ?? .continuous
             )
         }
-        device.onReport = { [weak recognizer] report in
-            recognizer?.process(report)
-        }
-        device.onDisconnect = { [weak recognizer] in
-            recognizer?.cancel()
-        }
-        applicationObserver.didChange = { [weak router] application in
-            router?.applicationDidChange(to: application?.bundleIdentifier)
-        }
+        return recognizer
     }
 
     func start() {
         guard !isRunning else { return }
         isRunning = true
-        #if DEBUG
-            device.onRawReport = { [weak self] report in
-                self?.debugCapture?.reportHandler(report)
-            }
-        #endif
         applicationObserver.start()
         router.applicationDidChange(to: applicationObserver.application?.bundleIdentifier)
         device.start()
@@ -88,27 +84,25 @@ final class DialController {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        #if DEBUG
+            endDebugCapture()
+        #endif
         recognizer.cancel()
         device.stop()
     }
 
     #if DEBUG
-        func beginDebugCapture(
-            reportHandler: @escaping (SurfaceDialReport) -> Void,
-            gestureHandler: @escaping (DialGesture) -> Void,
-            clickPolicy: @escaping () -> DialClickPolicy
-        ) {
+        func beginDebugCapture(_ model: DialInputInspectorModel) {
             guard debugCapture == nil else { return }
             recognizer.cancel()
-            debugCapture = .init(
-                reportHandler: reportHandler,
-                gestureHandler: gestureHandler,
-                clickPolicy: clickPolicy
-            )
+            debugCapture = model
+            model.resetLiveInput = { [weak recognizer] in recognizer?.cancel() }
         }
 
         func endDebugCapture() {
-            guard debugCapture != nil else { return }
+            guard let model = debugCapture else { return }
+            model.stop()
+            model.resetLiveInput = nil
             debugCapture = nil
             recognizer.cancel()
         }
@@ -117,7 +111,7 @@ final class DialController {
     private func handle(_ gesture: DialGesture) {
         #if DEBUG
             if let debugCapture {
-                debugCapture.gestureHandler(gesture)
+                if !debugCapture.isReplaying { debugCapture.record(gesture) }
                 return
             }
         #endif

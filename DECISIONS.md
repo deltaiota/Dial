@@ -18,6 +18,10 @@ The Dial reports 360 units per turn for every action. Hardware detents would hid
 
 Turning while pressed cancels the pending menu. Holding still opens it; releasing commits the selection. Menu sensitivity scales the physical angle before the recognizer compares it with `360° / action count`. Keeping the unused angle makes small successive movements count. The menu keeps an unbounded selection position so the last item can advance to the first without animating backward.
 
+## Replay Input Without a Dial
+
+Debug recordings store framed HID bytes and relative microseconds, not gestures. A replay uses the same parser, direction settings and recognizer on a separate input source so it never changes the physical report. The inspector isolates playback from live input. Only an explicit **Run Actions** sends recognized gestures to the real router; the command line is recognition-only. This tests gesture timing but not device discovery, Bluetooth or the feel of haptics.
+
 ## Route Actions by Application
 
 [The router](Dial/Actions/ActionRouter.swift) looks up stable action IDs for the frontmost app, falling back to the global order. Provider defaults and user overrides determine which actions are compatible. A rename or reorder must not break an assignment.

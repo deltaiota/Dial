@@ -97,6 +97,122 @@
         private var nextRawReportID = 0
         private var nextActionID = 0
         private let entryLimit = 300
+        var resetLiveInput: (() -> Void)?
+        var selectedSample: DialInputTrace.Sample? = .turn
+        var errorMessage: String?
+        private(set) var recording = DialInputTrace()
+        private(set) var isRecording = false
+        private(set) var countdown = 0
+        private var replay: DialInputReplay?
+        private var recordingStart: UInt64?
+        @ObservationIgnored private var playbackTask: Task<Void, Never>?
+
+        var isReplaying: Bool { replay != nil }
+        var isBusy: Bool { isRecording || isReplaying }
+        var selectedTrace: DialInputTrace { selectedSample?.trace ?? recording }
+
+        func startRecording() {
+            guard !isBusy else { return }
+            resetLiveInput?()
+            clear()
+            selectedSample = nil
+            recording = .init()
+            recordingStart = nil
+            isRecording = true
+        }
+
+        func receiveLiveReport(_ report: SurfaceDialReport) {
+            guard !isReplaying else { return }
+            record(report)
+            guard isRecording else { return }
+            let start = recordingStart ?? report.timestamp
+            recordingStart = start
+            do {
+                try recording.append(report, since: start)
+            } catch {
+                stop()
+                errorMessage = error.localizedDescription
+            }
+        }
+
+        func load(_ url: URL) {
+            guard !isBusy else { return }
+            do {
+                recording = try .load(url)
+                selectedSample = nil
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+
+        func play(runActions: Bool = false, router: ActionRouter = .shared) {
+            guard !isBusy else { return }
+            let trace = selectedTrace
+            do {
+                try trace.validate()
+            } catch {
+                errorMessage = error.localizedDescription
+                return
+            }
+            let recognizer = DialController.makeRecognizer(router: router)
+            physicalButtonIsPressed = false
+            recognizedPressIsActive = false
+            if !runActions {
+                let policy = clickPolicy
+                recognizer.clickPolicyProvider = { policy }
+            }
+            let player = DialInputReplay(
+                recognizer: recognizer,
+                onReport: { [weak self] in self?.record($0) },
+                onGesture: { [weak self] gesture in
+                    self?.record(gesture)
+                    if runActions { router.handle(gesture) }
+                }
+            )
+            replay = player
+            resetLiveInput?()
+            clear()
+            playbackTask = Task { [weak self] in
+                guard let self else { return }
+                do {
+                    if runActions {
+                        for seconds in (1 ... 3).reversed() {
+                            try Task.checkCancellation()
+                            countdown = seconds
+                            try await Task.sleep(for: .seconds(1))
+                        }
+                        countdown = 0
+                        router.handle(.cancelled)
+                    }
+                    try await player.play(trace)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+                replay = nil
+                playbackTask = nil
+            }
+        }
+
+        func stop() {
+            if isRecording {
+                isRecording = false
+                do {
+                    try recording.finishRecording()
+                } catch {
+                    errorMessage = error.localizedDescription
+                }
+                if recording.frames.isEmpty { selectedSample = .turn }
+            }
+            playbackTask?.cancel()
+            playbackTask = nil
+            replay?.cancel()
+            replay = nil
+            countdown = 0
+            physicalButtonIsPressed = false
+            recognizedPressIsActive = false
+        }
 
         func record(_ report: SurfaceDialReport) {
             physicalButtonIsPressed = report.buttonState == .pressed
@@ -114,6 +230,10 @@
         func record(_ gesture: DialGesture) {
             if case let .pressingChanged(isPressed, _) = gesture {
                 recognizedPressIsActive = isPressed
+            } else if gesture == .cancelled {
+                physicalButtonIsPressed = false
+                recognizedPressIsActive = false
+                if isRecording { stop() }
             }
 
             nextActionID += 1
@@ -306,11 +426,7 @@
             }
 
             model.clear()
-            DialController.shared.beginDebugCapture(
-                reportHandler: { [weak model] report in model?.record(report) },
-                gestureHandler: { [weak model] gesture in model?.record(gesture) },
-                clickPolicy: { [weak model] in model?.clickPolicy ?? .exclusiveDoubleClick }
-            )
+            DialController.shared.beginDebugCapture(model)
 
             let content = DialInputInspectorView(model: model)
             let window = NSWindow(

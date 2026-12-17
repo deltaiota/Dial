@@ -3,6 +3,13 @@ import LaunchAtLogin
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
+        #if DEBUG
+            if let index = CommandLine.arguments.firstIndex(of: "--dial-replay") {
+                let argument = CommandLine.arguments.dropFirst(index + 1).first ?? ""
+                Task { await DialInputReplay.runCommand(argument) }
+                return
+            }
+        #endif
         DialController.shared.start()
         DialMenuController.shared.start()
         AdapterRegistry.shared.didUpdate = {

@@ -13,3 +13,7 @@ nonisolated enum DialGesture: Equatable {
     case interactionEnded
     case cancelled
 }
+
+#if DEBUG
+    extension DialGesture: Encodable {}
+#endif

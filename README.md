@@ -45,9 +45,11 @@ For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleC
 
 ### Virtual Dial
 
-Run `cd Tools/DialSimulator && xcodegen generate`, then build the **DialSimulator** scheme for macOS. Invoke `DialSimulator.app/Contents/MacOS/DialSimulator` from Terminal. `inspect pressTurn` prints timed packets; `descriptor` writes the binary HID descriptor to stdout. For offline use, build with `CODE_SIGNING_ALLOWED=NO`.
+1. In Debug Dial, turn on **About → Use Dial Simulator** or launch with `--dial-simulator`. This replaces physical input for this session. Open Input Inspector first if you only want to observe gestures: otherwise simulator input runs real actions.
+2. Run `cd Tools/DialSimulator && xcodegen generate`, then run the **DialSimulator** scheme. No Virtual HID approval is needed. Drag around the rim or scroll to rotate. Click or hold the center; drag sideways while pressing to turn. Select a preset or open a recording and press **Play**. The haptic indicator shows the reports Dial sends back, not a physical vibration.
+3. For automation, disconnect the panel first. Run `DialSimulator.app/Contents/MacOS/DialSimulator ipc pressTurn` with any preset or recording path. `inspect` prints packets offline. Switch off **Use Dial Simulator** to return to hardware.
 
-`verify pressTurn` (quit Dial first) and `send pressTurn` (start Dial first) require a development profile granting [Virtual HID](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.hid.virtual.device) to the **simulator**, not Dial. Select the matching team and app ID in Xcode. Disconnect physical Dials. `verify` checks discovery, input, haptic reports and removal with the production HID manager. `send` can trigger real actions; open Input Inspector first for observation only. Replace `pressTurn` with any sample or recording path. The descriptor models Dial’s reports, not Bluetooth or motor behavior.
+The separate CoreHID commands (`send`, `verify`, `descriptor`) do not participate in IPC. Creating a system device still requires [Virtual HID](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.hid.virtual.device) authorization and signing with `DialSimulator.entitlements`.
 
 ### Tests
 

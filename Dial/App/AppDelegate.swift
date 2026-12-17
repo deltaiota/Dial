@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Task { await DialInputReplay.runCommand(argument) }
                 return
             }
+            if CommandLine.arguments.contains("--dial-simulator") {
+                SurfaceDialDevice.shared.useSimulator = true
+            }
         #endif
         DialController.shared.start()
         DialMenuController.shared.start()

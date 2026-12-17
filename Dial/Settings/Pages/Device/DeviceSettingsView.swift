@@ -307,7 +307,16 @@ struct DeviceSettingsView: View {
     }
 
     private var connectionTitle: String {
-        switch device.connectionState {
+        #if DEBUG
+            if device.useSimulator {
+                switch device.connectionState {
+                case .discovering: return #tk("Waiting for Dial Simulator")
+                case .connected: return #tk("Dial Simulator Connected")
+                default: break
+                }
+            }
+        #endif
+        return switch device.connectionState {
         case .stopped: #tk("Stopped")
         case .discovering: #tk("Looking for Surface Dial")
         case .connected: #tk("Surface Dial Connected")
@@ -316,7 +325,17 @@ struct DeviceSettingsView: View {
     }
 
     private var connectionDetail: String {
-        switch device.connectionState {
+        #if DEBUG
+            if device.useSimulator {
+                switch device.connectionState {
+                case .discovering: return #tk("Open Dial Simulator to connect.")
+                case .connected: return #tk("Using simulated input.")
+                case .failed: return #tk("Cannot open the simulator connection.")
+                case .stopped: break
+                }
+            }
+        #endif
+        return switch device.connectionState {
         case .stopped: #tk("The device service is not running.")
         case .discovering: #tk("Pair the dial in Bluetooth settings.")
         case let .connected(identity): identity.serialNumber ?? identity.product

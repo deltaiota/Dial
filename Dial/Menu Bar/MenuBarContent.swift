@@ -39,7 +39,12 @@ struct MenuBarContent: View {
     }
 
     private var connectionTitle: String {
-        isConnected ? #tk("Surface Dial Connected") : #tk("Connect to Surface Dial")
+        #if DEBUG
+            if device.useSimulator {
+                return isConnected ? #tk("Dial Simulator Connected") : #tk("Reconnect to Dial Simulator")
+            }
+        #endif
+        return isConnected ? #tk("Surface Dial Connected") : #tk("Connect to Surface Dial")
     }
 
     private var connectionSymbol: SFSymbol {

@@ -23,6 +23,13 @@ final class SurfaceDialDevice {
     var onDisconnect: (@MainActor () -> Void)?
     #if DEBUG
         var onRawReport: (@MainActor (SurfaceDialReport) -> Void)?
+        var useSimulator = false {
+            didSet {
+                guard useSimulator != oldValue else { return }
+                connectionState = .discovering
+                manager.useSimulator(at: useSimulator ? DialSimulatorIPC.endpoint : nil)
+            }
+        }
     #endif
 
     private let manager: HIDDeviceManager
@@ -77,6 +84,12 @@ final class SurfaceDialDevice {
         switch event {
         case let .connected(identity):
             connectionState = .connected(identity)
+        #if DEBUG
+            case .simulatorCancelled:
+                lastReport = nil
+                latestPhysicalRotationDegrees = 0
+                onDisconnect?()
+        #endif
         case .disconnected:
             lastReport = nil
             latestPhysicalRotationDegrees = 0

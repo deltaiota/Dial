@@ -3,18 +3,23 @@ import Foundation
 @main
 struct Simulator {
     private static let usage = """
-    Usage: DialSimulator descriptor
-           DialSimulator (inspect|send|verify) (turn|pressTurn|doubleClick|menu|recording.json)
+    Usage: DialSimulator [descriptor]
+           DialSimulator (ipc|inspect|send|verify) (turn|pressTurn|doubleClick|menu|recording.json)
     """
 
+    @MainActor
     static func main() async {
         do {
             let arguments = CommandLine.arguments
+            if arguments.count == 1 || arguments[1].hasPrefix("-") {
+                SimulatorPanel.runApplication()
+                return
+            }
             if arguments.count == 2, arguments[1] == "descriptor" {
                 FileHandle.standardOutput.write(VirtualDial.descriptor)
                 return
             }
-            guard arguments.count == 3, ["inspect", "send", "verify"].contains(arguments[1]) else {
+            guard arguments.count == 3, ["ipc", "inspect", "send", "verify"].contains(arguments[1]) else {
                 throw SimulatorError(usage)
             }
             let input = arguments[2]
@@ -25,6 +30,10 @@ struct Simulator {
                 for frame in trace.frames {
                     try print("\(frame.offsetUS) us input \(Array(packet(frame)))")
                 }
+                return
+            }
+            if arguments[1] == "ipc" {
+                try await SimulatorModel().runCommand(trace)
                 return
             }
             try VirtualDial.ensureNoOtherDial()

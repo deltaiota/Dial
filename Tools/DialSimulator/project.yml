@@ -9,6 +9,9 @@ targets:
     sources:
       - Simulator.swift
       - VirtualDial.swift
+      - SimulatorPanel.swift
+      - SimulatorModel.swift
+      - ../../Dial/Debug/DialSimulatorIPC.swift
       - ../../Dial/Debug/DialInputTrace.swift
       - ../../Dial/Device/HIDDeviceManager.swift
       - ../../Dial/Device/SurfaceDialReport.swift
@@ -18,7 +21,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.DialSimulator
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_LSUIElement: YES
-        CODE_SIGN_ENTITLEMENTS: DialSimulator.entitlements
+        CODE_SIGN_IDENTITY: "-"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
         SWIFT_VERSION: "6.0"
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
         ENABLE_DEBUG_DYLIB: NO

@@ -20,6 +20,9 @@ final class HIDDeviceManager: @unchecked Sendable {
         case connected(DeviceIdentity)
         case disconnected
         case report(SurfaceDialReport)
+        #if DEBUG
+            case simulatorCancelled
+        #endif
         case failure(HIDFailure)
     }
 
@@ -57,6 +60,55 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var steppedHapticRelease: DispatchWorkItem?
     private var continuousFeedbackIsPlaying = false
 
+    #if DEBUG
+        private var simulatorURL: URL?
+        private var listener: DialSimulatorIPC.Listener?
+        private var simulator: DialSimulatorIPC?
+
+        func useSimulator(at url: URL?) {
+            queue.async { [weak self] in
+                guard let self, simulatorURL != url else { return }
+                simulatorURL = url
+                restartOnQueue()
+            }
+        }
+
+        private func startSimulator(at url: URL) {
+            do {
+                listener = try DialSimulatorIPC.Listener(url: url, queue: queue) { [weak self] peer in
+                    guard let self, simulator == nil else { return peer.close() }
+                    simulator = peer
+                    peer.receive { [weak self, weak peer] data in
+                        guard let self, let peer, simulator === peer else { return }
+                        if data == DialSimulatorIPC.cancelInput {
+                            stopContinuousFeedbackOnQueue()
+                            resetSteppedHapticPlayback()
+                            eventHandler?(.simulatorCancelled)
+                            return
+                        }
+                        guard data.count == 4, data[1] <= 1,
+                              let report = try? parser.parse(data, timestamp: mach_absolute_time())
+                        else { return peer.close() }
+                        eventHandler?(.report(report))
+                    } closed: { [weak self, weak peer] in
+                        guard let self, let peer, simulator === peer else { return }
+                        simulator = nil
+                        continuousFeedbackIsPlaying = false
+                        resetSteppedHapticPlayback()
+                        eventHandler?(.disconnected)
+                    }
+                    guard peer.send(Data(Self.rotationReport)) else { return }
+                    eventHandler?(.connected(.init(
+                        manufacturer: "Dial", product: "Dial Simulator", serialNumber: "DIAL-SIMULATOR"
+                    )))
+                }
+                isRunning = true
+            } catch {
+                eventHandler?(.failure(.init(operation: .openManager, code: Int32((error as NSError).code))))
+            }
+        }
+    #endif
+
     func start() {
         queue.async { [weak self] in
             guard let self else { return }
@@ -75,15 +127,15 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 
     func restart() {
-        queue.async { [weak self] in
-            guard let self else { return }
-            restartAfterCancellation = true
-            if isRunning {
-                stopOnQueue()
-            } else if manager == nil {
-                restartAfterCancellation = false
-                startOnQueue()
-            }
+        queue.async { [weak self] in self?.restartOnQueue() }
+    }
+
+    private func restartOnQueue() {
+        restartAfterCancellation = true
+        if isRunning { stopOnQueue() }
+        if manager == nil {
+            restartAfterCancellation = false
+            startOnQueue()
         }
     }
 
@@ -109,6 +161,9 @@ final class HIDDeviceManager: @unchecked Sendable {
     private func startOnQueue() {
         dispatchPrecondition(condition: .onQueue(queue))
         guard !isRunning, manager == nil else { return }
+        #if DEBUG
+            if let simulatorURL { return startSimulator(at: simulatorURL) }
+        #endif
 
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(0))
         self.manager = manager
@@ -158,6 +213,14 @@ final class HIDDeviceManager: @unchecked Sendable {
 
     private func stopOnQueue() {
         dispatchPrecondition(condition: .onQueue(queue))
+        #if DEBUG
+            if listener != nil {
+                isRunning = false
+                listener = nil
+                simulator?.close()
+                return
+            }
+        #endif
         guard isRunning, let manager else { return }
 
         isRunning = false
@@ -245,7 +308,12 @@ final class HIDDeviceManager: @unchecked Sendable {
 
     private func startContinuousFeedbackOnQueue() {
         dispatchPrecondition(condition: .onQueue(queue))
-        guard device != nil, !continuousFeedbackIsPlaying else { return }
+        guard !continuousFeedbackIsPlaying else { return }
+        #if DEBUG
+            guard device != nil || simulator != nil else { return }
+        #else
+            guard device != nil else { return }
+        #endif
         continuousFeedbackIsPlaying = true
         send(
             Self.outputReport(mode: .continuous, repetitions: 1),
@@ -284,6 +352,9 @@ final class HIDDeviceManager: @unchecked Sendable {
         type: IOHIDReportType,
         operation: HIDFailure.Operation
     ) -> Bool {
+        #if DEBUG
+            if let simulator { return simulator.send(Data(report)) }
+        #endif
         guard let device else { return false }
         let result = report.withUnsafeBytes { bytes in
             IOHIDDeviceSetReport(

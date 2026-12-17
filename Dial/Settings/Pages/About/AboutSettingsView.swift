@@ -107,13 +107,16 @@ struct AboutSettingsView: View {
 
     #if DEBUG
         private var debugSection: some View {
-            LuminareSection("Debug") {
+            @Bindable var device = SurfaceDialDevice.shared
+            return LuminareSection("Debug") {
+                DialToggle("Use Dial Simulator", isOn: $device.useSimulator)
+                    .luminareRoundingBehavior(top: true)
                 LuminareButtonRow {
                     Button("Open Dial Input Inspector") {
                         DialInputInspectorController.shared.show()
                     }
                 }
-                .luminareRoundingBehavior(top: true, bottom: true)
+                .luminareRoundingBehavior(bottom: true)
             }
         }
     #endif

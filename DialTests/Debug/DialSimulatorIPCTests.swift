@@ -1,0 +1,94 @@
+#if DEBUG
+    @testable import Dial
+    import Foundation
+    import Testing
+
+    @MainActor
+    struct DialSimulatorIPCTests {
+        private func waitFor(_ condition: () -> Bool) async throws {
+            let deadline = ContinuousClock.now + .seconds(2)
+            while !condition(), ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            try #require(condition())
+        }
+
+        @Test func simulatorUsesPhysicalParserAndRealHapticGate() async throws {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
+            let manager = HIDDeviceManager()
+            let device = SurfaceDialDevice(manager: manager, directionReversedProvider: { true })
+            let recognizer = DialGestureRecognizer()
+            var gestures: [DialGesture] = []
+            var deltas: [Int] = []
+            recognizer.handler = { gestures.append($0) }
+            device.onReport = { deltas.append($0.rotationDelta); recognizer.process($0) }
+            device.onDisconnect = { recognizer.cancel() }
+            manager.useSimulator(at: url)
+            defer { device.stop() }
+            try await waitFor { FileManager.default.fileExists(atPath: url.path) }
+            let peer = try DialSimulatorIPC.connect(to: url)
+            var feedback: [Data] = []
+            var closed = false
+            peer.receive(packet: { feedback.append($0) }, closed: { closed = true })
+            try await waitFor { !feedback.isEmpty }
+            #expect(feedback == [Data([1, 104, 1, 0, 2, 0, 0, 0])])
+            for packet in [[1, 1, 0, 0], [1, 1, 211, 255], [1, 1, 90, 0]] as [[UInt8]] {
+                #expect(peer.send(Data(packet)))
+            }
+            try await waitFor { deltas.count == 3 }
+            #expect(deltas == [0, 45, -90])
+            #expect(device.physicalRotationDegrees == 45)
+            #expect(recognizer.isPressed)
+            device.playSteppedHaptic(repetitions: 2)
+            device.playSteppedHaptic()
+            device.startContinuousFeedback()
+            device.startContinuousFeedback()
+            #expect(peer.send(DialSimulatorIPC.cancelInput))
+            try await waitFor { feedback.count >= 4 && !recognizer.isPressed }
+            #expect(feedback.dropFirst() == [Data([1, 1, 3, 0, 0]), Data([1, 0, 4, 0, 0]), Data([1, 0, 2, 0, 0])])
+            #expect(gestures.last == .cancelled)
+            #expect(!gestures.contains(.menuCommitted))
+            #expect(!closed)
+            #expect(peer.send(Data([1, 1, 0, 0])))
+            try await waitFor { recognizer.isPressed }
+            peer.close()
+            try await waitFor { device.connectionState == .discovering && !recognizer.isPressed }
+            #expect(device.lastReport == nil)
+            #expect(gestures.last == .cancelled)
+            device.stop()
+            try await waitFor { !FileManager.default.fileExists(atPath: url.path) }
+        }
+
+        @Test func rejectsConcurrentClientAndInvalidFrameThenAcceptsNewSession() async throws {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
+            let manager = HIDDeviceManager()
+            let device = SurfaceDialDevice(manager: manager)
+            manager.useSimulator(at: url)
+            defer { device.stop() }
+            try await waitFor { FileManager.default.fileExists(atPath: url.path) }
+            let first = try DialSimulatorIPC.connect(to: url)
+            var configured = false
+            var ended = false
+            first.receive(packet: { _ in configured = true }, closed: { ended = true })
+            try await waitFor { configured }
+            let second = try DialSimulatorIPC.connect(to: url)
+            var rejected = false
+            second.receive(packet: { _ in Issue.record("Second simulator was admitted") }, closed: { rejected = true })
+            try await waitFor { rejected }
+            #expect(!ended)
+            #expect(first.send(Data([1, 0, 5, 0])))
+            #expect(first.send(Data([3, 1, 40, 0])))
+            try await waitFor { ended && device.connectionState == .discovering }
+            #expect(device.physicalRotationDegrees == 5)
+            let next = try DialSimulatorIPC.connect(to: url)
+            var packets: [Data] = []
+            next.receive(packet: { packets.append($0) }, closed: {})
+            try await waitFor { packets.count == 1 }
+            #expect(next.send(Data([1, 0, 255, 255])))
+            try await waitFor { device.physicalRotationDegrees == 4 }
+            next.close()
+        }
+    }
+#endif

@@ -22,6 +22,8 @@ Turning while pressed cancels the pending menu. Holding still opens it; releasin
 
 Debug recordings store framed HID bytes and relative microseconds, not gestures. A replay uses the same parser, direction settings and recognizer on a separate input source so it never changes the physical report. The inspector isolates playback from live input. Only an explicit **Run Actions** sends recognized gestures to the real router; the command line is recognition-only. This tests gesture timing but not device discovery, Bluetooth or the feel of haptics.
 
+Debug Dial can opt into a single local simulator connection instead of opening Bluetooth hardware. The same-user Unix socket carries framed input and returns the actual configuration and gated haptic reports. Disconnect and playback cancellation cancel the gesture rather than manufacturing a release. The floating panel leaves the target app in the foreground. No Virtual HID entitlement is needed for IPC.
+
 ## Route Actions by Application
 
 [The router](Dial/Actions/ActionRouter.swift) looks up stable action IDs for the frontmost app, falling back to the global order. Provider defaults and user overrides determine which actions are compatible. A rename or reorder must not break an assignment.

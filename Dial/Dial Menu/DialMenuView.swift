@@ -158,14 +158,13 @@ struct DialMenuContentView: View {
     }
 
     private var centralCircle: some View {
-        ZStack {
-            DialGlassPlate(layer: .stage)
+        ActionHubStage(size: stageSize) {
             if let hud {
                 ActionTrack(hud: hud, size: stageSize, accent: effectiveThemeStyle)
             }
+        } content: {
             centerContent
         }
-        .frame(width: stageSize, height: stageSize)
         .animation(.easeOut(duration: 0.14), value: hud == nil)
     }
 
@@ -214,46 +213,31 @@ struct DialMenuContentView: View {
         .rotationEffect(.degrees(panAngle))
     }
 
-    private var centerContent: some View {
-        let iconSize = min(28, stageSize * 0.24)
-        return VStack(spacing: stageSize * 0.04) {
-            if case let .hue(hue) = hud {
-                Circle()
-                    .fill(Color(hue: hue, saturation: 1, brightness: 1))
-                    .frame(width: stageSize * 0.45, height: stageSize * 0.45)
-            } else if hud == nil, let adapterDisplayValue {
-                VStack(spacing: 2) {
-                    Text(adapterDisplayValue)
-                        .font(.system(.title3, design: .monospaced, weight: .semibold))
-                        .lineLimit(1)
-                    if let adapterDisplaySubtitle {
-                        Text(adapterDisplaySubtitle)
-                            .font(.caption2)
+    @ViewBuilder private var centerContent: some View {
+        if let hud {
+            ActionHUDReadout(hud: hud, size: stageSize)
+        } else {
+            let iconSize = min(28, stageSize * 0.24)
+            ActionHubReadout(size: stageSize) {
+                if let adapterDisplayValue {
+                    VStack(spacing: 2) {
+                        Text(adapterDisplayValue)
+                            .font(.system(.title3, design: .monospaced, weight: .semibold))
                             .lineLimit(1)
+                        if let adapterDisplaySubtitle {
+                            Text(adapterDisplaySubtitle)
+                                .font(.caption2)
+                                .lineLimit(1)
+                        }
                     }
+                } else {
+                    Image(systemSymbol: selectedAction?.symbol ?? .hockeyPuck)
+                        .font(.system(size: iconSize, weight: .semibold))
+                        .frame(width: 32, height: iconSize + 4)
+                        .foregroundStyle(.primary)
+                        .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                 }
-            } else {
-                Image(systemSymbol: hud?.symbol ?? selectedAction?.symbol ?? .hockeyPuck)
-                    .font(.system(size: iconSize, weight: .semibold))
-                    .frame(width: 32, height: iconSize + 4)
-                    .foregroundStyle(.primary)
-                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-                    .animation(.easeOut(duration: 0.16), value: hud?.symbol)
-            }
-
-            switch hud {
-            case let .gauge(gauge):
-                Text(gauge.value, format: .percent.precision(.fractionLength(0)))
-                    .font(.system(size: stageSize * 0.16, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-            case let .hue(hue):
-                Text(Measurement(value: hue * 360, unit: UnitAngle.degrees), format: .measurement(
-                    width: .narrow, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))
-                ))
-                .monospacedDigit()
-            case .steps:
-                EmptyView()
-            case nil:
+            } detail: {
                 Text(selectedAction?.name ?? "Dial")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
@@ -261,7 +245,6 @@ struct DialMenuContentView: View {
                     .contentTransition(reduceMotion ? .opacity : .numericText())
             }
         }
-        .frame(width: stageSize - 20)
     }
 
     private var selectedAction: DialAction? {

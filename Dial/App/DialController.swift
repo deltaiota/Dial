@@ -31,7 +31,7 @@ final class DialController {
             #if DEBUG
                 if self?.debugCapture != nil { return }
             #endif
-            self?.router.presentation?.buttonChanged(pressed: pressed)
+            self?.router.buttonChanged(pressed: pressed)
         }
         recognizer.handler = { [weak self] gesture in
             self?.handle(gesture)

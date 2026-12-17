@@ -62,10 +62,12 @@ nonisolated enum SystemActionCatalog {
             symbol: .playpauseFill,
             kind: .media,
             inputDescriptions: [
-                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Move playback forward.")),
-                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Move playback backward.")),
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Seek forward in Music or QuickTime Player. Turn faster to skip further.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Seek backward in Music or QuickTime Player.")),
+                .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Skip to the next track per detent in Music or with media keys.")),
+                .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Skip to the previous track per detent in Music or with media keys.")),
                 .init(input: .click, title: #tk("Click"), description: #tk("Play or pause media.")),
-                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Skip to the next item."))
+                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Skip to the next track in Music or with media keys."))
             ]
         ),
         .init(

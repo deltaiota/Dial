@@ -53,6 +53,25 @@ final class ActionRouter {
         reloadActions()
     }
 
+    func buttonChanged(pressed: Bool) {
+        systemExecutor.media.finishTurn()
+        presentation?.buttonChanged(pressed: pressed)
+    }
+
+    func mediaDestinationChanged() {
+        guard case .media = currentAction?.kind else { return }
+        systemExecutor.media.cancel()
+        inputTransformer.reset()
+        presentation?.showHUD(nil)
+    }
+
+    #if DEBUG
+        func finishReplay() async {
+            systemExecutor.media.finishTurn()
+            await systemExecutor.media.drain()
+        }
+    #endif
+
     func handle(_ gesture: DialGesture) {
         switch gesture {
         case .menuBegan:

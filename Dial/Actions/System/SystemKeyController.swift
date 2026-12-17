@@ -25,15 +25,11 @@ enum SystemKeyController {
         }
     }
 
-    static func performMedia(_ gesture: DialGesture) {
-        if let delta = gesture.rotationDelta {
-            repeatRotation(delta) {
-                postKey(delta > 0 ? 0x7C : 0x7B)
-            }
-        } else if gesture == .click {
-            postAuxiliaryKey(NX_KEYTYPE_PLAY)
-        } else if gesture == .doubleClick {
-            postAuxiliaryKey(NX_KEYTYPE_NEXT)
+    static func sendMediaKey(_ command: MediaCommand) {
+        switch command {
+        case .toggle: postAuxiliaryKey(NX_KEYTYPE_PLAY)
+        case .next: postAuxiliaryKey(NX_KEYTYPE_NEXT)
+        case .previous: postAuxiliaryKey(NX_KEYTYPE_PREVIOUS)
         }
     }
 

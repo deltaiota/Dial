@@ -159,7 +159,7 @@
             recognizedPressIsActive = false
             if runActions {
                 recognizer.buttonChanged = { [weak router] pressed in
-                    router?.presentation?.buttonChanged(pressed: pressed)
+                    router?.buttonChanged(pressed: pressed)
                 }
             } else {
                 let policy = clickPolicy
@@ -189,6 +189,8 @@
                         router.handle(.cancelled)
                     }
                     try await player.play(trace)
+                    if runActions { await router.finishReplay() }
+                    try Task.checkCancellation()
                 } catch is CancellationError {
                     return
                 } catch {

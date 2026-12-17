@@ -241,7 +241,9 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         switch kind {
         case let .scroll(configuration):
             pressed ? configuration.pressedMode ?? configuration.mode : configuration.mode
-        case .brightness, .media, .missionControl, .keyboard:
+        case .media:
+            pressed ? .stepped : .continuous
+        case .brightness, .missionControl, .keyboard:
             .stepped
         case .volume, .adapter, .none:
             .continuous

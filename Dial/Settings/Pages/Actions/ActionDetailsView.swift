@@ -94,7 +94,9 @@ struct ActionDetailsView: View {
         }
     }
 
-    private var inputSettings: some View {
+    @ViewBuilder private var inputSettings: some View {
+        if case .media = action.kind { MediaPlayerSettings() }
+
         LuminareSection(footerSpacing: 8) {
             DialToggle(isOn: $action.directionReversed) {
                 VStack(alignment: .leading, spacing: 1) {

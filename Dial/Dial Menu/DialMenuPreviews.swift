@@ -48,6 +48,36 @@ import SwiftUI
         .padding(24)
     }
 
+    #Preview("Media HUD") {
+        @Previewable @State var position = 3723.0
+        @Previewable @State var isPlaying = true
+        @Previewable @State var showsNotice = false
+        let duration = 7384.0
+        let hud: ActionHUD = showsNotice
+            ? .mediaNotice(.needsAccess)
+            : .playback(.init(
+                itemID: "Preview",
+                position: position,
+                duration: duration,
+                isPlaying: isPlaying
+            ))
+
+        VStack {
+            DialMenuContentView(
+                actions: SystemActionCatalog.defaults,
+                selectedIndex: 1,
+                selectionPosition: 1,
+                rotationMode: .selectionFan,
+                hud: hud
+            )
+            Slider(value: $position, in: 0 ... duration)
+                .accessibilityLabel("Elapsed time")
+            Toggle("Playing", isOn: $isPlaying)
+            Toggle("Media notice", isOn: $showsNotice)
+        }
+        .padding(24)
+    }
+
     #Preview("Live Settings Preview") {
         SettingsPreviewView(selectedActionID: nil)
             .frame(width: 520, height: 620)

@@ -1,53 +1,58 @@
+import SFSafeSymbols
 import SwiftUI
 
-struct ActionHubStage<Indicator: View, Content: View>: View {
+struct ActionHubStage<MenuContent: View>: View {
     let size: CGFloat
-    private let indicator: Indicator
-    private let content: Content
-
-    init(
-        size: CGFloat,
-        @ViewBuilder indicator: () -> Indicator,
-        @ViewBuilder content: () -> Content
-    ) {
-        self.size = size
-        self.indicator = indicator()
-        self.content = content()
-    }
+    let hud: ActionHUD?
+    let accent: AnyShapeStyle
+    @ViewBuilder var menuContent: () -> MenuContent
 
     var body: some View {
         ZStack {
             DialGlassPlate(layer: .stage)
-            indicator
-            content
+            if let hud {
+                ActionTrack(hud: hud, size: size, accent: accent)
+                ActionHUDReadout(hud: hud, size: size)
+            } else {
+                menuContent()
+            }
         }
         .frame(width: size, height: size)
+        .animation(.easeOut(duration: 0.14), value: hud == nil)
+    }
+}
+
+struct ActionHubSymbol: View {
+    let symbol: SFSymbol
+    let size: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Image(systemSymbol: symbol)
+            .resizable()
+            .scaledToFit()
+            .fontWeight(.semibold)
+            .frame(width: size * 1.6, height: size)
+            .foregroundStyle(.primary)
+            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: symbol)
     }
 }
 
 struct ActionHubReadout<Primary: View, Detail: View>: View {
     let size: CGFloat
-    let spacing: CGFloat
-    private let primary: Primary
-    private let detail: Detail
-
-    init(
-        size: CGFloat,
-        spacing: CGFloat? = nil,
-        @ViewBuilder primary: () -> Primary,
-        @ViewBuilder detail: () -> Detail
-    ) {
-        self.size = size
-        self.spacing = spacing ?? size * 0.04
-        self.primary = primary()
-        self.detail = detail()
-    }
+    var spacing: CGFloat?
+    @ViewBuilder var primary: () -> Primary
+    @ViewBuilder var detail: () -> Detail
 
     var body: some View {
-        VStack(spacing: spacing) {
-            primary
-            detail
+        VStack(spacing: spacing ?? size * 0.045) {
+            primary()
+            detail()
         }
-        .frame(width: max(0, size - 20))
+        .frame(width: size * 0.8)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .multilineTextAlignment(.center)
     }
 }

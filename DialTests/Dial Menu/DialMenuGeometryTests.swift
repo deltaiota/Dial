@@ -2,6 +2,7 @@ import AppKit
 import CoreGraphics
 @testable import Dial
 import SFSafeSymbols
+import SwiftUI
 import Testing
 
 struct DialMenuGeometryTests {
@@ -154,6 +155,24 @@ struct DialMenuGeometryTests {
         #expect(!BackgroundCursorController.shouldHideCursor(at: CGPoint(x: 100, y: 100), within: frame))
     }
 
+    @Test func hueTextContrastsWithTheActualSwatch() {
+        #expect(ActionHue(turns: 0).textColor == .black)
+        #expect(ActionHue(turns: 1.0 / 6).textColor == .black)
+        #expect(ActionHue(turns: 2.0 / 3).textColor == .white)
+        #expect(ActionHue(turns: 2.0 / 3, saturation: 0.1).textColor == .black)
+        #expect(ActionHue(turns: 1.0 / 6, brightness: 0.3).textColor == .white)
+    }
+
+    @Test func cyclicIndicatorsWrapInBothDirections() {
+        for count in [4, 8, 36] {
+            #expect(ActionDetents(position: -1, count: count).position == count - 1)
+            #expect(ActionDetents(position: count * 2, count: count).position == 0)
+        }
+        #expect(ActionHue(turns: -0.25).degrees == 270)
+        #expect(ActionHue(turns: 1.25).degrees == 90)
+        #expect(ActionHue(turns: 0.9999).degrees == 0)
+    }
+
     @Test func dialMenuSizingKeepsStageIndependentFromRing() {
         #expect(DialMenuLayout.diameter(stageSize: 112, ringThickness: 44) == 200)
         #expect(DialMenuLayout.diameter(stageSize: 112, ringThickness: 60) == 232)
@@ -194,7 +213,7 @@ struct DialMenuVisibilityTests {
         #expect(controller.isContentPresentedForTesting)
         controller.buttonChanged(pressed: false)
         router.handle(.menuCommitted)
-        controller.showHUD(.steps(symbol: .keyboard, position: 7, count: 8))
+        controller.showHUD(.steps(symbol: .keyboard, detents: .init(position: 7, count: 8)))
         try await Task.sleep(for: .milliseconds(250))
         #expect(controller.isPanelVisibleForTesting)
         router.handle(.cancelled)
@@ -205,7 +224,7 @@ struct DialMenuVisibilityTests {
         let controller = DialMenuController(router: ActionRouter())
         controller.start()
         defer { controller.stop() }
-        controller.showHUD(.hue(0.25))
+        controller.showHUD(.hue(.init(turns: 0.25)))
         controller.buttonChanged(pressed: true)
         controller.buttonChanged(pressed: false)
         try await Task.sleep(for: .milliseconds(1000))

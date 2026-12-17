@@ -29,9 +29,9 @@ import SwiftUI
             HStack {
                 ForEach(0 ..< 3) { index in
                     let hud: ActionHUD = switch index {
-                    case 0: .gauge(.init(value: Float(progress), symbol: .speakerWave2Fill, muted: false))
-                    case 1: .steps(symbol: .keyboard, position: Int(progress * 12) % 12, count: 12)
-                    default: .hue(progress)
+                    case 0: .gauge(.volume(level: Float(progress), muted: false))
+                    case 1: .steps(symbol: .keyboard, detents: .init(position: Int(progress * 12), count: 12))
+                    default: .hue(.init(turns: progress))
                     }
                     DialMenuContentView(
                         actions: SystemActionCatalog.defaults,

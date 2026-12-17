@@ -1,0 +1,103 @@
+import SFSafeSymbols
+import SwiftUI
+
+struct ActionHUDReadout: View {
+    let hud: ActionHUD
+    let size: CGFloat
+
+    var body: some View {
+        switch hud {
+        case let .gauge(gauge):
+            let percent = Text(gauge.value, format: .percent.precision(.fractionLength(0)))
+            ActionHubReadout(size: size) {
+                ActionHubSymbol(symbol: gauge.symbol, size: size * 0.22)
+            } detail: {
+                percent
+                    .font(.system(size: size * 0.175, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+        case let .steps(symbol, detents):
+            ActionHubReadout(size: size) {
+                ActionHubSymbol(symbol: symbol, size: size * 0.21)
+            } detail: {
+                Text("\(detents.position + 1) / \(detents.count)")
+                    .font(.system(size: size * 0.13, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .accessibilityLabel("Step \(detents.position + 1) of \(detents.count)")
+            }
+            .accessibilityElement(children: .combine)
+        case let .symbol(symbol, label):
+            ActionHubSymbol(symbol: symbol, size: size * 0.34)
+                .accessibilityLabel(Text(verbatim: label))
+        case let .readout(value, subtitle):
+            ActionHubReadout(size: size, spacing: size * 0.03) {
+                Text(verbatim: value)
+                    .font(.system(size: size * 0.155, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.55)
+            } detail: {
+                if let subtitle {
+                    Text(verbatim: subtitle)
+                        .font(.system(size: max(10, size * 0.1), weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .truncationMode(.tail)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        case let .hue(hue, original):
+            ActionHubHueReadout(hue: hue, original: original, size: size)
+        case let .playback(state):
+            playback(state)
+        case let .mediaNotice(notice):
+            let (symbol, title) = presentation(for: notice)
+            ActionHubReadout(size: size) {
+                ActionHubSymbol(symbol: symbol, size: size * 0.2)
+            } detail: {
+                Text(title)
+                    .font(.system(size: min(13, max(10, size * 0.105)), weight: .medium))
+                    .lineLimit(2)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(title))
+        }
+    }
+
+    private func playback(_ state: PlaybackState) -> some View {
+        let elapsed = Self.timecode(state.position)
+        let remaining = Self.timecode((state.duration - state.position).rounded(.up))
+        let status: LocalizedStringKey = state.isPlaying ? "Playing" : "Paused"
+
+        return ActionHubReadout(size: size, spacing: size * 0.035) {
+            ActionHubSymbol(symbol: state.isPlaying ? .playFill : .pauseFill, size: size * 0.145)
+        } detail: {
+            VStack(spacing: 0) {
+                Text(verbatim: elapsed)
+                    .font(.system(size: max(12, size * 0.14), weight: .semibold, design: .rounded))
+                Text(verbatim: "−\(remaining)")
+                    .font(.system(size: max(10, size * 0.095), weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+            .monospacedDigit()
+            .frame(width: size * 0.67)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(status))
+        .accessibilityValue(Text("\(elapsed) elapsed, \(remaining) remaining"))
+    }
+
+    static func timecode(_ seconds: Double) -> String {
+        let duration = Duration.seconds(max(0, seconds.rounded(.down)))
+        return duration.formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
+    }
+
+    private func presentation(for notice: MediaNotice) -> (SFSymbol, LocalizedStringKey) {
+        switch notice {
+        case .needsAccess: (.lockFill, "Access needed")
+        case .noPlayer: (.musicNote, "No player")
+        case .multiplePlayers: (.rectangleStackFill, "Choose player")
+        case .unsupported: (.slashCircleFill, "Unsupported")
+        case .unavailable: (.exclamationmarkTriangleFill, "Unavailable")
+        }
+    }
+}

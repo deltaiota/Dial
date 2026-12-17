@@ -87,6 +87,8 @@
         }
 
         var clickPolicy: DialClickPolicy = .exclusiveDoubleClick
+        var showsActionHub = false
+        var previewRotation = 0.0
         private(set) var rawReports: [RawReportEntry] = []
         private(set) var actions: [ActionEntry] = []
         private(set) var actionGroups: [ActionGroup] = []
@@ -222,6 +224,11 @@
 
         func record(_ report: SurfaceDialReport) {
             physicalButtonIsPressed = report.buttonState == .pressed
+            if showsActionHub, report.rotationDelta != 0 {
+                let angle = previewRotation + Double(report.rotationDelta)
+                let remainder = angle.truncatingRemainder(dividingBy: 360)
+                previewRotation = angle == 360 ? 360 : (remainder < 0 ? remainder + 360 : remainder)
+            }
             nextRawReportID += 1
             rawReports.append(.init(
                 id: nextRawReportID,
@@ -250,6 +257,7 @@
         }
 
         func clear() {
+            previewRotation = 0
             rawReports.removeAll(keepingCapacity: true)
             actions.removeAll(keepingCapacity: true)
             actionGroups.removeAll(keepingCapacity: true)

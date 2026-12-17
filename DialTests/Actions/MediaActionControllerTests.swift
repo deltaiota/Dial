@@ -1,5 +1,6 @@
 @testable import Dial
 import Foundation
+import SFSafeSymbols
 import Testing
 
 @MainActor
@@ -189,13 +190,32 @@ struct MediaActionControllerTests {
         var keys: [MediaCommand] = []
         var notice: MediaNotice?
         let controller = MediaActionController(running: { [] }, destination: { .systemKeys }, sendKey: { keys.append($0) })
-        controller.onHUDChange = { if case let .mediaNotice(reason) = $0 { notice = reason } }
+        var symbols: [SFSymbol] = []
+        controller.onHUDChange = {
+            if case let .mediaNotice(reason) = $0 { notice = reason }
+            if case let .symbol(symbol, _) = $0 { symbols.append(symbol) }
+        }
         controller.perform(.rotation(delta: 120, velocity: 14))
         controller.perform(.click)
         controller.perform(.pressRotation(delta: -1, velocity: 14))
         controller.perform(.doubleClick)
         #expect(notice == .unsupported)
+        #expect(symbols == [.playpauseFill, .backwardEndFill, .forwardEndFill])
         #expect(keys == [.toggle, .previous, .next])
+    }
+
+    @Test func commandWithUnreadableTimelineShowsCommandNotPlaybackState() async {
+        let player = TestPlayer(failure: .unsupported)
+        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: { .music })
+        var feedback: ActionHUD?
+        controller.onHUDChange = { feedback = $0 }
+        controller.perform(.click)
+        await controller.drain()
+        guard case let .symbol(symbol, _) = feedback else {
+            Issue.record("Expected a play/pause command without an inferred player state")
+            return
+        }
+        #expect(symbol == .playpauseFill)
     }
 
     @Test func pidWithDifferentBundleCannotBeControlled() async {

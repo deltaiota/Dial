@@ -39,12 +39,17 @@ final class SystemActionExecutor {
         case .media: media.perform(gesture)
         case .missionControl: applications.perform(gesture)
         case let .keyboard(configuration):
-            guard SystemKeyController.performKeyboard(gesture, configuration: configuration), let rotation else { return }
+            guard SystemKeyController.performKeyboard(gesture, configuration: configuration) else { return }
+            guard let rotation else {
+                onHUDChange?(.symbol(action.symbol, label: action.name))
+                return
+            }
             let count = SteppedRotationConfiguration.normalizedStepsPerRotation(
                 Defaults[.steppedActionStepsPerRotation]
             )
-            stepPosition = (stepPosition + rotation.delta % count + count) % count
-            onHUDChange?(.steps(symbol: action.symbol, position: stepPosition, count: count))
+            let detents = ActionDetents(position: stepPosition + rotation.delta % count, count: count)
+            stepPosition = detents.position
+            onHUDChange?(.steps(symbol: action.symbol, detents: detents))
         case .scroll, .adapter, .none: break
         }
     }

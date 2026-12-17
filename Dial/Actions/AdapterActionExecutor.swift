@@ -1,6 +1,7 @@
 import AppKit
 import DialAdapterKit
 import Foundation
+import TranslateKit
 
 @MainActor
 final class AdapterActionExecutor {
@@ -12,6 +13,7 @@ final class AdapterActionExecutor {
     private var activeAdapter: AdapterClient?
     private var activeAction: DialAction.AdapterConfiguration?
     private var operationTask: Task<Void, Never>?
+    private var feedbackGeneration = 0
 
     init(
         registry: AdapterRegistry = .shared,
@@ -29,14 +31,22 @@ final class AdapterActionExecutor {
         hapticsEnabled: Bool
     ) {
         let previousTask = operationTask
+        let generation = feedbackGeneration
         operationTask = Task { [weak self] in
             await previousTask?.value
             guard !Task.isCancelled, let self else { return }
-            await execute(gesture, configuration: configuration, hapticsEnabled: hapticsEnabled)
+            await execute(gesture, configuration: configuration, hapticsEnabled: hapticsEnabled, generation: generation)
         }
     }
 
+    /// Queued adapter events still need to finish (e.g. stop shuttle), but must not reopen the HUD.
+    func invalidateFeedback() {
+        feedbackGeneration &+= 1
+    }
+
     func endSession() {
+        invalidateFeedback()
+        outputHandler?(nil)
         let previousTask = operationTask
         operationTask = Task { [weak self] in
             await previousTask?.value
@@ -44,11 +54,12 @@ final class AdapterActionExecutor {
             await activeAdapter?.end()
             activeAdapter = nil
             activeAction = nil
-            outputHandler?(nil)
         }
     }
 
     func cancel() {
+        invalidateFeedback()
+        outputHandler?(nil)
         operationTask?.cancel()
         operationTask = nil
         Task { [weak self] in
@@ -57,26 +68,27 @@ final class AdapterActionExecutor {
             await activeAdapter?.end()
             activeAdapter = nil
             activeAction = nil
-            outputHandler?(nil)
         }
     }
 
     private func execute(
         _ gesture: DialGesture,
         configuration: DialAction.AdapterConfiguration,
-        hapticsEnabled: Bool
+        hapticsEnabled: Bool,
+        generation: Int
     ) async {
         do {
             let adapter = try await prepareAdapter(configuration)
             guard let event = adapterEvent(for: gesture) else { return }
             if let output = try await adapter.handle(event) {
-                outputHandler?(output)
+                if generation == feedbackGeneration { outputHandler?(output) }
                 apply(output, hapticsEnabled: hapticsEnabled)
             }
         } catch {
+            guard generation == feedbackGeneration else { return }
             outputHandler?(
                 .init(
-                    displayValue: "Unavailable",
+                    displayValue: #tk("Unavailable"),
                     displaySubtitle: error.localizedDescription,
                     haptic: .error
                 )

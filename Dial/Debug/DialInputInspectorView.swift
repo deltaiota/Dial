@@ -15,11 +15,15 @@
                 Divider()
                 playbackControls
                 Divider()
-                HSplitView {
-                    rawReportPane
-                        .frame(minWidth: 400)
-                    actionPane
-                        .frame(minWidth: 400)
+                if model.showsActionHub {
+                    ActionHubGallery(model: model)
+                } else {
+                    HSplitView {
+                        rawReportPane
+                            .frame(minWidth: 400)
+                        actionPane
+                            .frame(minWidth: 400)
+                    }
                 }
             }
             .background(.ultraThinMaterial)
@@ -54,6 +58,9 @@
                 .pickerStyle(.segmented)
                 .frame(width: 330)
                 .disabled(model.isBusy)
+
+                Toggle("Action Hub", isOn: $model.showsActionHub)
+                    .toggleStyle(.button)
 
                 Button("Clear", systemSymbol: .trash) { model.clear() }
                     .buttonStyle(.borderless)

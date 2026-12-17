@@ -1,5 +1,7 @@
 import AppKit
 import Defaults
+import SFSafeSymbols
+import TranslateKit
 
 @MainActor
 final class MediaActionController {
@@ -140,6 +142,7 @@ final class MediaActionController {
         switch route {
         case .keys:
             for _ in 0 ..< count { sendKey(command) }
+            onHUDChange?(command.feedback)
         case let .unavailable(reason): onHUDChange?(.mediaNotice(reason))
         case let .player(target):
             if target.player == .quickTime, command != .toggle {
@@ -185,9 +188,10 @@ final class MediaActionController {
                 try await transport.send(command, to: target)
             }
             try Task.checkCancellation()
-            if queue.isEmpty, let state = try? await transport.snapshot(target), !Task.isCancelled, queue.isEmpty {
-                onHUDChange?(.playback(state))
-            }
+            guard queue.isEmpty else { return }
+            let state = try? await transport.snapshot(target)
+            guard !Task.isCancelled, queue.isEmpty else { return }
+            onHUDChange?(state.map(ActionHUD.playback) ?? command.feedback)
         }
     }
 
@@ -215,6 +219,16 @@ final class MediaActionController {
                 seek.state = confirmed
                 if queue.isEmpty { onHUDChange?(.playback(confirmed)) }
             }
+        }
+    }
+}
+
+private extension MediaCommand {
+    var feedback: ActionHUD {
+        switch self {
+        case .toggle: .symbol(.playpauseFill, label: #tk("Play or pause"))
+        case .next: .symbol(.forwardEndFill, label: #tk("Next track"))
+        case .previous: .symbol(.backwardEndFill, label: #tk("Previous track"))
         }
     }
 }

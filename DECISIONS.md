@@ -30,6 +30,12 @@ Debug Dial can opt into a single local simulator connection instead of opening B
 
 [Action input](Dial/Actions/ActionInputTransformer.swift) is separate from menu navigation. Continuous actions use sensitivity and carry fractional movement between reports. Stepped actions use detents per rotation. Reversing direction twice cancels out: the device setting applies first, then the Actions and individual action settings. The latter two don’t reverse the menu. Action feedback requires both the global and per-action haptic settings.
 
+## Action Hub Feedback
+
+The host draws action feedback and the menu on the same glass stage. Bounded values use an arc, cyclic detents use a single selected dot, and hue uses the full outer plate. Track the input directly rather than animating through intermediate values. A command symbol confirms what was sent, not an unverified player state. Adapter timecodes appear during the action; replies from a previous session cannot reopen the Hub.
+
+In Debug, **Action Hub** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** keeps the original color in a smaller circle while the large circle follows the Dial. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
+
 ## Isolate Adapters from the Host
 
 Each adapter is a sandboxed, non-UI ExtensionKit extension in its own containing app. Use the `com.apple.product-type.extensionkit-extension` target type; legacy app-extension targets don’t participate in this discovery path. The user approves adapters in the system extension browser.

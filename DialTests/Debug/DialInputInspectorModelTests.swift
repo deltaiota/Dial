@@ -1,9 +1,28 @@
 #if DEBUG
     @testable import Dial
+    import Foundation
     import Testing
 
     @MainActor
     struct DialInputInspectorModelTests {
+        @Test func galleryFollowsRawTurnsAcrossZeroWithoutDependingOnReportHistory() {
+            let model = DialInputInspectorModel()
+            model.showsActionHub = true
+            model.clear()
+            func rotate(_ delta: Int) {
+                model.record(.init(buttonState: .pressed, rotationDelta: delta, timestamp: 0, bytes: Data()))
+            }
+            rotate(-45)
+            #expect(model.previewRotation == 315)
+            rotate(45)
+            #expect(model.previewRotation == 360)
+            rotate(90)
+            #expect(model.previewRotation == 90)
+            #expect(model.physicalButtonIsPressed)
+            model.clear()
+            #expect(model.previewRotation == 0)
+        }
+
         @Test func adjacentActionsCollapseByCategory() {
             let model = DialInputInspectorModel()
 

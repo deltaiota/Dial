@@ -13,8 +13,7 @@ final class ActionRouter {
     private(set) var selectionPosition = 0
     private(set) var menuIsPresented = false
     private(set) var activeApplicationBundleIdentifier: String?
-    private(set) var adapterDisplayValue: String?
-    private(set) var adapterDisplaySubtitle: String?
+    private(set) var adapterReadout: ActionHUD?
 
     var currentAction: DialAction? {
         actions.indices.contains(selectedIndex) ? actions[selectedIndex] : nil
@@ -41,8 +40,15 @@ final class ActionRouter {
             self?.presentation?.showHUD(hud)
         }
         adapterExecutor.outputHandler = { [weak self] output in
-            self?.adapterDisplayValue = output?.displayValue
-            self?.adapterDisplaySubtitle = output?.displaySubtitle
+            guard let self else { return }
+            guard let output else {
+                self.adapterReadout = nil
+                return
+            }
+            guard let value = output.displayValue, !value.isEmpty else { return }
+            let readout = ActionHUD.readout(value: value, subtitle: output.displaySubtitle)
+            self.adapterReadout = readout
+            presentation?.showHUD(readout)
         }
         reloadActions()
     }
@@ -76,6 +82,7 @@ final class ActionRouter {
         switch gesture {
         case .menuBegan:
             inputTransformer.reset()
+            adapterExecutor.invalidateFeedback()
             systemExecutor.cancelAll()
             menuIsPresented = true
             presentation?.openMenu()
@@ -168,6 +175,7 @@ final class ActionRouter {
             Defaults[.currentActionID] = actions.first?.id
         }
         selectionPosition = selectedIndex
+        if case .adapter = previousAction?.kind, currentAction != previousAction { adapterExecutor.endSession() }
         // Command-Tab changes the frontmost app at each step, not the ongoing turn.
         if currentAction != previousAction || currentAction?.rotationInputMode(pressed: false) != .stepped {
             inputTransformer.reset()

@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import DialAdapterKit
 
 @MainActor
@@ -6,7 +7,8 @@ final class SystemActionExecutor {
     private let device: SurfaceDialDevice
     private let scroll: ScrollActionController
     private var volume = VolumeActionController()
-    private let hud = ActionHUD()
+    var onHUDChange: ((ActionHUD?) -> Void)?
+    private var stepPosition = 0
     private let applications = ApplicationsActionController(
         postKey: { SystemKeyController.postKey($0, flags: $1) },
         postModifier: { SystemKeyController.postModifier($0, isDown: $1, flags: $2) }
@@ -29,17 +31,23 @@ final class SystemActionExecutor {
         case .volume:
             guard rotation != nil || gesture == .click, let output = SystemVolumeOutput() else { return }
             if volume.perform(gesture, on: output), hapticsEnabled { device.playSteppedHaptic() }
-            if let gauge = ActionGauge.volume(output) { hud.show(gauge) } else { hud.hide() }
+            onHUDChange?(ActionGauge.volume(output).map(ActionHUD.gauge))
         case .brightness: SystemKeyController.performBrightness(gesture)
         case .media: SystemKeyController.performMedia(gesture)
         case .missionControl: applications.perform(gesture)
-        case let .keyboard(configuration): SystemKeyController.performKeyboard(gesture, configuration: configuration)
+        case let .keyboard(configuration):
+            guard SystemKeyController.performKeyboard(gesture, configuration: configuration), let rotation else { return }
+            let count = SteppedRotationConfiguration.normalizedStepsPerRotation(
+                Defaults[.steppedActionStepsPerRotation]
+            )
+            stepPosition = (stepPosition + rotation.delta % count + count) % count
+            onHUDChange?(.steps(symbol: action.symbol, position: stepPosition, count: count))
         case .scroll, .adapter, .none: break
         }
     }
 
     func cancelAll() {
-        hud.hide()
+        stepPosition = 0
         scroll.cancel()
         applications.cancel()
     }

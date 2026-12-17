@@ -157,7 +157,11 @@
             let recognizer = DialController.makeRecognizer(router: router)
             physicalButtonIsPressed = false
             recognizedPressIsActive = false
-            if !runActions {
+            if runActions {
+                recognizer.buttonChanged = { [weak router] pressed in
+                    router?.presentation?.buttonChanged(pressed: pressed)
+                }
+            } else {
                 let policy = clickPolicy
                 recognizer.clickPolicyProvider = { policy }
             }

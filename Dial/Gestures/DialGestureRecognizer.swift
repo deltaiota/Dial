@@ -14,6 +14,7 @@ final class DialGestureRecognizer {
     }
 
     var handler: ((DialGesture) -> Void)?
+    var buttonChanged: ((Bool) -> Void)?
     var menuActionCountProvider: (() -> Int)?
     var menuSensitivityProvider: (() -> Double)?
     var clickPolicyProvider: (() -> DialClickPolicy)?
@@ -59,6 +60,7 @@ final class DialGestureRecognizer {
     func process(_ report: SurfaceDialReport) {
         if report.buttonState != buttonState {
             buttonState = report.buttonState
+            buttonChanged?(isPressed)
             handleButtonState(report.buttonState)
         }
 

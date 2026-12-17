@@ -20,6 +20,7 @@ nonisolated enum DialMenuLayout {
 @Observable
 final class DialMenuVisibilityState {
     var isPresented = false
+    var hud: ActionHUD?
 }
 
 struct DialMenuView: View {
@@ -43,7 +44,8 @@ struct DialMenuView: View {
             rotationMode: rotationMode,
             adapterDisplayValue: router.adapterDisplayValue,
             adapterDisplaySubtitle: router.adapterDisplaySubtitle,
-            isPresented: visibility.isPresented
+            isPresented: visibility.isPresented,
+            hud: visibility.hud
         )
     }
 }
@@ -60,6 +62,7 @@ struct DialMenuContentView: View {
     var colorOverride: Color?
     var animatesPanRotation: Bool
     var isPresented: Bool
+    let hud: ActionHUD?
 
     @Default(.dialMenuStageSize) private var stageSize
     @Default(.dialMenuThickness) private var thickness
@@ -81,7 +84,8 @@ struct DialMenuContentView: View {
         previewPanAngle: Double? = nil,
         animatesPanRotation: Bool = true,
         isPresented: Bool = true,
-        colorOverride: Color? = nil
+        colorOverride: Color? = nil,
+        hud: ActionHUD? = nil
     ) {
         self.actions = actions
         self.selectedIndex = selectedIndex
@@ -94,20 +98,31 @@ struct DialMenuContentView: View {
         self.animatesPanRotation = animatesPanRotation
         self.isPresented = isPresented
         self.colorOverride = colorOverride
+        self.hud = hud
     }
 
     var body: some View {
         ZStack {
-            outerRing
-                .compositingGroup()
-                .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
-                .scaleEffect(reduceMotion || isPresented ? 1 : collapsedRingScale)
-                .opacity(isPresented ? 1 : 0)
-                .animation(ringAnimation, value: isPresented)
+            ZStack {
+                DialGlassPlate(layer: .base)
+                if case let .hue(hue) = hud {
+                    HueRing(hue: hue, thickness: thickness, diameter: diameter)
+                } else if hud == nil {
+                    outerRing
+                }
+                Circle()
+                    .stroke(.black.opacity(0.18), lineWidth: 4)
+                    .blur(radius: 4)
+                    .offset(y: 2)
+                    .padding(thickness)
+            }
+            .frame(width: diameter, height: diameter)
+            .scaleEffect(reduceMotion || expanded ? 1 : stageSize / diameter)
+            .opacity(expanded ? 1 : 0)
+            .animation(ringAnimation, value: expanded)
+            .animation(.easeOut(duration: 0.14), value: hud == nil)
 
             centralCircle
-                .compositingGroup()
-                .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
                 .scaleEffect(reduceMotion || isPresented ? 1 : 0.94)
                 .opacity(isPresented ? 1 : 0)
                 .animation(centerAnimation, value: isPresented)
@@ -123,9 +138,6 @@ struct DialMenuContentView: View {
 
     private var outerRing: some View {
         ZStack {
-            Circle()
-                .strokeBorder(.regularMaterial, lineWidth: thickness)
-
             DialMenuSegment(
                 angle: fanAngle,
                 sweep: selectionSweep,
@@ -136,33 +148,25 @@ struct DialMenuContentView: View {
             )
             .fill(effectiveThemeStyle)
 
-            Circle()
-                .strokeBorder(.quinary, lineWidth: 1)
-
-            Circle()
-                .stroke(.quinary, lineWidth: 1)
-                .padding(thickness)
-
             actionIcons
         }
         .frame(width: diameter, height: diameter)
     }
 
+    private var expanded: Bool {
+        isPresented && (hud?.usesOuterPlate ?? true)
+    }
+
     private var centralCircle: some View {
         ZStack {
-            Circle()
-                .fill(.regularMaterial)
+            DialGlassPlate(layer: .stage)
+            if let hud {
+                ActionTrack(hud: hud, size: stageSize, accent: effectiveThemeStyle)
+            }
             centerContent
         }
-        .frame(width: innerDiameter, height: innerDiameter)
-    }
-
-    private var innerDiameter: CGFloat {
-        stageSize
-    }
-
-    private var collapsedRingScale: CGFloat {
-        innerDiameter / diameter
+        .frame(width: stageSize, height: stageSize)
+        .animation(.easeOut(duration: 0.14), value: hud == nil)
     }
 
     private var centerAnimation: Animation {
@@ -178,9 +182,7 @@ struct DialMenuContentView: View {
         if reduceMotion {
             return .easeOut(duration: 0.15)
         }
-        return isPresented
-            ? .smooth(duration: 0.22).delay(0.035)
-            : .smooth(duration: 0.16)
+        return expanded ? .smooth(duration: 0.24) : .smooth(duration: 0.16)
     }
 
     private var effectiveThemeStyle: AnyShapeStyle {
@@ -213,8 +215,13 @@ struct DialMenuContentView: View {
     }
 
     private var centerContent: some View {
-        VStack(spacing: 6) {
-            if let adapterDisplayValue {
+        let iconSize = min(28, stageSize * 0.24)
+        return VStack(spacing: stageSize * 0.04) {
+            if case let .hue(hue) = hud {
+                Circle()
+                    .fill(Color(hue: hue, saturation: 1, brightness: 1))
+                    .frame(width: stageSize * 0.45, height: stageSize * 0.45)
+            } else if hud == nil, let adapterDisplayValue {
                 VStack(spacing: 2) {
                     Text(adapterDisplayValue)
                         .font(.system(.title3, design: .monospaced, weight: .semibold))
@@ -226,20 +233,35 @@ struct DialMenuContentView: View {
                     }
                 }
             } else {
-                Image(systemSymbol: selectedAction?.symbol ?? .hockeyPuck)
-                    .font(.system(size: 28, weight: .semibold))
-                    .frame(width: 32, height: 32)
+                Image(systemSymbol: hud?.symbol ?? selectedAction?.symbol ?? .hockeyPuck)
+                    .font(.system(size: iconSize, weight: .semibold))
+                    .frame(width: 32, height: iconSize + 4)
                     .foregroundStyle(.primary)
-                    .contentTransition(.symbolEffect(.replace))
+                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                    .animation(.easeOut(duration: 0.16), value: hud?.symbol)
             }
 
-            Text(selectedAction?.name ?? "Dial")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .contentTransition(.numericText())
+            switch hud {
+            case let .gauge(gauge):
+                Text(gauge.value, format: .percent.precision(.fractionLength(0)))
+                    .font(.system(size: stageSize * 0.16, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            case let .hue(hue):
+                Text(Measurement(value: hue * 360, unit: UnitAngle.degrees), format: .measurement(
+                    width: .narrow, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))
+                ))
+                .monospacedDigit()
+            case .steps:
+                EmptyView()
+            case nil:
+                Text(selectedAction?.name ?? "Dial")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .contentTransition(reduceMotion ? .opacity : .numericText())
+            }
         }
-        .frame(width: max(40, diameter - thickness * 2 - 20))
+        .frame(width: stageSize - 20)
     }
 
     private var selectedAction: DialAction? {

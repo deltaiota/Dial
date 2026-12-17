@@ -40,7 +40,7 @@ enum SystemKeyController {
     static func performKeyboard(
         _ gesture: DialGesture,
         configuration: DialAction.KeyboardConfiguration
-    ) {
+    ) -> Bool {
         let chord: KeyChord?
         let repetitions: Int
         switch gesture {
@@ -61,11 +61,11 @@ enum SystemKeyController {
             repetitions = 0
         }
 
-        if let chord {
-            for _ in 0 ..< repetitions {
-                postKey(CGKeyCode(chord.keyCode), flags: chord.modifiers.cgEventFlags)
-            }
+        guard let chord else { return false }
+        for _ in 0 ..< repetitions {
+            postKey(CGKeyCode(chord.keyCode), flags: chord.modifiers.cgEventFlags)
         }
+        return true
     }
 
     static func repeatRotation(_ delta: Int, action: () -> Void) {

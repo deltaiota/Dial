@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 @testable import Dial
+import SFSafeSymbols
 import Testing
 
 struct DialMenuGeometryTests {
@@ -176,6 +177,41 @@ struct DialMenuGeometryTests {
 
 @MainActor
 struct DialMenuVisibilityTests {
+    @Test func holdKeepsStageAliveAndExpandsInPlace() async throws {
+        let router = ActionRouter()
+        let controller = DialMenuController(router: router)
+        controller.start()
+        defer { controller.stop() }
+        controller.showHUD(.gauge(.init(value: 0.64, symbol: .speakerWave2Fill, muted: false)))
+        let before = try #require(controller.panelFrameForTesting)
+        controller.buttonChanged(pressed: true)
+        try await Task.sleep(for: .milliseconds(950))
+        #expect(controller.isPanelVisibleForTesting)
+        #expect(!controller.isCursorHidingForTesting)
+        router.handle(.menuBegan)
+        #expect(controller.hudForTesting == nil)
+        #expect(controller.panelFrameForTesting == before)
+        #expect(controller.isContentPresentedForTesting)
+        controller.buttonChanged(pressed: false)
+        router.handle(.menuCommitted)
+        controller.showHUD(.steps(symbol: .keyboard, position: 7, count: 8))
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(controller.isPanelVisibleForTesting)
+        router.handle(.cancelled)
+        #expect(!controller.isPanelVisibleForTesting)
+    }
+
+    @Test func releasedHUDExpiresEvenAfterInterruptedDismissal() async throws {
+        let controller = DialMenuController(router: ActionRouter())
+        controller.start()
+        defer { controller.stop() }
+        controller.showHUD(.hue(0.25))
+        controller.buttonChanged(pressed: true)
+        controller.buttonChanged(pressed: false)
+        try await Task.sleep(for: .milliseconds(1000))
+        #expect(!controller.isPanelVisibleForTesting)
+    }
+
     @Test func panelStaysVisibleUntilExitAnimationCompletes() async throws {
         let router = ActionRouter.shared
         let controller = DialMenuController.shared

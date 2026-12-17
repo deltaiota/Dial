@@ -20,6 +20,7 @@ final class ActionRouter {
         actions.indices.contains(selectedIndex) ? actions[selectedIndex] : nil
     }
 
+    @ObservationIgnored weak var presentation: DialMenuController?
     private let systemExecutor: SystemActionExecutor
     private let adapterExecutor: AdapterActionExecutor
     private let device: SurfaceDialDevice
@@ -36,6 +37,9 @@ final class ActionRouter {
             systemExecutor: systemExecutor,
             device: device
         )
+        systemExecutor.onHUDChange = { [weak self] hud in
+            self?.presentation?.showHUD(hud)
+        }
         adapterExecutor.outputHandler = { [weak self] output in
             self?.adapterDisplayValue = output?.displayValue
             self?.adapterDisplaySubtitle = output?.displaySubtitle
@@ -55,10 +59,12 @@ final class ActionRouter {
             inputTransformer.reset()
             systemExecutor.cancelAll()
             menuIsPresented = true
+            presentation?.openMenu()
         case let .menuChanged(delta):
             selectRelative(delta)
         case .menuCommitted:
             menuIsPresented = false
+            presentation?.close()
         case .clickPending:
             guard let currentAction,
                   ActionInputResolver.hapticsEnabled(
@@ -72,6 +78,7 @@ final class ActionRouter {
             menuIsPresented = false
             systemExecutor.cancelAll()
             adapterExecutor.cancel()
+            presentation?.cancel()
         default:
             guard let currentAction,
                   let transformedGesture = inputTransformer.transform(
@@ -104,6 +111,7 @@ final class ActionRouter {
 
     func selectAction(id: UUID) {
         guard let index = actions.firstIndex(where: { $0.id == id }) else { return }
+        presentation?.showHUD(nil)
         adapterExecutor.endSession()
         systemExecutor.cancelAll()
         inputTransformer.reset()
@@ -118,6 +126,7 @@ final class ActionRouter {
 
     func reloadActions() {
         let previousAction = currentAction
+        presentation?.showHUD(nil)
         systemExecutor.cancelAll()
         let storedCatalog = Defaults[.systemActions]
         let catalog = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: storedCatalog)

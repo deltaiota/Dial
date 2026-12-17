@@ -1,126 +1,159 @@
 import AppKit
 import Defaults
-import Observation
 import SwiftUI
 
 @MainActor
 final class DialMenuController {
-    static let shared = DialMenuController()
+    static let shared = DialMenuController(router: .shared)
 
-    private var controller: NSWindowController?
-    private var isObserving = false
+    private let router: ActionRouter
     private let cursorHider = BackgroundCursorController()
     private let visibility = DialMenuVisibilityState()
+    private var panel: ActivePanel?
     private var sizingObservationTask: Task<Void, Never>?
     private var transitionTask: Task<Void, Never>?
+    private var idleTask: Task<Void, Never>?
+    private var buttonDown = false
+    private var anchor: CGPoint?
     #if DEBUG
         private var testPresentationPoint: CGPoint?
     #endif
 
-    private init() {}
+    init(router: ActionRouter) {
+        self.router = router
+    }
 
     func start() {
-        guard !isObserving else { return }
-        isObserving = true
-        observeSizing()
-        observeVisibility()
+        guard sizingObservationTask == nil else { return }
+        router.presentation = self
+        sizingObservationTask = Task { [weak self] in
+            for await _ in Defaults.updates(.dialMenuStageSize, .dialMenuThickness) {
+                guard !Task.isCancelled, let self else { return }
+                guard let panel, let anchor else { continue }
+                resize(panel)
+                position(panel, around: anchor)
+            }
+        }
     }
 
     func stop() {
-        isObserving = false
+        router.presentation = nil
         sizingObservationTask?.cancel()
         sizingObservationTask = nil
-        close(animated: false)
+        cancel()
     }
 
     #if DEBUG
         func setTestPresentationPoint(_ point: CGPoint?) {
             testPresentationPoint = point
-            if let panel = controller?.window, panel.isVisible {
-                position(panel)
+            if let panel, panel.isVisible {
+                position(panel, around: targetPoint())
             }
         }
 
-        var isCursorHidingForTesting: Bool {
-            cursorHider.isCursorHiddenForTesting
-        }
-
-        var isPanelVisibleForTesting: Bool {
-            controller?.window?.isVisible == true
-        }
-
-        var isContentPresentedForTesting: Bool {
-            visibility.isPresented
-        }
+        var isCursorHidingForTesting: Bool { cursorHider.isCursorHiddenForTesting }
+        var isPanelVisibleForTesting: Bool { panel?.isVisible == true }
+        var isContentPresentedForTesting: Bool { visibility.isPresented }
+        var panelFrameForTesting: CGRect? { panel?.frame }
+        var hudForTesting: ActionHUD? { visibility.hud }
     #endif
 
-    private func observeVisibility() {
-        guard isObserving else { return }
-        withObservationTracking {
-            _ = ActionRouter.shared.menuIsPresented
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                if ActionRouter.shared.menuIsPresented {
-                    open()
-                } else {
-                    close()
-                }
-                observeVisibility()
-            }
-        }
-    }
-
-    private func open() {
-        transitionTask?.cancel()
-        let panel = controller?.window ?? makePanel()
-        let wasVisible = panel.isVisible
-        if !wasVisible {
-            visibility.isPresented = false
-        }
-        position(panel)
-        panel.orderFrontRegardless()
-        cursorHider.start(tracking: panel, inset: DialMenuLayout.shadowPadding)
-
-        if wasVisible {
+    func buttonChanged(pressed: Bool) {
+        guard buttonDown != pressed else { return }
+        buttonDown = pressed
+        guard visibility.hud != nil, panel?.isVisible == true else { return }
+        if pressed {
+            idleTask?.cancel()
+            transitionTask?.cancel()
             visibility.isPresented = true
         } else {
-            transitionTask = Task { [weak self] in
-                await Task.yield()
-                guard !Task.isCancelled,
-                      ActionRouter.shared.menuIsPresented,
-                      let self
-                else { return }
-                visibility.isPresented = true
-            }
+            scheduleDismissal()
         }
     }
 
-    private func close(animated: Bool = true) {
-        cursorHider.stop()
-        transitionTask?.cancel()
-        visibility.isPresented = false
-
-        guard animated else {
-            controller?.window?.orderOut(nil)
+    func showHUD(_ hud: ActionHUD?) {
+        guard !router.menuIsPresented else { return }
+        guard let hud else {
+            if visibility.hud != nil, panel?.isVisible == true { close() }
             return
         }
+        let continuing = visibility.hud != nil && panel?.isVisible == true
+        visibility.hud = hud
+        if !continuing {
+            let panel = panel ?? makePanel()
+            let point = NSEvent.mouseLocation
+            let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
+            let frame = screen?.visibleFrame ?? .zero
+            // Reserve the full menu footprint so expanding never pushes the stage upward.
+            let centerY = frame.minY + max(panel.frame.height / 2, Defaults[.dialMenuStageSize] / 2 + 48)
+            position(panel, around: CGPoint(x: frame.midX, y: centerY))
+            present(panel)
+        } else if !visibility.isPresented {
+            transitionTask?.cancel()
+            visibility.isPresented = true
+        }
+        scheduleDismissal()
+    }
 
-        transitionTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .milliseconds(200))
-            } catch {
-                return
-            }
-            guard !Task.isCancelled,
-                  !ActionRouter.shared.menuIsPresented,
-                  let self
-            else { return }
-            controller?.window?.orderOut(nil)
+    private func scheduleDismissal() {
+        idleTask?.cancel()
+        guard !buttonDown else { return }
+        idleTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            self?.close()
         }
     }
 
-    private func makePanel() -> NSPanel {
+    func openMenu() {
+        idleTask?.cancel()
+        let panel = panel ?? makePanel()
+        let target = targetPoint()
+        let inPlace = visibility.hud != nil && panel.isVisible && panel.screen?.frame.contains(target) == true
+        visibility.hud = nil
+        if !inPlace { position(panel, around: target) }
+        present(panel)
+        cursorHider.start(tracking: panel, inset: DialMenuLayout.shadowPadding)
+    }
+
+    private func present(_ panel: NSPanel) {
+        transitionTask?.cancel()
+        guard !panel.isVisible else {
+            visibility.isPresented = true
+            return
+        }
+        panel.orderFrontRegardless()
+        transitionTask = Task { [weak self] in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            self?.visibility.isPresented = true
+        }
+    }
+
+    func close() {
+        cursorHider.stop()
+        idleTask?.cancel()
+        transitionTask?.cancel()
+        visibility.isPresented = false
+        transitionTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            self?.panel?.orderOut(nil)
+        }
+    }
+
+    func cancel() {
+        buttonDown = false
+        cursorHider.stop()
+        idleTask?.cancel()
+        transitionTask?.cancel()
+        visibility.isPresented = false
+        panel?.orderOut(nil)
+        visibility.hud = nil
+        anchor = nil
+    }
+
+    private func makePanel() -> ActivePanel {
         let panel = ActivePanel(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -128,34 +161,21 @@ final class DialMenuController {
             defer: true
         )
         panel.backgroundColor = .clear
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.isOpaque = false
         panel.hasShadow = false
+        panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
         panel.level = .screenSaver
         panel.contentView = NSHostingView(
-            rootView: DialMenuView(visibility: visibility)
+            rootView: DialMenuView(router: router, visibility: visibility)
                 .padding(DialMenuLayout.shadowPadding)
         )
         panel.contentView?.wantsLayer = true
         panel.contentView?.layer?.masksToBounds = false
         resize(panel)
-        controller = NSWindowController(window: panel)
+        self.panel = panel
         return panel
-    }
-
-    private func observeSizing() {
-        sizingObservationTask?.cancel()
-        sizingObservationTask = Task { [weak self] in
-            guard let self else { return }
-            for await _ in Defaults.updates(.dialMenuStageSize, .dialMenuThickness) {
-                guard !Task.isCancelled else { return }
-                guard let panel = controller?.window else { continue }
-                let target = targetPoint()
-                resize(panel)
-                position(panel, around: target)
-            }
-        }
     }
 
     private func resize(_ panel: NSWindow) {
@@ -166,13 +186,12 @@ final class DialMenuController {
         panel.setContentSize(.init(width: size, height: size))
     }
 
-    private func position(_ panel: NSWindow, around target: CGPoint? = nil) {
+    private func position(_ panel: NSWindow, around target: CGPoint) {
+        anchor = target
         let size = panel.frame.size
-        let targetPoint = target ?? targetPoint()
-
-        let screen = NSScreen.screens.first(where: { $0.frame.contains(targetPoint) }) ?? NSScreen.main
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(target) }) ?? NSScreen.main
         let visibleFrame = screen?.visibleFrame ?? .zero
-        let proposed = CGPoint(x: targetPoint.x - size.width / 2, y: targetPoint.y - size.height / 2)
+        let proposed = CGPoint(x: target.x - size.width / 2, y: target.y - size.height / 2)
         let origin = CGPoint(
             x: min(max(proposed.x, visibleFrame.minX), visibleFrame.maxX - size.width),
             y: min(max(proposed.y, visibleFrame.minY), visibleFrame.maxY - size.height)
@@ -182,14 +201,9 @@ final class DialMenuController {
 
     private func targetPoint() -> CGPoint {
         #if DEBUG
-            if let testPresentationPoint {
-                return testPresentationPoint
-            }
+            if let testPresentationPoint { return testPresentationPoint }
         #endif
-        if Defaults[.dialMenuAtCursor] {
-            return NSEvent.mouseLocation
-        }
-        return NSScreen.main.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
-            ?? NSEvent.mouseLocation
+        if Defaults[.dialMenuAtCursor] { return NSEvent.mouseLocation }
+        return NSScreen.main.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) } ?? NSEvent.mouseLocation
     }
 }

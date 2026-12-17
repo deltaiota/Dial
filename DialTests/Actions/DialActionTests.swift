@@ -342,7 +342,26 @@ struct DialActionTests {
             inputDescriptions: inputDescriptions
         )
 
-        #expect(action.rotationInputMode == .continuous)
+        #expect(action.rotationInputMode(pressed: false) == .continuous)
+        #expect(action.rotationInputMode(pressed: true) == .continuous)
+    }
+
+    @Test func pressedScrollCanStepWithoutQuantizingPlainRotation() throws {
+        let action = DialAction(
+            name: "Scroll",
+            symbol: .arrowUpAndDown,
+            kind: .scroll(.init(pressedMode: .stepped)),
+            inputDescriptions: inputDescriptions
+        )
+        let restored = try JSONDecoder().decode(DialAction.self, from: JSONEncoder().encode(action))
+        var transformer = ActionInputTransformer(stepsPerRotation: 8)
+        func turn(_ gesture: DialGesture) -> DialGesture? {
+            transformer.transform(gesture, for: restored, actionsDirectionReversed: false)
+        }
+        #expect(turn(.rotation(delta: 2, velocity: 90)) == .rotation(delta: 2, velocity: 90))
+        #expect(turn(.pressRotation(delta: 44, velocity: 90)) == nil)
+        #expect(turn(.pressRotation(delta: 1, velocity: 90)) == .pressRotation(delta: 1, velocity: 2))
+        #expect(turn(.rotation(delta: -3, velocity: -90)) == .rotation(delta: -3, velocity: -90))
     }
 
     @Test func steppedActionsUseDetentInput() {
@@ -359,8 +378,10 @@ struct DialActionTests {
             inputDescriptions: inputDescriptions
         )
 
-        #expect(steppedScroll.rotationInputMode == .stepped)
-        #expect(applications.rotationInputMode == .stepped)
+        for pressed in [true, false] {
+            #expect(steppedScroll.rotationInputMode(pressed: pressed) == .stepped)
+            #expect(applications.rotationInputMode(pressed: pressed) == .stepped)
+        }
     }
 
     @Test(arguments: [4, 6, 7, 8, 19, 36])

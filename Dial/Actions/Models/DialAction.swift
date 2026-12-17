@@ -4,7 +4,7 @@ import Foundation
 import SFSafeSymbols
 import TranslateKit
 
-nonisolated enum DialRotationInputMode: Equatable {
+nonisolated enum DialRotationInputMode: String, Codable {
     case continuous
     case stepped
 }
@@ -22,36 +22,36 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     }
 
     struct ScrollConfiguration: Codable, Hashable {
-        enum Mode: String, Codable {
-            case continuous
-            case stepped
-        }
-
-        var mode: Mode
+        var mode: DialRotationInputMode
+        var pressedMode: DialRotationInputMode?
         var pointsPerStep: Int
 
         init(
-            mode: Mode = .continuous,
+            mode: DialRotationInputMode = .continuous,
+            pressedMode: DialRotationInputMode? = nil,
             pointsPerStep: Int = 24
         ) {
             self.mode = mode
+            self.pressedMode = pressedMode
             self.pointsPerStep = pointsPerStep
         }
 
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            self.mode = try container.decodeIfPresent(Mode.self, forKey: .mode) ?? .continuous
+            self.mode = try container.decodeIfPresent(DialRotationInputMode.self, forKey: .mode) ?? .continuous
+            self.pressedMode = try container.decodeIfPresent(DialRotationInputMode.self, forKey: .pressedMode)
             self.pointsPerStep = try container.decodeIfPresent(Int.self, forKey: .pointsPerStep) ?? 24
         }
 
         func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(mode, forKey: .mode)
+            try container.encodeIfPresent(pressedMode, forKey: .pressedMode)
             try container.encode(pointsPerStep, forKey: .pointsPerStep)
         }
 
         private enum CodingKeys: String, CodingKey {
-            case mode
+            case mode, pressedMode
             case pointsPerStep
         }
     }
@@ -237,13 +237,13 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         applicationCompatibility.allows(bundleIdentifier: bundleIdentifier)
     }
 
-    var rotationInputMode: DialRotationInputMode {
+    func rotationInputMode(pressed: Bool) -> DialRotationInputMode {
         switch kind {
         case let .scroll(configuration):
-            configuration.mode == .continuous ? .continuous : .stepped
-        case .volume, .brightness, .media, .missionControl, .keyboard:
+            pressed ? configuration.pressedMode ?? configuration.mode : configuration.mode
+        case .brightness, .media, .missionControl, .keyboard:
             .stepped
-        case .adapter, .none:
+        case .volume, .adapter, .none:
             .continuous
         }
     }

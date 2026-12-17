@@ -40,6 +40,8 @@ nonisolated enum SystemActionCatalog {
             inputDescriptions: [
                 .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Raise the system volume.")),
                 .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Lower the system volume.")),
+                .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Raise the volume in smaller increments.")),
+                .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Lower the volume in smaller increments.")),
                 .init(input: .click, title: #tk("Click"), description: #tk("Toggle mute."))
             ]
         ),

@@ -105,7 +105,7 @@ nonisolated struct ActionInputTransformer {
             actionsDirectionReversed: actionsDirectionReversed,
             actionDirectionReversed: action.directionReversed
         )
-        let stepped = action.rotationInputMode == .stepped
+        let stepped = action.rotationInputMode(pressed: isPressed) == .stepped
         let scale = direction * (stepped ? Double(stepsPerRotation) : action.effectiveSensitivity)
         let threshold = stepped ? 360.0 / action.effectiveSensitivity : 1.0
         // Accumulate before dividing so non-divisors of 360 still yield exactly one turn's steps.

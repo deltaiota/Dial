@@ -67,7 +67,7 @@ final class DialController {
                 doubleClickInterval: .milliseconds(
                     Int(Defaults[.gestureDoubleClickIntervalMilliseconds].rounded())
                 ),
-                rotationInputMode: router?.currentAction?.rotationInputMode ?? .continuous
+                rotationInputMode: router?.currentAction?.rotationInputMode(pressed: true) ?? .continuous
             )
         }
         return recognizer

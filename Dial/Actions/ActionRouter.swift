@@ -141,7 +141,7 @@ final class ActionRouter {
         }
         selectionPosition = selectedIndex
         // Command-Tab changes the frontmost app at each step, not the ongoing turn.
-        if currentAction != previousAction || currentAction?.rotationInputMode != .stepped {
+        if currentAction != previousAction || currentAction?.rotationInputMode(pressed: false) != .stepped {
             inputTransformer.reset()
         }
     }

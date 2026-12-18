@@ -78,8 +78,20 @@ struct SettingsPreviewView: View {
             )
 
             if previewActions.isEmpty {
-                ContentUnavailableView("No Actions Enabled", systemSymbol: .switch2, description: Text("Enable an action in Actions to preview the Dial menu."))
-                    .frame(maxWidth: 300)
+                let filtered = mockedApplicationBundleIdentifier != nil && !activeActionIDs.isEmpty
+                Label {
+                    if filtered {
+                        Text("No Compatible Actions")
+                    } else {
+                        Text("No Actions Enabled")
+                    }
+                } icon: {
+                    Image(systemSymbol: .switch2)
+                }
+                .font(.body.weight(.medium))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.thickMaterial, in: .capsule)
             } else {
                 DialMenuContentView(
                     actions: previewActions,

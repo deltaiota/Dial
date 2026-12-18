@@ -110,7 +110,7 @@ struct MockApplicationPicker: View {
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: 300, minHeight: 32)
+            .frame(maxWidth: 348, minHeight: 32)
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 14)
             .contentShape(.capsule)
@@ -119,7 +119,7 @@ struct MockApplicationPicker: View {
         .menuIndicator(.hidden)
         .buttonStyle(.plain)
         .background(.thickMaterial, in: .capsule)
-        .overlay { Capsule().strokeBorder(.primary.opacity(0.12)) }
+        .overlay { Capsule().strokeBorder(.primary.opacity(0.12)).allowsHitTesting(false) }
         .accessibilityLabel("Preview as")
         .accessibilityValue(Text(verbatim: application.name))
         .help(Text(verbatim: application.name))
@@ -133,12 +133,17 @@ struct MockApplicationPicker: View {
         let running = workspace.runningApplications
         let items = MockApplicationCatalog.applications(actions: actions, selection: selection, runningApplications: running)
         var images: [String: NSImage] = [:]
+        var runningIcons: [String: NSImage] = [:]
+        for app in running where app.activationPolicy == .regular {
+            guard let id = app.bundleIdentifier, icons[id] == nil else { continue }
+            runningIcons[id] = app.icon
+        }
         for item in items.dropFirst() {
             if let cached = icons[item.id] {
                 images[item.id] = cached
                 continue
             }
-            let source = running.first { $0.bundleIdentifier == item.id }?.icon
+            let source = runningIcons[item.id]
                 ?? workspace.urlForApplication(withBundleIdentifier: item.id).map { workspace.icon(forFile: $0.path) }
                 ?? workspace.icon(for: .applicationBundle)
             let image = source.copy() as? NSImage

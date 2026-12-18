@@ -76,52 +76,37 @@ struct MockApplicationPicker: View {
     var body: some View {
         let center = NSWorkspace.shared.notificationCenter
         let application = selected
-        Menu {
-            Picker("Preview as", selection: $selection) {
-                Text(verbatim: MockApplication.allApplications.name).tag(String?.none)
-                if applications.count > 1 {
-                    Divider()
-                    ForEach(applications.dropFirst()) { item in
-                        HStack {
-                            if let icon = icons[item.id] { Image(nsImage: icon) }
-                            Text(verbatim: item.name)
-                        }
-                        .tag(item.bundleIdentifier)
-                    }
-                }
+        HStack(spacing: 8) {
+            Text("Preview as")
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            if let icon = icons[application.id] {
+                Image(nsImage: icon)
             }
-            .labelsHidden()
-            .pickerStyle(.inline)
-        } label: {
-            HStack(spacing: 8) {
-                Text("Preview as")
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                if let icon = icons[application.id] {
-                    Image(nsImage: icon).accessibilityHidden(true)
-                }
-                Text(verbatim: application.name)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Image(systemSymbol: .chevronUpChevronDown)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: 348, minHeight: 32)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 14)
-            .contentShape(.capsule)
+            Text(verbatim: application.name)
+                .fontWeight(.medium)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Image(systemSymbol: .chevronUpChevronDown)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .background(.thickMaterial, in: .capsule)
-        .overlay { Capsule().strokeBorder(.primary.opacity(0.12)).allowsHitTesting(false) }
-        .accessibilityLabel("Preview as")
-        .accessibilityValue(Text(verbatim: application.name))
+        .frame(maxWidth: 348, minHeight: 32)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 14)
+        .background {
+            if #available(macOS 26, *) {
+                Capsule().fill(.clear).glassEffect(.regular.interactive(), in: .capsule)
+            } else {
+                Capsule().fill(.thickMaterial)
+            }
+        }
+        .accessibilityHidden(true)
+        .overlay {
+            ApplicationPopUp(applications: applications, icons: icons, selection: $selection)
+                .accessibilityLabel("Preview as")
+                .accessibilityValue(Text(verbatim: application.name))
+        }
         .help(Text(verbatim: application.name))
         .onChange(of: actions, initial: true) { reload() }
         .onReceive(center.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in reload() }
@@ -152,5 +137,58 @@ struct MockApplicationPicker: View {
         }
         icons = images
         applications = items
+    }
+}
+
+private struct ApplicationPopUp: NSViewRepresentable {
+    let applications: [MockApplication]
+    let icons: [String: NSImage]
+    @Binding var selection: String?
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: true)
+        button.isTransparent = true
+        button.preferredEdge = .maxY
+        button.autoenablesItems = false
+        button.menu?.delegate = context.coordinator
+        button.addItem(withTitle: "")
+        return button
+    }
+
+    func updateNSView(_: NSPopUpButton, context: Context) {
+        context.coordinator.picker = self
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView _: NSPopUpButton, context _: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSMenuDelegate {
+        var picker: ApplicationPopUp
+
+        init(_ picker: ApplicationPopUp) { self.picker = picker }
+
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            // The first item is the pull-down button's title, not a choice.
+            while menu.numberOfItems > 1 { menu.removeItem(at: menu.numberOfItems - 1) }
+            for (index, app) in picker.applications.enumerated() {
+                if index == 1 { menu.addItem(.separator()) }
+                let item = menu.addItem(withTitle: app.name, action: #selector(select(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = app.bundleIdentifier
+                item.image = picker.icons[app.id]
+                #if compiler(>=6.4)
+                    if #available(macOS 27, *) { item.preferredImageVisibility = .visible }
+                #endif
+                item.state = app.bundleIdentifier == picker.selection ? .on : .off
+            }
+        }
+
+        @objc private func select(_ sender: NSMenuItem) {
+            picker.selection = sender.representedObject as? String
+        }
     }
 }

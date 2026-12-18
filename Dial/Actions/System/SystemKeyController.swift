@@ -15,14 +15,15 @@ enum SystemKeyController {
         }
     }
 
-    static func performBrightness(_ gesture: DialGesture) {
-        if let delta = gesture.rotationDelta {
-            repeatRotation(delta) {
-                postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_BRIGHTNESS_UP : NX_KEYTYPE_BRIGHTNESS_DOWN)
-            }
-        } else if gesture == .click {
-            postAuxiliaryKey(NX_KEYTYPE_ILLUMINATION_TOGGLE)
-        }
+    /// System keys are a compatibility fallback. One key per incoming gesture avoids
+    /// turning a high-resolution rotation delta into a burst of key events.
+    static func performBrightnessKey(_ gesture: DialGesture) {
+        guard let delta = gesture.rotationDelta, delta != 0 else { return }
+        postAuxiliaryKey(delta > 0 ? NX_KEYTYPE_BRIGHTNESS_UP : NX_KEYTYPE_BRIGHTNESS_DOWN)
+    }
+
+    static func toggleKeyboardIllumination() {
+        postAuxiliaryKey(NX_KEYTYPE_ILLUMINATION_TOGGLE)
     }
 
     static func sendMediaKey(_ command: MediaCommand) {

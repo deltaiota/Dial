@@ -7,6 +7,8 @@ final class SystemActionExecutor {
     private let device: SurfaceDialDevice
     private let scroll: ScrollActionController
     private var volume = VolumeActionController()
+    private var brightness = BrightnessActionController()
+    private var brightnessKeys = BrightnessKeyStepper()
     let media: MediaActionController
     var onHUDChange: ((ActionHUD?) -> Void)?
     private var stepPosition = 0
@@ -35,7 +37,30 @@ final class SystemActionExecutor {
             guard rotation != nil || gesture == .click, let output = SystemVolumeOutput() else { return }
             if volume.perform(gesture, on: output), hapticsEnabled { device.playSteppedHaptic() }
             onHUDChange?(ActionGauge.volume(output).map(ActionHUD.gauge))
-        case .brightness: SystemKeyController.performBrightness(gesture)
+        case .brightness:
+            if gesture == .click {
+                SystemKeyController.toggleKeyboardIllumination()
+                onHUDChange?(.symbol(action.symbol, label: action.name))
+                return
+            }
+            guard rotation != nil else {
+                if gesture == .interactionEnded { brightnessKeys = BrightnessKeyStepper() }
+                return
+            }
+            let outcome = brightness.perform(gesture, on: SystemBrightnessOutput())
+            if outcome != .unsupported { brightnessKeys = BrightnessKeyStepper() }
+            switch outcome {
+            case let .measured(value):
+                onHUDChange?(.gauge(.init(value: value, icon: .symbol(action.symbol))))
+            case .unmeasured:
+                onHUDChange?(.symbol(action.symbol, label: action.name))
+            case .unsupported:
+                let count = SteppedRotationConfiguration.normalizedStepsPerRotation(Defaults[.steppedActionStepsPerRotation])
+                guard brightnessKeys.takeStep(gesture, stepsPerRotation: count) else { return }
+                if hapticsEnabled { device.playSteppedHaptic() }
+                SystemKeyController.performBrightnessKey(gesture)
+                onHUDChange?(.symbol(action.symbol, label: action.name))
+            }
         case .media: media.perform(gesture)
         case .missionControl: applications.perform(gesture)
         case let .keyboard(configuration):
@@ -56,6 +81,7 @@ final class SystemActionExecutor {
 
     func cancelAll() {
         stepPosition = 0
+        brightnessKeys = BrightnessKeyStepper()
         media.cancel()
         scroll.cancel()
         applications.cancel()

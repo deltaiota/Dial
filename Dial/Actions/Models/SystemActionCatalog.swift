@@ -53,6 +53,8 @@ nonisolated enum SystemActionCatalog {
             inputDescriptions: [
                 .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Raise the display brightness.")),
                 .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Lower the display brightness.")),
+                .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Raise the display brightness in smaller increments.")),
+                .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Lower the display brightness in smaller increments.")),
                 .init(input: .click, title: #tk("Click"), description: #tk("Toggle keyboard illumination."))
             ]
         ),

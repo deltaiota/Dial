@@ -247,11 +247,11 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
             pressed ? configuration.pressedMode ?? configuration.mode : configuration.mode
         case .media:
             pressed ? .stepped : .continuous
-        case .brightness, .missionControl, .keyboard:
+        case .missionControl, .keyboard:
             .stepped
         case let .adapter(configuration):
             configuration.rotationMode == .stepped ? .stepped : .continuous
-        case .volume, .none:
+        case .brightness, .volume, .none:
             .continuous
         }
     }

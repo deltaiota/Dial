@@ -1,3 +1,4 @@
+import CoreAudio
 @testable import Dial
 import Foundation
 import Testing
@@ -15,6 +16,37 @@ struct SurfaceDialDeviceTests {
         #expect(device.lastReport?.buttonState == .pressed)
         #expect(device.latestPhysicalRotationDegrees == 45)
         #expect(device.physicalRotationDegrees == 45)
+    }
+
+    @Test func idleClearsOnlyTheDirectionAndDoesNotSwallowTheNextTurn() async throws {
+        let device = SurfaceDialDevice()
+        var deltas: [Int] = []
+        device.onReport = { deltas.append($0.rotationDelta) }
+        device.process(.init(buttonState: .released, rotationDelta: 6, timestamp: 1, bytes: Data()))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(device.latestPhysicalRotationDegrees == 0)
+        #expect(device.physicalRotationDegrees == 6)
+        device.process(.init(buttonState: .released, rotationDelta: 2, timestamp: 2, bytes: Data()))
+        #expect(device.latestPhysicalRotationDegrees == 2)
+        #expect(device.physicalRotationDegrees == 8)
+        #expect(deltas == [6, 2])
+    }
+
+    @Test func delayedBurstsUpdateRawAngleWithoutReplayingActionsOrHaptics() {
+        let device = SurfaceDialDevice(directionReversedProvider: { false })
+        let start: UInt64 = 1
+        let arrival = start + AudioConvertNanosToHostTime(5_000_000_000)
+        var cancellations = 0
+        var routed: [Int] = []
+        device.onInputDelay = { cancellations += 1 }
+        device.onReport = { routed.append($0.rotationDelta) }
+        for _ in 0 ..< 450 {
+            device.process(.init(buttonState: .pressed, rotationDelta: 1, timestamp: start, bytes: Data()), receivedAt: arrival)
+        }
+        device.process(.init(buttonState: .released, rotationDelta: -3, timestamp: arrival, bytes: Data()), receivedAt: arrival)
+        #expect(cancellations == 1)
+        #expect(device.physicalRotationDegrees == 447)
+        #expect(routed == [-3])
     }
 
     @Test func newerPhysicalRotationReplacesPreviousDirection() {

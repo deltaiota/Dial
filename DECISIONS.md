@@ -8,9 +8,11 @@ The host opens only the Surface Dial (`045E:091B`) with exclusive access through
 
 A second interactive launch must wait for the previous instance to quit before claiming the device. Hosted tests do not start the driver or write to the user's action preferences.
 
-[Device management](Dial/Device/HIDDeviceManager.swift) uses one serial queue for matching, removal, timestamped reports, feature reports and cancellation. A reconnect waits for the old manager to finish cancelling. Callbacks must check the manager identity so a late removal can’t close the replacement session. This avoids a polling loop.
+[Device management](Dial/Device/HIDDeviceManager.swift) orders matching, removal, timestamped reports and cancellation on one serial queue. Feature and feedback writes complete asynchronously so Bluetooth latency never blocks report handling. A reconnect waits for cancellation and ignores stale completions. A failed input stream can reopen once until a valid report arrives; an idle dial alone is not a failed connection.
 
-The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. An unrelated or malformed report is not a disconnect.
+The Surface Dial’s [continuous waveform](https://www.usb.org/sites/default/files/hutrr63b_-_haptics_page_redline_0.pdf) has a five-second cutoff. Renew it only on fresh rotation while scrolling, not from an independent timer. Stop on momentum end or cancellation. Discrete clicks never accumulate behind a write.
+
+The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. An unrelated or malformed report is not a disconnect. Backlogged reports update the physical meter but do not replay old gestures. After a queue stall or a rapid pressed sweep, a sustained stream of pressed reports with no rotation can refresh the resolution once; a normal stationary hold does not trigger recovery. A fast menu sweep keeps every selection but skips closely spaced clicks until the turn slows down.
 
 The Dial reports 360 units per turn for every action. Hardware detents would hide movement between steps, so the Device page reads degrees before gesture recognition or reversal. Stepped actions accumulate that movement in software and request a haptic pulse only when a step fires. Turning feedback off doesn’t change the step size.
 

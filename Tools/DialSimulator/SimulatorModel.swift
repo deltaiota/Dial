@@ -69,7 +69,7 @@ final class SimulatorModel {
 
     private func receive(_ data: Data) {
         if !connected {
-            guard data == Data(HIDDeviceManager.rotationReport) else {
+            guard data == Data(HapticPlayback.configuration) else {
                 connection?.close()
                 return
             }
@@ -80,14 +80,15 @@ final class SimulatorModel {
             connected = true
             return
         }
-        guard data.count == 5, data[0] == 1, let mode = HIDDeviceManager.HapticsMode(rawValue: data[2]) else {
+        guard let mode = HapticPlayback.Command(report: data) else {
             connection?.close()
             return
         }
         if logging { print("output \(Array(data))") }
         switch mode {
-        case .buzz:
-            let count = Int(data[1]) + 1
+        case let .click(repetitions):
+            continuous = false
+            let count = Int(repetitions)
             pulses += count
             pulsing = true
             pulseEnd?.cancel()
@@ -96,7 +97,7 @@ final class SimulatorModel {
                 if !Task.isCancelled { self?.pulsing = false }
             }
         case .continuous: continuous = true
-        case .none: continuous = false
+        case .stop: continuous = false
         }
     }
 

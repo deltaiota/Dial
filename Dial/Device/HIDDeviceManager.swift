@@ -1,19 +1,6 @@
 import Foundation
 import IOKit.hid
-
-struct HapticPlaybackGate {
-    private(set) var isPlaying = false
-
-    mutating func begin() -> Bool {
-        guard !isPlaying else { return false }
-        isPlaying = true
-        return true
-    }
-
-    mutating func end() {
-        isPlaying = false
-    }
-}
+import OSLog
 
 final class HIDDeviceManager: @unchecked Sendable {
     enum Event {
@@ -62,9 +49,17 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var device: IOHIDDevice?
     private var isRunning = false
     private var restartAfterCancellation = false
-    private var steppedHapticGate = HapticPlaybackGate()
-    private var steppedHapticRelease: DispatchWorkItem?
-    private var continuousFeedbackIsPlaying = false
+    private let logger = Logger(subsystem: "d.iota.Dial", category: "HID")
+    private var feedback = HapticPlayback()
+    private var pendingWrite: HIDReportWrite?
+    private let submissionQueue = DispatchQueue(label: "d.iota.Dial.hid.writes", qos: .userInitiated)
+    private var recovery = HIDRecovery()
+    private var rotationStream = RotationStreamHealth()
+    #if DEBUG
+        private var inputCount = 0
+        private var rotationCount = 0
+        private var lastInputLog: ContinuousClock.Instant?
+    #endif
 
     #if DEBUG
         private var simulatorURL: URL?
@@ -87,23 +82,22 @@ final class HIDDeviceManager: @unchecked Sendable {
                     peer.receive { [weak self, weak peer] data in
                         guard let self, let peer, simulator === peer else { return }
                         if data == DialSimulatorIPC.cancelInput {
-                            stopContinuousFeedbackOnQueue()
-                            resetSteppedHapticPlayback()
+                            stopFeedback()
+                            feedback = HapticPlayback()
                             eventHandler?(.simulatorCancelled)
                             return
                         }
                         guard data.count == 4, data[1] <= 1,
                               let report = try? parser.parse(data, timestamp: mach_absolute_time())
                         else { return peer.close() }
-                        eventHandler?(.report(report))
+                        deliver(report)
                     } closed: { [weak self, weak peer] in
                         guard let self, let peer, simulator === peer else { return }
                         simulator = nil
-                        continuousFeedbackIsPlaying = false
-                        resetSteppedHapticPlayback()
+                        feedback = HapticPlayback()
                         eventHandler?(.disconnected)
                     }
-                    guard peer.send(Data(Self.rotationReport)) else { return }
+                    guard peer.send(Data(HapticPlayback.configuration)) else { return }
                     eventHandler?(.connected(.init(
                         manufacturer: "Dial", product: "Dial Simulator", serialNumber: "DIAL-SIMULATOR"
                     )))
@@ -134,7 +128,11 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 
     func restart() {
-        queue.async { [weak self] in self?.restartOnQueue() }
+        queue.async { [weak self] in
+            guard let self else { return }
+            recovery = HIDRecovery()
+            restartOnQueue()
+        }
     }
 
     private func restartOnQueue() {
@@ -147,21 +145,24 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 
     func playSteppedHaptic(repetitions: UInt8 = 1) {
-        guard repetitions > 0 else { return }
         queue.async { [weak self] in
-            self?.playSteppedHapticOnQueue(repetitions: repetitions)
+            guard let self, isRunning else { return }
+            feedback.click(repetitions, at: .now)
+            flushFeedback()
         }
     }
 
     func startContinuousFeedback() {
         queue.async { [weak self] in
-            self?.startContinuousFeedbackOnQueue()
+            guard let self, isRunning else { return }
+            feedback.start()
+            flushFeedback()
         }
     }
 
     func stopContinuousFeedback() {
         queue.async { [weak self] in
-            self?.stopContinuousFeedbackOnQueue()
+            self?.stopFeedback()
         }
     }
 
@@ -190,11 +191,10 @@ final class HIDDeviceManager: @unchecked Sendable {
         IOHIDManagerSetDispatchQueue(manager, queue)
         // IOKit borrows the callback context until cancellation. Break this retain cycle only here.
         IOHIDManagerSetCancelHandler(manager) { [self] in
-            device = nil
-            resetSteppedHapticPlayback()
-            continuousFeedbackIsPlaying = false
+            let notify = device != nil || restartAfterCancellation
+            clearDevice()
             self.manager = nil
-            eventHandler?(.disconnected)
+            if notify { eventHandler?(.disconnected) }
             if restartAfterCancellation {
                 restartAfterCancellation = false
                 startOnQueue()
@@ -202,10 +202,9 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
 
         let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
-        resetSteppedHapticPlayback()
         if result != kIOReturnSuccess {
             isRunning = false
-            eventHandler?(.failure(.init(operation: .openManager, code: result)))
+            handleFailure(.openManager, result)
             IOHIDManagerCancel(manager)
         }
         // A cancelled but still inactive manager cannot deliver its cancellation handler.
@@ -224,50 +223,79 @@ final class HIDDeviceManager: @unchecked Sendable {
         #endif
         guard isRunning, let manager else { return }
 
+        stopFeedback()
         isRunning = false
-        resetSteppedHapticPlayback()
-        stopContinuousFeedbackOnQueue()
         IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
         IOHIDManagerCancel(manager)
     }
 
     fileprivate func didMatch(_ device: IOHIDDevice, result: IOReturn) {
         dispatchPrecondition(condition: .onQueue(queue))
-        guard isRunning else { return }
-        guard result == kIOReturnSuccess else {
-            eventHandler?(.failure(.init(operation: .openManager, code: result)))
-            return
-        }
-
+        guard isRunning, self.device == nil else { return }
+        guard result == kIOReturnSuccess else { return handleFailure(.openManager, result) }
         self.device = device
-        guard send(Self.rotationReport, type: kIOHIDReportTypeFeature, operation: .featureReport) else {
-            self.device = nil
-            return
-        }
-        eventHandler?(.connected(identity(for: device)))
+        submit(nil, to: device)
     }
 
     fileprivate func didRemove(_ device: IOHIDDevice) {
         dispatchPrecondition(condition: .onQueue(queue))
         guard let currentDevice = self.device, CFEqual(currentDevice, device) else { return }
 
-        self.device = nil
-        resetSteppedHapticPlayback()
-        continuousFeedbackIsPlaying = false
+        logger.notice("Surface Dial removed")
+        clearDevice()
         eventHandler?(.disconnected)
     }
 
+    private func clearDevice() {
+        device = nil
+        pendingWrite = nil
+        feedback = HapticPlayback()
+        rotationStream = RotationStreamHealth()
+        #if DEBUG
+            inputCount = 0
+            rotationCount = 0
+            lastInputLog = nil
+        #endif
+    }
+
     fileprivate func didReceiveReport(
+        sender: UnsafeMutableRawPointer?,
         result: IOReturn,
         reportID: UInt32,
         report: UnsafeMutablePointer<UInt8>,
         length: CFIndex,
         timestamp: UInt64
     ) {
-        guard isRunning, device != nil, result == kIOReturnSuccess, length > 0 else { return }
-        let data = Data(bytes: report, count: length)
-        guard let parsed = try? parser.parse(data, reportID: reportID, timestamp: timestamp) else { return }
-        eventHandler?(.report(parsed))
+        guard isRunning, let device, sender == Unmanaged.passUnretained(device).toOpaque() else { return }
+        guard result == kIOReturnSuccess else { return handleFailure(.inputReport, result) }
+        guard reportID == 1 else { return }
+        guard length >= 3, let parsed = try? parser.parse(Data(bytes: report, count: length), reportID: reportID, timestamp: timestamp) else {
+            logger.error("Malformed Dial input: length=\(length)")
+            return
+        }
+        recovery.receivedInput()
+        deliver(parsed)
+        if rotationStream.shouldReconfigure(parsed, at: .now, delayed: parsed.isDelayed(at: mach_absolute_time()), canWrite: pendingWrite == nil) {
+            logger.notice("Refreshing Dial resolution after a stalled rotation stream")
+            submit(nil, to: device)
+        }
+    }
+
+    private func deliver(_ report: SurfaceDialReport) {
+        eventHandler?(.report(report))
+        let now = ContinuousClock.now
+        if report.rotationDelta != 0, !report.isDelayed(at: mach_absolute_time()) {
+            feedback.rotation(at: now)
+            flushFeedback()
+        }
+        #if DEBUG
+            inputCount += 1
+            if report.rotationDelta != 0 { rotationCount += 1 }
+            if lastInputLog.map({ now - $0 >= .seconds(1) }) ?? true {
+                logger.notice("Dial input: reports=\(self.inputCount) rotations=\(self.rotationCount) pressed=\(report.buttonState == .pressed) delayed=\(report.isDelayed(at: mach_absolute_time()))")
+                lastInputLog = now
+            }
+        #endif
     }
 
     private func identity(for device: IOHIDDevice) -> DeviceIdentity {
@@ -282,96 +310,136 @@ final class HIDDeviceManager: @unchecked Sendable {
         IOHIDDeviceGetProperty(device, key as CFString) as? String
     }
 
-    private func playSteppedHapticOnQueue(repetitions: UInt8) {
-        dispatchPrecondition(condition: .onQueue(queue))
-        guard steppedHapticGate.begin() else { return }
-        send(
-            Self.outputReport(mode: .buzz, repetitions: repetitions),
-            type: kIOHIDReportTypeOutput,
-            operation: .outputReport
-        )
-        let release = DispatchWorkItem { [weak self] in
-            self?.steppedHapticGate.end()
-            self?.steppedHapticRelease = nil
-        }
-        steppedHapticRelease = release
-        queue.asyncAfter(
-            deadline: .now() + .milliseconds(45 * Int(repetitions)),
-            execute: release
-        )
+    private func stopFeedback() {
+        feedback.stop()
+        flushFeedback()
     }
 
-    private func resetSteppedHapticPlayback() {
-        dispatchPrecondition(condition: .onQueue(queue))
-        steppedHapticRelease?.cancel()
-        steppedHapticRelease = nil
-        steppedHapticGate.end()
-    }
-
-    private func startContinuousFeedbackOnQueue() {
-        dispatchPrecondition(condition: .onQueue(queue))
-        guard !continuousFeedbackIsPlaying else { return }
+    private func flushFeedback() {
+        guard pendingWrite == nil, let command = feedback.take(at: .now) else { return }
         #if DEBUG
-            guard device != nil || simulator != nil else { return }
-        #else
-            guard device != nil else { return }
+            if let simulator {
+                _ = simulator.send(Data(command.bytes))
+                return
+            }
         #endif
-        continuousFeedbackIsPlaying = true
-        send(
-            Self.outputReport(mode: .continuous, repetitions: 1),
-            type: kIOHIDReportTypeOutput,
-            operation: .outputReport
-        )
+        guard let device else {
+            feedback = HapticPlayback()
+            return
+        }
+        submit(command, to: device)
     }
 
-    private func stopContinuousFeedbackOnQueue() {
-        dispatchPrecondition(condition: .onQueue(queue))
-        guard continuousFeedbackIsPlaying else { return }
-        continuousFeedbackIsPlaying = false
-        send(
-            Self.outputReport(mode: .none, repetitions: 1),
-            type: kIOHIDReportTypeOutput,
-            operation: .outputReport
-        )
+    private func submit(_ command: HapticPlayback.Command?, to device: IOHIDDevice) {
+        let write = HIDReportWrite(device: device, command: command) { [weak self] write, result in
+            self?.queue.async { [weak self] in self?.didWrite(write, result: result) }
+        }
+        pendingWrite = write
+        recovery.beganWrite()
+        submissionQueue.async { [weak write] in write?.submit() }
+        // Some BLE transports ignore the requested IOKit timeout. Ignore any late completion.
+        queue.asyncAfter(deadline: .now() + .seconds(1)) { [weak self, weak write] in
+            guard let self, let write, pendingWrite === write else { return }
+            didWrite(write, result: kIOReturnTimeout)
+        }
     }
 
-    enum HapticsMode: UInt8 {
-        case none = 0x02
-        case buzz = 0x03
-        case continuous = 0x04
+    private func didWrite(_ write: HIDReportWrite, result: IOReturn) {
+        guard isRunning, pendingWrite === write, let device else { return }
+        pendingWrite = nil
+        if let command = write.command {
+            if result != kIOReturnSuccess {
+                feedback.failed(command, at: .now)
+                handleFailure(.outputReport, result)
+            }
+            #if DEBUG
+                if result == kIOReturnSuccess {
+                    logger.notice("Dial feedback: \(String(describing: command), privacy: .public)")
+                }
+            #endif
+        } else {
+            guard result == kIOReturnSuccess else {
+                clearDevice()
+                handleFailure(.featureReport, result)
+                return
+            }
+            logger.notice("Surface Dial configured: 360 units/turn")
+            eventHandler?(.connected(identity(for: device)))
+        }
+        if isRunning { flushFeedback() }
     }
 
-    /// Hardware detents also quantize input. Keep one report unit per degree and pulse on software steps.
-    static let rotationReport: [UInt8] = [0x01, 0x68, 0x01, 0x00, HapticsMode.none.rawValue, 0x00, 0x00, 0x00]
-
-    static func outputReport(mode: HapticsMode, repetitions: UInt8) -> [UInt8] {
-        [0x01, repetitions - 1, mode.rawValue, 0x00, 0x00]
+    private func handleFailure(_ operation: HIDFailure.Operation, _ code: IOReturn) {
+        logger.error("Dial \(operation.rawValue, privacy: .public) failed: \(code)")
+        let failure = HIDFailure(operation: operation, code: code)
+        switch recovery.action(for: failure) {
+        case .restart: restartOnQueue()
+        case .fail: eventHandler?(.failure(failure))
+        case .keepInput: break
+        }
     }
+}
 
-    @discardableResult
-    private func send(
-        _ report: [UInt8],
-        type: IOHIDReportType,
-        operation: HIDFailure.Operation
+/// A stationary press sends zeroes at 20 Hz. Only rearm after a stall or a sustained pressed sweep.
+struct RotationStreamHealth {
+    private var armed = false
+    private var sweepStart: ContinuousClock.Instant?
+    private var sweepDegrees = 0
+    private var lastRotation: ContinuousClock.Instant?
+    private var zeroes = 0
+
+    mutating func shouldReconfigure(
+        _ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool, canWrite: Bool
     ) -> Bool {
-        #if DEBUG
-            if let simulator { return simulator.send(Data(report)) }
-        #endif
-        guard let device else { return false }
-        let result = report.withUnsafeBytes { bytes in
-            IOHIDDeviceSetReport(
-                device,
-                type,
-                0x01,
-                bytes.bindMemory(to: UInt8.self).baseAddress!,
-                report.count
-            )
-        }
-        guard result == kIOReturnSuccess else {
-            eventHandler?(.failure(.init(operation: operation, code: result)))
+        guard report.buttonState == .pressed else {
+            self = Self()
             return false
         }
+        if delayed { armed = true }
+        if report.rotationDelta != 0 {
+            if sweepStart.map({ now - $0 >= .seconds(2) }) ?? true {
+                sweepStart = now
+                sweepDegrees = 0
+            }
+            sweepDegrees += abs(report.rotationDelta)
+            if sweepDegrees >= 360 { armed = true }
+            lastRotation = now
+            zeroes = 0
+            return false
+        }
+        guard armed, let lastRotation, !delayed else { return false }
+        zeroes += 1
+        guard zeroes >= 20, now - lastRotation >= .seconds(1), canWrite else { return false }
+        self = Self()
         return true
+    }
+}
+
+struct HIDRecovery {
+    enum Action { case restart, fail, keepInput }
+    private var attempted = false
+    private var receivedInputDuringWrite = false
+
+    mutating func beganWrite() { receivedInputDuringWrite = false }
+
+    mutating func receivedInput() {
+        receivedInputDuringWrite = true
+        attempted = false
+    }
+
+    mutating func action(for failure: HIDDeviceManager.HIDFailure) -> Action {
+        let output = failure.operation == .outputReport
+        let stale = switch failure.code {
+        case kIOReturnNoDevice, kIOReturnNotAttached, kIOReturnNotOpen, kIOReturnOffline: true
+        case kIOReturnTimeout, kIOReturnNotResponding: !output || !receivedInputDuringWrite
+        default: false
+        }
+        // Only a real input report rearms recovery, not another successful open.
+        if !attempted, stale || failure.operation == .inputReport {
+            attempted = true
+            return .restart
+        }
+        return output ? .keepInput : .fail
     }
 }
 
@@ -388,7 +456,7 @@ private let deviceRemovedCallback: IOHIDDeviceCallback = { context, _, _, device
 private let inputReportCallback: IOHIDReportWithTimeStampCallback = {
     context,
     result,
-    _,
+    sender,
     _,
     reportID,
     report,
@@ -396,6 +464,7 @@ private let inputReportCallback: IOHIDReportWithTimeStampCallback = {
     timestamp in
     guard let context else { return }
     Unmanaged<HIDDeviceManager>.fromOpaque(context).takeUnretainedValue().didReceiveReport(
+        sender: sender,
         result: result,
         reportID: reportID,
         report: report,

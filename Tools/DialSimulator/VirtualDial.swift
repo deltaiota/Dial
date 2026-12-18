@@ -58,8 +58,8 @@ actor VirtualDial: HIDVirtualDeviceDelegate {
         return device
     }
 
-    private var feature = Data(HIDDeviceManager.rotationReport)
-    private var output = Data(HIDDeviceManager.outputReport(mode: .none, repetitions: 1))
+    private var feature = Data(HapticPlayback.configuration)
+    private var output = Data(HapticPlayback.Command.stop.bytes)
     private var button: UInt8 = 0
     private let events: AsyncStream<Event>.Continuation
 
@@ -89,7 +89,7 @@ actor VirtualDial: HIDVirtualDeviceDelegate {
         case .feature where data.count == feature.count:
             feature = data
             print("feature \(Array(data))")
-            if data == Data(HIDDeviceManager.rotationReport) { events.yield(.configured) }
+            if data == Data(HapticPlayback.configuration) { events.yield(.configured) }
         case .output where data.count == output.count:
             output = data
             print("output \(Array(data))")

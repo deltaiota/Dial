@@ -13,6 +13,7 @@ final class DialController {
 
     private let recognizer: DialGestureRecognizer
     private var isRunning = false
+    private var wakeObserver: NSObjectProtocol?
     #if DEBUG
         private weak var debugCapture: DialInputInspectorModel?
     #endif
@@ -52,6 +53,9 @@ final class DialController {
             self?.recognizer.process(report)
         }
         device.onDisconnect = { [weak recognizer] in
+            recognizer?.cancel()
+        }
+        device.onInputDelay = { [weak recognizer] in
             recognizer?.cancel()
         }
         applicationObserver.didChange = { [weak self] application in
@@ -94,11 +98,28 @@ final class DialController {
         applicationObserver.start()
         router.applicationDidChange(to: applicationObserver.application?.bundleIdentifier)
         device.start()
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.resumeDevice() }
+        }
+    }
+
+    private func resumeDevice() {
+        guard isRunning else { return }
+        #if DEBUG
+            if device.useSimulator { return }
+        #endif
+        device.reconnect()
     }
 
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        if let wakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+            self.wakeObserver = nil
+        }
         #if DEBUG
             endDebugCapture()
         #endif

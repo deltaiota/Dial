@@ -38,6 +38,43 @@ struct ActionRouterTests {
         #expect(reopened.actions.map(\.id) == [SystemActionCatalog.mediaID])
     }
 
+    @Test func fastMenuSweepsKeepEverySelectionButDoNotQueueClicks() {
+        var feedback = MenuDetentFeedback()
+        let start = ContinuousClock.now
+        var pulses: [Int] = []
+        for crossing in 0 ..< 80 {
+            if feedback.shouldPulse(steps: 1, at: start + .milliseconds(crossing * 65)) {
+                pulses.append(crossing)
+            }
+        }
+        #expect(pulses == [0])
+        let slow = feedback.shouldPulse(steps: -1, at: start + .seconds(6))
+        let jump = feedback.shouldPulse(steps: 3, at: start + .seconds(7))
+        #expect(slow && !jump)
+    }
+
+    @Test func rapidFiveRevolutionsStillAllowAnotherStepAndRelease() async throws {
+        Defaults[.globalHapticsEnabled] = false
+        let router = ActionRouter()
+        let recognizer = DialGestureRecognizer(configuration: .init(pressHoldDelay: .milliseconds(2), menuHoldDelay: .milliseconds(5)))
+        recognizer.menuSensitivityProvider = { 2 }
+        recognizer.menuActionCountProvider = { router.actions.count }
+        recognizer.handler = { router.handle($0) }
+        func send(_ degrees: Int, button: SurfaceDialReport.ButtonState = .pressed) {
+            recognizer.process(.init(buttonState: button, rotationDelta: degrees, timestamp: 0, bytes: Data()))
+        }
+        let initial = router.selectionPosition
+        send(0)
+        for _ in 0 ..< 100 where !router.menuIsPresented { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(router.menuIsPresented)
+        for _ in 0 ..< 900 { send(2) }
+        #expect(router.selectionPosition == initial + 10 * router.actions.count)
+        send(-36)
+        #expect(router.selectionPosition == initial + 10 * router.actions.count - 1)
+        send(0, button: .released)
+        #expect(!router.menuIsPresented)
+    }
+
     @Test func independentProfilesPersistEvenWhenGlobalActionsChange() throws {
         let router = ActionRouter()
         var profile = router.profiles.global

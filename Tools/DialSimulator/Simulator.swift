@@ -100,11 +100,11 @@ private final class Session {
                   identity.serialNumber == VirtualDial.serial
             else { throw SimulatorError("Unexpected connected device") }
             host.playSteppedHaptic()
-            try await expectOutput(.buzz)
+            try await expectOutput(.click(1))
             host.startContinuousFeedback()
             try await expectOutput(.continuous)
             host.stopContinuousFeedback()
-            try await expectOutput(.none)
+            try await expectOutput(.stop)
         }
         let start = SuspendingClock.now
         for frame in trace.frames {
@@ -124,8 +124,8 @@ private final class Session {
         }
     }
 
-    private func expectOutput(_ mode: HIDDeviceManager.HapticsMode) async throws {
-        let expected = Data(HIDDeviceManager.outputReport(mode: mode, repetitions: 1))
+    private func expectOutput(_ mode: HapticPlayback.Command) async throws {
+        let expected = Data(mode.bytes)
         guard case let .output(bytes) = try await nextEvent(), bytes == expected else {
             throw SimulatorError("Expected \(mode) haptic report")
         }

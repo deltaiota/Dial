@@ -32,7 +32,7 @@
             var closed = false
             peer.receive(packet: { feedback.append($0) }, closed: { closed = true })
             try await waitFor { !feedback.isEmpty }
-            #expect(feedback == [Data([1, 104, 1, 0, 2, 0, 0, 0])])
+            #expect(feedback == [Data([1, 104, 1, 0, 2, 5, 80, 0])])
             for packet in [[1, 1, 0, 0], [1, 1, 211, 255], [1, 1, 90, 0]] as [[UInt8]] {
                 #expect(peer.send(Data(packet)))
             }
@@ -58,6 +58,48 @@
             #expect(gestures.last == .cancelled)
             device.stop()
             try await waitFor { !FileManager.default.fileExists(atPath: url.path) }
+        }
+
+        @Test func rotationAndFeedbackResumeAfterStoppingAndReconnecting() async throws {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
+            let manager = HIDDeviceManager()
+            let device = SurfaceDialDevice(manager: manager, directionReversedProvider: { false })
+            let momentum = ScrollMomentumController(emit: { _, _ in }, activityChanged: { active in
+                if active { device.startContinuousFeedback() } else { device.stopContinuousFeedback() }
+            })
+            device.onReport = { report in
+                momentum.ingest(
+                    delta: report.rotationDelta,
+                    velocity: 100,
+                    axis: .vertical,
+                    configuration: .init(pointsPerStep: 24),
+                    hapticsEnabled: true
+                )
+            }
+            device.onDisconnect = { momentum.cancel() }
+            manager.useSimulator(at: url)
+            defer { device.stop() }
+            try await waitFor { FileManager.default.fileExists(atPath: url.path) }
+            var angle = 0.0
+            for _ in 0 ..< 2 {
+                let peer = try DialSimulatorIPC.connect(to: url)
+                var outputs: [Data] = []
+                peer.receive(packet: { outputs.append($0) }, closed: {})
+                try await waitFor { !outputs.isEmpty }
+                for _ in 0 ..< 20 {
+                    #expect(peer.send(Data([1, 0, 2, 0])))
+                    angle += 2
+                }
+                try await waitFor { device.physicalRotationDegrees == angle && outputs.count >= 2 }
+                momentum.cancel()
+                try await waitFor { outputs.count >= 3 }
+                #expect(peer.send(Data([1, 0, 255, 255])))
+                angle -= 1
+                try await waitFor { device.physicalRotationDegrees == angle && outputs.count >= 4 }
+                #expect(outputs.dropFirst().map { HapticPlayback.Command(report: $0) } == [.continuous, .stop, .continuous])
+                peer.close()
+                try await waitFor { device.connectionState == .discovering && !momentum.isActive }
+            }
         }
 
         @Test func rejectsConcurrentClientAndInvalidFrameThenAcceptsNewSession() async throws {

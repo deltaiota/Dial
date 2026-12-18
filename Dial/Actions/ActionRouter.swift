@@ -23,6 +23,7 @@ final class ActionRouter {
     let profiles = ActionProfiles()
     private var frontmostIdentifier: String?
     private var needsResolution = false
+    @ObservationIgnored private var menuFeedback = MenuDetentFeedback()
     @ObservationIgnored private lazy var applicationTurn = RotationSession<Void> { [weak self] in
         self?.applyFrontmostApplication()
     }
@@ -137,7 +138,8 @@ final class ActionRouter {
             applicationTurn.finish()
             guard !actions.isEmpty else { return }
             inputTransformer.reset()
-            adapterExecutor.invalidateFeedback()
+            menuFeedback = MenuDetentFeedback()
+            adapterExecutor.endSession()
             systemExecutor.cancelAll()
             menuIsPresented = true
             presentation?.openMenu()
@@ -269,20 +271,28 @@ final class ActionRouter {
     }
 
     private func selectRelative(_ delta: Int) {
-        guard !actions.isEmpty, delta != 0 else { return }
-        adapterExecutor.endSession()
-        systemExecutor.cancelAll()
-        inputTransformer.reset()
-        let steps = delta
-        selectionPosition += steps
-        selectedIndex = (selectedIndex + steps % actions.count + actions.count) % actions.count
-        if Defaults[.globalHapticsEnabled] {
+        guard menuIsPresented, !actions.isEmpty, delta != 0 else { return }
+        selectionPosition += delta
+        selectedIndex = (selectedIndex + delta % actions.count + actions.count) % actions.count
+        if menuFeedback.shouldPulse(steps: delta, at: .now), Defaults[.globalHapticsEnabled] {
             device.playSteppedHaptic()
         }
     }
 
     func setStepsPerRotation(_ steps: Double) {
         inputTransformer = ActionInputTransformer(stepsPerRotation: steps)
+    }
+}
+
+struct MenuDetentFeedback {
+    private var previousStep: ContinuousClock.Instant?
+
+    mutating func shouldPulse(steps: Int, at now: ContinuousClock.Instant) -> Bool {
+        // Track the last crossing, not the last pulse: a fast sweep must stay quiet until it slows down.
+        defer { previousStep = now }
+        guard steps == 1 || steps == -1 else { return false }
+        guard let previousStep else { return true }
+        return now - previousStep >= .milliseconds(150)
     }
 }
 

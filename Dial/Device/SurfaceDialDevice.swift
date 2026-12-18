@@ -21,6 +21,8 @@ final class SurfaceDialDevice {
 
     var onReport: (@MainActor (SurfaceDialReport) -> Void)?
     var onDisconnect: (@MainActor () -> Void)?
+    var onInputDelay: (@MainActor () -> Void)?
+    @ObservationIgnored private var droppingBacklog = false
     #if DEBUG
         var onRawReport: (@MainActor (SurfaceDialReport) -> Void)?
         var useSimulator = false {
@@ -33,6 +35,8 @@ final class SurfaceDialDevice {
     #endif
 
     private let manager: HIDDeviceManager
+    @ObservationIgnored private var rotationIdleTask: Task<Void, Never>?
+    @ObservationIgnored private var rotationDeadline = ContinuousClock.now
     @ObservationIgnored private let directionReversedProvider: @MainActor () -> Bool
 
     init(
@@ -44,9 +48,8 @@ final class SurfaceDialDevice {
         self.manager = manager
         self.directionReversedProvider = directionReversedProvider
         manager.eventHandler = { [weak self] event in
-            Task { @MainActor [weak self] in
-                self?.handle(event)
-            }
+            // Preserve the HID queue's ordering across button, removal and reconnect events.
+            DispatchQueue.main.async { [weak self] in self?.handle(event) }
         }
     }
 
@@ -98,21 +101,40 @@ final class SurfaceDialDevice {
                 onDisconnect?()
             }
         case let .report(report):
-            process(report)
+            process(report, receivedAt: mach_absolute_time())
         case let .failure(failure):
+            lastReport = nil
+            latestPhysicalRotationDegrees = 0
             connectionState = .failed(failure)
+            onDisconnect?()
         }
     }
 
-    func process(_ report: SurfaceDialReport) {
+    func process(_ report: SurfaceDialReport, receivedAt: UInt64? = nil) {
         lastReport = report
         if report.rotationDelta != 0 {
             latestPhysicalRotationDegrees = Double(report.rotationDelta)
             physicalRotationDegrees += latestPhysicalRotationDegrees
+            rotationDeadline = .now + .milliseconds(160)
+            if rotationIdleTask == nil {
+                rotationIdleTask = Task { [weak self] in
+                    while let deadline = self?.rotationDeadline, deadline > .now {
+                        try? await Task.sleep(until: deadline, clock: .continuous)
+                    }
+                    self?.latestPhysicalRotationDegrees = 0
+                    self?.rotationIdleTask = nil
+                }
+            }
         }
         #if DEBUG
             onRawReport?(report)
         #endif
+        if let receivedAt, report.isDelayed(at: receivedAt) {
+            if !droppingBacklog { onInputDelay?() }
+            droppingBacklog = true
+            return
+        }
+        droppingBacklog = false
         onReport?(Self.routedReport(report, directionReversed: directionReversedProvider()))
     }
 

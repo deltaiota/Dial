@@ -49,6 +49,7 @@ struct DialMenuView: View {
     }
 
     var body: some View {
+        let sweeping = router.menuIsPresented && router.isSweepingMenu
         DialMenuContentView(
             actions: router.actions,
             selectedIndex: router.selectedIndex,
@@ -60,6 +61,11 @@ struct DialMenuView: View {
             buttonDown: visibility.buttonDown,
             hud: visibility.hud
         )
+        .transaction(value: router.selectionPosition) { transaction in
+            guard sweeping else { return }
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
     }
 }
 
@@ -134,9 +140,9 @@ struct DialMenuContentView: View {
         .frame(width: diameter, height: diameter)
         .contentShape(.circle)
         .fixedSize()
-        .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: fanAngle)
-        .animation(reduceMotion || !animatesPanRotation ? nil : .smooth(duration: 0.24), value: panAngle)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: selectedAction?.id)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.15), value: fanAngle)
+        .animation(reduceMotion || !animatesPanRotation ? nil : .smooth(duration: 0.15), value: panAngle)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.15), value: selectedAction?.id)
     }
 
     @ViewBuilder private var outerRing: some View {

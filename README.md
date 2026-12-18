@@ -59,7 +59,7 @@ Start with the [Counter adapter template](Templates/Adapter/) and the [DialAdapt
 
 In a Debug build, open **About → Open Dial Input Inspector**. Pick a sample or use **Record** and **Stop** with a real Dial. Release the button before stopping. **Save** and **Open** exchange JSON recordings; **Clear** clears the log only. **Replay** shows gestures without running actions. **Run Actions in 3s** gives you time to focus another app, then executes real actions with that app’s settings. Stop or close the inspector to cancel.
 
-For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleClick`, `pressTurn`, `menu`, or a JSON path to `Dial.app/Contents/MacOS/Dial` (Debug). It prints gestures as JSON and exits. Each `frames` entry in a version 1 recording has an `offsetUS` from the first report and `bytes` including the HID report ID. For example, a 45° counterclockwise turn:
+For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleClick`, `pressTurn`, `menu`, or a JSON path to `Dial.app/Contents/MacOS/Dial` (Debug). It prints gestures as JSON and exits. Each `frames` entry in a version 1 recording has an `offsetUS` from the first report and `bytes` including the HID report ID. Native frames use `unitsPerTurn: 3600` (0.1° per unit). Omitting it means 360, as in this 45° counterclockwise turn:
 
 ```json
 {"version":1,"frames":[{"offsetUS":0,"bytes":[1,0,211,255]}]}

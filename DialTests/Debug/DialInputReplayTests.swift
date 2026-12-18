@@ -73,6 +73,23 @@
             #expect(output == [.rotation(delta: 2, velocity: 0)])
         }
 
+        @Test func nativeRecordingReplaysFractionalInputWithoutChangingActionSensitivity() async throws {
+            var trace = DialInputTrace()
+            let parser = SurfaceDialReportParser(resolution: .tenths)
+            for ticks: UInt8 in [3, 4, 3] {
+                try trace.append(parser.parse(Data([1, 0, ticks, 0]), timestamp: 1), since: 1)
+            }
+            let saved = try JSONDecoder().decode(DialInputTrace.self, from: JSONEncoder().encode(trace))
+            var raw: [Double] = []
+            var output: [DialGesture] = []
+            let source = SurfaceDialDevice(directionReversedProvider: { true })
+            let player = DialInputReplay(recognizer: .init(), source: source, onReport: { raw.append($0.rotationDegrees) }, onGesture: { output.append($0) })
+            try await player.play(saved)
+            #expect(raw == [0.3, 0.4, 0.3])
+            #expect(source.physicalRotationDegrees == 1)
+            #expect(output == [.rotation(delta: -1, velocity: 0)])
+        }
+
         @Test func exclusiveClickIsNotLostAfterLastFrame() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(50)))
             recognizer.clickPolicyProvider = { .exclusiveDoubleClick }

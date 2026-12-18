@@ -75,7 +75,7 @@ private struct Controls: View {
             .opacity(model.connected ? 1 : 0.64)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Dial")
-            .accessibilityValue("\(model.angle) degrees")
+            .accessibilityValue("\(model.angle, format: .number.precision(.fractionLength(0 ... 1))) degrees")
             .accessibilityAdjustableAction { direction in model.turn(direction == .increment ? 1 : -1) }
             .accessibilityAction { model.press(true); model.press(false) }
             Group {
@@ -172,13 +172,13 @@ private struct DialFace: View {
                 .offset(y: model.pressed ? 0 : -2)
             Capsule().fill(.tint).frame(width: 5, height: 19)
                 .offset(y: -89)
-                .rotationEffect(.degrees(Double(model.angle)))
+                .rotationEffect(.degrees(model.angle))
             Circle()
                 .fill(model.pressed ? Color.accentColor : .black.opacity(0.045))
                 .overlay(Circle().strokeBorder(.black.opacity(0.08)))
                 .frame(width: 132, height: 132)
             VStack(spacing: 4) {
-                Text("\(model.angle)°")
+                Text("\(model.angle, format: .number.precision(.fractionLength(0 ... 1)))°")
                     .font(.system(size: 32, weight: .medium, design: .rounded))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).frame(width: 112)
                 if model.pressed { Text("Pressed") } else { Text("Press") }

@@ -44,8 +44,10 @@ struct HIDDeviceManagerLifecycleTests {
         let steppedPulse = HapticPlayback.Command.click(1).bytes
         let stoppedRotation = HapticPlayback.Command.stop.bytes
 
-        #expect(Int(rotation[1]) | (Int(rotation[2]) << 8) == 360)
-        #expect(rotation[4] == 0x02)
+        #expect(Int(rotation[1]) | (Int(rotation[2]) << 8) == 3600)
+        #expect(rotation[4] == 0)
+        #expect(HIDReportWrite.Request.resetResolution.bytes == [1, 104, 1, 0, 2, 5, 80, 0])
+        #expect(HIDReportWrite.Request.restoreResolution.bytes == rotation)
         #expect(continuousRotation == [0x01, 0x00, 0x04, 0x00, 0x00])
         #expect(steppedPulse == [0x01, 0x00, 0x03, 0x00, 0x00])
         #expect(stoppedRotation == [0x01, 0x00, 0x02, 0x00, 0x00])
@@ -149,6 +151,47 @@ struct HIDDeviceManagerLifecycleTests {
             }
         }
         #expect(refreshes == 2)
+    }
+
+    @Test(arguments: [false, true]) func fadingPressedInputAcrossTimeBucketsRearmsOnce(released: Bool) {
+        var health = RotationStreamHealth()
+        var now = ContinuousClock.now
+        var refreshes = 0
+        func input(_ ticks: Int, pressed: Bool = true, after milliseconds: Int) {
+            now += .milliseconds(milliseconds)
+            let report = SurfaceDialReport(
+                buttonState: pressed ? .pressed : .released,
+                rotationDelta: ticks,
+                timestamp: 0,
+                bytes: Data(),
+                resolution: .tenths
+            )
+            if health.shouldReconfigure(report, at: now, delayed: false, canWrite: true) { refreshes += 1 }
+        }
+        // Four seconds with increasingly sparse nonzero deltas, never a full turn in a two-second bucket.
+        for second in 0 ..< 4 {
+            for index in 0 ..< 200 { input(index.isMultiple(of: second + 1) ? 7 : 0, after: 5) }
+        }
+        #expect(refreshes == 0)
+        if released { input(0, pressed: false, after: 20) }
+        for _ in 0 ..< 80 { input(0, after: 50) }
+        #expect(refreshes == 1)
+        input(-20, after: 5)
+        for _ in 0 ..< 40 { input(0, after: 50) }
+        #expect(refreshes == 1)
+    }
+
+    @Test func zeroesAtRotationRateCatchAStallEvenWhenVeryLittleAngleSurvives() {
+        var health = RotationStreamHealth()
+        let start = ContinuousClock.now
+        let movement = SurfaceDialReport(buttonState: .pressed, rotationDelta: -2, timestamp: 0, bytes: Data(), resolution: .tenths)
+        let held = SurfaceDialReport(buttonState: .pressed, rotationDelta: 0, timestamp: 0, bytes: Data(), resolution: .tenths)
+        _ = health.shouldReconfigure(movement, at: start, delayed: false, canWrite: true)
+        var refreshes = 0
+        for frame in 1 ... 200 {
+            if health.shouldReconfigure(held, at: start + .milliseconds(frame * 5), delayed: false, canWrite: true) { refreshes += 1 }
+        }
+        #expect(refreshes == 1)
     }
 
     @Test func outputTimeoutDoesNotDisconnectHealthyInput() {

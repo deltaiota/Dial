@@ -47,8 +47,10 @@ final class DialGestureRecognizer {
     private var pendingReleasedRotation = 0
     private var pendingReleasedRotationVelocity = 0.0
     private var previousRotationTime: ContinuousClock.Instant?
-    private var menuRotationDegrees = 0.0
-    private var menuActionCount = 0
+    private var residualTenths = 0
+    private var menuRotationTenths = 0
+    private var menuSteps = 0
+    private var menuStepsPerTurn = 0.0
 
     init(configuration: Configuration = .init()) {
         self.baseConfiguration = configuration
@@ -64,17 +66,27 @@ final class DialGestureRecognizer {
             return
         }
         if report.buttonState != buttonState {
+            residualTenths = 0
             buttonState = report.buttonState
             buttonChanged?(isPressed)
             handleButtonState(report.buttonState)
         }
 
-        if report.rotationDelta != 0 {
-            handleRotation(report.rotationDelta)
+        guard report.rotationDelta != 0 else { return }
+        if menuIsActive {
+            updateMenuRotation(report.rotationTenths)
+            return
         }
+
+        // Adapter gestures use whole degrees. Preserve sub-degree movement across reports, not across gestures.
+        residualTenths += report.rotationTenths
+        let degrees = residualTenths / 10
+        residualTenths %= 10
+        if degrees != 0 { handleRotation(degrees) }
     }
 
     func discardPendingInput() {
+        residualTenths = 0
         clearPendingClick()
         clearPendingReleasedRotation()
         previousRotationTime = nil
@@ -99,8 +111,7 @@ final class DialGestureRecognizer {
         rotatedWhilePressed = false
         pressFollowsClick = false
         pendingPressedRotation = 0
-        menuRotationDegrees = 0
-        menuActionCount = 0
+        residualTenths = 0
         previousRotationTime = nil
         handler?(.cancelled)
     }
@@ -188,11 +199,6 @@ final class DialGestureRecognizer {
             return
         }
 
-        if menuIsActive {
-            updateMenuRotation(delta)
-            return
-        }
-
         if pressingIsActive {
             rotatedWhilePressed = true
             menuTask?.cancel()
@@ -273,19 +279,19 @@ final class DialGestureRecognizer {
         }
 
         menuIsActive = true
-        menuRotationDegrees = 0
-        menuActionCount = max(1, menuActionCountProvider?() ?? 1)
+        menuRotationTenths = 0
+        menuSteps = 0
+        let count = menuActionCountProvider?() ?? 1
+        let sensitivity = min(max(menuSensitivityProvider?() ?? 2, 0.1), 10)
+        menuStepsPerTurn = 360 / DialMenuGeometry.stepAngle(actionCount: count) * sensitivity
         handler?(.menuBegan)
     }
 
-    private func updateMenuRotation(_ delta: Int) {
-        let sensitivity = min(max(menuSensitivityProvider?() ?? 2, 0.1), 10)
-        menuRotationDegrees += Double(delta) * sensitivity
-        let stepDegrees = DialMenuGeometry.stepAngle(actionCount: menuActionCount)
-        let steps = Int(menuRotationDegrees / stepDegrees)
+    private func updateMenuRotation(_ tenths: Int) {
+        menuRotationTenths += tenths
+        let steps = Int(Double(menuRotationTenths) * menuStepsPerTurn / 3600 - Double(menuSteps))
         guard steps != 0 else { return }
-
-        menuRotationDegrees -= Double(steps) * stepDegrees
+        menuSteps += steps
         handler?(.menuChanged(delta: steps))
     }
 

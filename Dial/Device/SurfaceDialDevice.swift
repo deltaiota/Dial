@@ -16,7 +16,8 @@ final class SurfaceDialDevice {
 
     private(set) var connectionState: ConnectionState = .stopped
     private(set) var lastReport: SurfaceDialReport?
-    private(set) var physicalRotationDegrees = 0.0
+    private var physicalRotationTenths = 0
+    var physicalRotationDegrees: Double { Double(physicalRotationTenths) / 10 }
     private(set) var latestPhysicalRotationDegrees = 0.0
 
     var onReport: (@MainActor (SurfaceDialReport) -> Void)?
@@ -113,8 +114,8 @@ final class SurfaceDialDevice {
     func process(_ report: SurfaceDialReport, receivedAt: UInt64? = nil) {
         lastReport = report
         if report.rotationDelta != 0 {
-            latestPhysicalRotationDegrees = Double(report.rotationDelta)
-            physicalRotationDegrees += latestPhysicalRotationDegrees
+            latestPhysicalRotationDegrees = report.rotationDegrees
+            physicalRotationTenths += report.rotationTenths
             rotationDeadline = .now + .milliseconds(160)
             if rotationIdleTask == nil {
                 rotationIdleTask = Task { [weak self] in
@@ -147,7 +148,8 @@ final class SurfaceDialDevice {
             buttonState: report.buttonState,
             rotationDelta: -report.rotationDelta,
             timestamp: report.timestamp,
-            bytes: report.bytes
+            bytes: report.bytes,
+            resolution: report.resolution
         )
     }
 }

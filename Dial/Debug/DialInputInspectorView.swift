@@ -206,7 +206,7 @@
                     Text(report.buttonState == .pressed ? "PRESSED" : "RELEASED")
                         .foregroundStyle(report.buttonState == .pressed ? .orange : .secondary)
                     Spacer()
-                    Text("Δ \(signed(report.rotationDelta))°")
+                    Text("Δ \(report.rotationDelta, format: .number.sign(strategy: .always()).precision(.fractionLength(0 ... 1)))°")
                         .foregroundStyle(report.rotationDelta == 0 ? Color.secondary : Color.cyan)
                 }
                 Text(report.bytes)
@@ -325,10 +325,6 @@
             case .menu: .purple
             case .lifecycle: .secondary
             }
-        }
-
-        private func signed(_ value: Int) -> String {
-            value >= 0 ? "+\(value)" : value.formatted()
         }
     }
 #endif

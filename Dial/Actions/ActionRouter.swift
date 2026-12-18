@@ -12,6 +12,7 @@ final class ActionRouter {
     private(set) var selectedIndex = 0
     private(set) var selectionPosition = 0
     private(set) var menuIsPresented = false
+    private(set) var isSweepingMenu = false
     private(set) var activeApplicationBundleIdentifier: String?
     private(set) var adapterReadout: ActionHUD?
 
@@ -139,6 +140,7 @@ final class ActionRouter {
             guard !actions.isEmpty else { return }
             inputTransformer.reset()
             menuFeedback = MenuDetentFeedback()
+            isSweepingMenu = false
             adapterExecutor.endSession()
             systemExecutor.cancelAll()
             menuIsPresented = true
@@ -274,7 +276,8 @@ final class ActionRouter {
         guard menuIsPresented, !actions.isEmpty, delta != 0 else { return }
         selectionPosition += delta
         selectedIndex = (selectedIndex + delta % actions.count + actions.count) % actions.count
-        if menuFeedback.shouldPulse(steps: delta, at: .now), Defaults[.globalHapticsEnabled] {
+        isSweepingMenu = !menuFeedback.shouldPulse(steps: delta, at: .now)
+        if !isSweepingMenu, Defaults[.globalHapticsEnabled] {
             device.playSteppedHaptic()
         }
     }

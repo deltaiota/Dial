@@ -46,10 +46,11 @@ struct Simulator {
     }
 
     static func packet(_ frame: DialInputTrace.Frame) throws -> Data {
-        let report = try SurfaceDialReportParser().parse(Data(frame.bytes))
+        let report = try frame.report()
+        guard let tenths = Int16(exactly: report.rotationTenths) else { throw DialInputTrace.Failure.invalidTrace }
         return Data([
             1, report.buttonState == .pressed ? 1 : 0,
-            UInt8(truncatingIfNeeded: report.rotationDelta), UInt8(truncatingIfNeeded: report.rotationDelta >> 8)
+            UInt8(truncatingIfNeeded: tenths), UInt8(truncatingIfNeeded: tenths >> 8)
         ])
     }
 }

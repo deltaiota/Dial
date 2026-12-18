@@ -12,9 +12,9 @@ A second interactive launch must wait for the previous instance to quit before c
 
 The Surface Dial’s [continuous waveform](https://www.usb.org/sites/default/files/hutrr63b_-_haptics_page_redline_0.pdf) has a five-second cutoff. Renew it only on fresh rotation while scrolling, not from an independent timer. Stop on momentum end or cancellation. Discrete clicks never accumulate behind a write.
 
-The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. An unrelated or malformed report is not a disconnect. Backlogged reports update the physical meter but do not replay old gestures. After a queue stall or a rapid pressed sweep, a sustained stream of pressed reports with no rotation can refresh the resolution once; a normal stationary hold does not trigger recovery. A fast menu sweep keeps every selection but skips closely spaced clicks until the turn slows down.
+The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. An unrelated or malformed report is not a disconnect. Backlogged reports update the physical meter but do not replay old gestures. A stationary hold normally sends zeroes at 20 Hz. A sustained run of zeroes at rotation speed, after a queue stall or after a long pressed turn can cycle the resolution once without reconnecting. A fast menu sweep keeps every selection but skips closely spaced clicks and transitions until the turn slows down.
 
-The Dial reports 360 units per turn for every action. Hardware detents would hide movement between steps, so the Device page reads degrees before gesture recognition or reversal. Stepped actions accumulate that movement in software and request a haptic pulse only when a step fires. Turning feedback off doesn’t change the step size.
+Use the Dial’s [native smooth mode](https://github.com/torvalds/linux/blob/master/samples/hid/hid_surface_dial.c) at 3600 units per turn. The physical meter and menu keep tenths of a degree. Adapter gestures accumulate whole degrees without rounding individual reports. Stepped actions request feedback only when a software detent fires; disabling haptics never changes the step size.
 
 ## Distinguish Clicks, Holds and Turns
 

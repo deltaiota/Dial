@@ -1,6 +1,8 @@
 import Foundation
 
 struct SurfaceDialReportParser {
+    var resolution: SurfaceDialReport.Resolution = .degrees
+
     func parse(_ data: Data, timestamp: UInt64 = 0) throws -> SurfaceDialReport {
         guard data.count >= 3 else {
             throw SurfaceDialReportError.reportTooShort(data.count)
@@ -52,7 +54,8 @@ struct SurfaceDialReportParser {
             buttonState: buttonState,
             rotationDelta: rotationDelta,
             timestamp: timestamp,
-            bytes: framedData
+            bytes: framedData,
+            resolution: resolution
         )
     }
 }

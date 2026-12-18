@@ -26,8 +26,13 @@ struct HapticPlayback {
         }
     }
 
-    /// Feature 1: 360 units/turn, no automatic detents, 5 s cutoff, 80 ms retrigger period.
-    static let configuration: [UInt8] = [1, 0x68, 1, 0, 2, 5, 80, 0]
+    /// Native smooth mode: no automatic detents, 5 s cutoff, 80 ms retrigger period.
+    static let configuration = feature(.tenths)
+
+    static func feature(_ resolution: SurfaceDialReport.Resolution) -> [UInt8] {
+        let units = resolution.rawValue
+        return [1, UInt8(truncatingIfNeeded: units), UInt8(units >> 8), 0, resolution == .tenths ? 0 : 2, 5, 80, 0]
+    }
 
     private var renewAt: ContinuousClock.Instant?
     private var nextClick: ContinuousClock.Instant?
@@ -78,15 +83,33 @@ struct HapticPlayback {
 
 /// IOKit borrows the report buffer through completion, including an abort on removal.
 final class HIDReportWrite: @unchecked Sendable {
-    let command: HapticPlayback.Command?
+    enum Request {
+        case configure, resetResolution, restoreResolution
+        case feedback(HapticPlayback.Command)
+
+        var bytes: [UInt8] {
+            switch self {
+            case .configure, .restoreResolution: HapticPlayback.configuration
+            case .resetResolution: HapticPlayback.feature(.degrees)
+            case let .feedback(command): command.bytes
+            }
+        }
+
+        var type: IOHIDReportType {
+            if case .feedback = self { return kIOHIDReportTypeOutput }
+            return kIOHIDReportTypeFeature
+        }
+    }
+
+    let request: Request
     private let data: NSData
     private let device: IOHIDDevice
     private let completion: @Sendable (HIDReportWrite, IOReturn) -> Void
 
-    init(device: IOHIDDevice, command: HapticPlayback.Command?, completion: @escaping @Sendable (HIDReportWrite, IOReturn) -> Void) {
+    init(device: IOHIDDevice, request: Request, completion: @escaping @Sendable (HIDReportWrite, IOReturn) -> Void) {
         self.device = device
-        self.command = command
-        self.data = (command?.bytes ?? HapticPlayback.configuration).withUnsafeBytes {
+        self.request = request
+        self.data = request.bytes.withUnsafeBytes {
             NSData(bytes: $0.baseAddress, length: $0.count)
         }
         self.completion = completion
@@ -95,7 +118,7 @@ final class HIDReportWrite: @unchecked Sendable {
     func submit() {
         let context = Unmanaged.passRetained(self)
         let result = IOHIDDeviceSetReportWithCallback(
-            device, command == nil ? kIOHIDReportTypeFeature : kIOHIDReportTypeOutput, 1,
+            device, request.type, 1,
             data.bytes.assumingMemoryBound(to: UInt8.self), data.length, 500,
             { context, result, _, _, _, _, _ in
                 guard let context else { return }

@@ -2,6 +2,11 @@ import CoreAudio
 import Foundation
 
 struct SurfaceDialReport: Equatable {
+    enum Resolution: Int, Codable {
+        case degrees = 360
+        case tenths = 3600
+    }
+
     enum ButtonState: Equatable {
         case pressed
         case released
@@ -11,6 +16,10 @@ struct SurfaceDialReport: Equatable {
     let rotationDelta: Int
     let timestamp: UInt64
     let bytes: Data
+    var resolution: Resolution = .degrees
+
+    var rotationTenths: Int { resolution == .tenths ? rotationDelta : rotationDelta * 10 }
+    var rotationDegrees: Double { Double(rotationTenths) / 10 }
 
     /// Queued Bluetooth reports still describe physical movement, but no longer represent live gestures.
     func isDelayed(at now: UInt64) -> Bool {

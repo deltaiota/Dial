@@ -20,9 +20,9 @@
             let device = SurfaceDialDevice(manager: manager, directionReversedProvider: { true })
             let recognizer = DialGestureRecognizer()
             var gestures: [DialGesture] = []
-            var deltas: [Int] = []
+            var deltas: [Double] = []
             recognizer.handler = { gestures.append($0) }
-            device.onReport = { deltas.append($0.rotationDelta); recognizer.process($0) }
+            device.onReport = { deltas.append($0.rotationDegrees); recognizer.process($0) }
             device.onDisconnect = { recognizer.cancel() }
             manager.useSimulator(at: url)
             defer { device.stop() }
@@ -32,8 +32,8 @@
             var closed = false
             peer.receive(packet: { feedback.append($0) }, closed: { closed = true })
             try await waitFor { !feedback.isEmpty }
-            #expect(feedback == [Data([1, 104, 1, 0, 2, 5, 80, 0])])
-            for packet in [[1, 1, 0, 0], [1, 1, 211, 255], [1, 1, 90, 0]] as [[UInt8]] {
+            #expect(feedback == [Data([1, 16, 14, 0, 0, 5, 80, 0])])
+            for packet in [[1, 1, 0, 0], [1, 1, 62, 254], [1, 1, 132, 3]] as [[UInt8]] {
                 #expect(peer.send(Data(packet)))
             }
             try await waitFor { deltas.count == 3 }
@@ -69,7 +69,7 @@
             })
             device.onReport = { report in
                 momentum.ingest(
-                    delta: report.rotationDelta,
+                    delta: Int(report.rotationDegrees),
                     velocity: 100,
                     axis: .vertical,
                     configuration: .init(pointsPerStep: 24),
@@ -87,13 +87,13 @@
                 peer.receive(packet: { outputs.append($0) }, closed: {})
                 try await waitFor { !outputs.isEmpty }
                 for _ in 0 ..< 20 {
-                    #expect(peer.send(Data([1, 0, 2, 0])))
+                    #expect(peer.send(Data([1, 0, 20, 0])))
                     angle += 2
                 }
                 try await waitFor { device.physicalRotationDegrees == angle && outputs.count >= 2 }
                 momentum.cancel()
                 try await waitFor { outputs.count >= 3 }
-                #expect(peer.send(Data([1, 0, 255, 255])))
+                #expect(peer.send(Data([1, 0, 246, 255])))
                 angle -= 1
                 try await waitFor { device.physicalRotationDegrees == angle && outputs.count >= 4 }
                 #expect(outputs.dropFirst().map { HapticPlayback.Command(report: $0) } == [.continuous, .stop, .continuous])
@@ -123,13 +123,13 @@
             #expect(first.send(Data([1, 0, 5, 0])))
             #expect(first.send(Data([3, 1, 40, 0])))
             try await waitFor { ended && device.connectionState == .discovering }
-            #expect(device.physicalRotationDegrees == 5)
+            #expect(device.physicalRotationDegrees == 0.5)
             let next = try DialSimulatorIPC.connect(to: url)
             var packets: [Data] = []
             next.receive(packet: { packets.append($0) }, closed: {})
             try await waitFor { packets.count == 1 }
             #expect(next.send(Data([1, 0, 255, 255])))
-            try await waitFor { device.physicalRotationDegrees == 4 }
+            try await waitFor { device.physicalRotationDegrees == 0.4 }
             next.close()
         }
     }

@@ -6,6 +6,11 @@
         struct Frame: Codable, Equatable {
             let offsetUS: UInt64
             let bytes: [UInt8]
+            var unitsPerTurn: SurfaceDialReport.Resolution?
+
+            func report(timestamp: UInt64 = 0) throws -> SurfaceDialReport {
+                try SurfaceDialReportParser(resolution: unitsPerTurn ?? .degrees).parse(Data(bytes), timestamp: timestamp)
+            }
         }
 
         enum Failure: LocalizedError {
@@ -51,7 +56,7 @@
             let offset = AudioConvertHostTimeToNanos(report.timestamp - start) / 1000
             guard frames.count < Self.maxFrames, offset <= Self.maxOffsetUS else { throw Failure.tooLarge }
             guard offset >= frames.last?.offsetUS ?? 0 else { throw Failure.invalidTrace }
-            frames.append(Frame(offsetUS: offset, bytes: Array(report.bytes)))
+            frames.append(Frame(offsetUS: offset, bytes: Array(report.bytes), unitsPerTurn: report.resolution))
         }
 
         mutating func finishRecording() throws {

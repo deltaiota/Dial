@@ -18,7 +18,7 @@
         struct RawReportEntry: Identifiable {
             let id: Int
             let buttonState: SurfaceDialReport.ButtonState
-            let rotationDelta: Int
+            let rotationDelta: Double
             let hidTimestamp: UInt64
             let bytes: String
         }
@@ -226,8 +226,8 @@
         func record(_ report: SurfaceDialReport) {
             physicalButtonIsPressed = report.buttonState == .pressed
             if showsActionHUD, report.rotationDelta != 0 {
-                previewColor.rotate(degrees: Double(report.rotationDelta))
-                if previewColor.channel == .hue, previewRotation + Double(report.rotationDelta) == 360 {
+                previewColor.rotate(degrees: report.rotationDegrees)
+                if previewColor.channel == .hue, previewRotation + report.rotationDegrees == 360 {
                     previewRotation = 360
                 } else {
                     previewRotation = previewColor.fraction * 360
@@ -237,7 +237,7 @@
             rawReports.append(.init(
                 id: nextRawReportID,
                 buttonState: report.buttonState,
-                rotationDelta: report.rotationDelta,
+                rotationDelta: report.rotationDegrees,
                 hidTimestamp: report.timestamp,
                 bytes: report.bytes.map { String(format: "%02X", $0) }.joined(separator: " ")
             ))

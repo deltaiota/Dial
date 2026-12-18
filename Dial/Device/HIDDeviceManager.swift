@@ -38,7 +38,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     var eventHandler: (@Sendable (Event) -> Void)?
 
     private let queue = DispatchQueue(label: "d.iota.Dial.hid", qos: .userInteractive)
-    private let parser = SurfaceDialReportParser()
+    private var parser = SurfaceDialReportParser(resolution: .tenths)
     private let serialNumber: String?
 
     init(serialNumber: String? = nil) {
@@ -58,6 +58,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     #if DEBUG
         private var inputCount = 0
         private var rotationCount = 0
+        private var rotationTenths = 0
         private var lastInputLog: ContinuousClock.Instant?
     #endif
 
@@ -234,7 +235,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         guard isRunning, self.device == nil else { return }
         guard result == kIOReturnSuccess else { return handleFailure(.openManager, result) }
         self.device = device
-        submit(nil, to: device)
+        submit(.configure, to: device)
     }
 
     fileprivate func didRemove(_ device: IOHIDDevice) {
@@ -251,9 +252,11 @@ final class HIDDeviceManager: @unchecked Sendable {
         pendingWrite = nil
         feedback = HapticPlayback()
         rotationStream = RotationStreamHealth()
+        parser.resolution = .tenths
         #if DEBUG
             inputCount = 0
             rotationCount = 0
+            rotationTenths = 0
             lastInputLog = nil
         #endif
     }
@@ -276,8 +279,8 @@ final class HIDDeviceManager: @unchecked Sendable {
         recovery.receivedInput()
         deliver(parsed)
         if rotationStream.shouldReconfigure(parsed, at: .now, delayed: parsed.isDelayed(at: mach_absolute_time()), canWrite: pendingWrite == nil) {
-            logger.notice("Refreshing Dial resolution after a stalled rotation stream")
-            submit(nil, to: device)
+            logger.notice("Cycling Dial resolution after a stalled rotation stream")
+            submit(.resetResolution, to: device)
         }
     }
 
@@ -291,8 +294,9 @@ final class HIDDeviceManager: @unchecked Sendable {
         #if DEBUG
             inputCount += 1
             if report.rotationDelta != 0 { rotationCount += 1 }
+            rotationTenths += report.rotationTenths
             if lastInputLog.map({ now - $0 >= .seconds(1) }) ?? true {
-                logger.notice("Dial input: reports=\(self.inputCount) rotations=\(self.rotationCount) pressed=\(report.buttonState == .pressed) delayed=\(report.isDelayed(at: mach_absolute_time()))")
+                logger.notice("Dial input: reports=\(self.inputCount) rotations=\(self.rotationCount) tenths=\(self.rotationTenths) pressed=\(report.buttonState == .pressed) delayed=\(report.isDelayed(at: mach_absolute_time()))")
                 lastInputLog = now
             }
         #endif
@@ -327,11 +331,11 @@ final class HIDDeviceManager: @unchecked Sendable {
             feedback = HapticPlayback()
             return
         }
-        submit(command, to: device)
+        submit(.feedback(command), to: device)
     }
 
-    private func submit(_ command: HapticPlayback.Command?, to device: IOHIDDevice) {
-        let write = HIDReportWrite(device: device, command: command) { [weak self] write, result in
+    private func submit(_ request: HIDReportWrite.Request, to device: IOHIDDevice) {
+        let write = HIDReportWrite(device: device, request: request) { [weak self] write, result in
             self?.queue.async { [weak self] in self?.didWrite(write, result: result) }
         }
         pendingWrite = write
@@ -347,7 +351,8 @@ final class HIDDeviceManager: @unchecked Sendable {
     private func didWrite(_ write: HIDReportWrite, result: IOReturn) {
         guard isRunning, pendingWrite === write, let device else { return }
         pendingWrite = nil
-        if let command = write.command {
+        switch write.request {
+        case let .feedback(command):
             if result != kIOReturnSuccess {
                 feedback.failed(command, at: .now)
                 handleFailure(.outputReport, result)
@@ -357,14 +362,20 @@ final class HIDDeviceManager: @unchecked Sendable {
                     logger.notice("Dial feedback: \(String(describing: command), privacy: .public)")
                 }
             #endif
-        } else {
+        case .resetResolution:
+            // Even a timed-out write may have reached the device. Always restore the live scale.
+            if result == kIOReturnSuccess { parser.resolution = .degrees }
+            submit(.restoreResolution, to: device)
+            return
+        case .configure, .restoreResolution:
             guard result == kIOReturnSuccess else {
                 clearDevice()
                 handleFailure(.featureReport, result)
                 return
             }
-            logger.notice("Surface Dial configured: 360 units/turn")
-            eventHandler?(.connected(identity(for: device)))
+            parser.resolution = .tenths
+            logger.notice("Surface Dial configured: 3600 units/turn")
+            if case .configure = write.request { eventHandler?(.connected(identity(for: device))) }
         }
         if isRunning { flushFeedback() }
     }
@@ -383,33 +394,38 @@ final class HIDDeviceManager: @unchecked Sendable {
 /// A stationary press sends zeroes at 20 Hz. Only rearm after a stall or a sustained pressed sweep.
 struct RotationStreamHealth {
     private var armed = false
-    private var sweepStart: ContinuousClock.Instant?
-    private var sweepDegrees = 0
+    private var sweepTenths = 0
     private var lastRotation: ContinuousClock.Instant?
     private var zeroes = 0
 
     mutating func shouldReconfigure(
         _ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool, canWrite: Bool
     ) -> Bool {
-        guard report.buttonState == .pressed else {
-            self = Self()
+        if report.buttonState == .released {
+            if report.rotationDelta != 0 || !armed { self = Self() }
+            zeroes = 0
             return false
         }
         if delayed { armed = true }
         if report.rotationDelta != 0 {
-            if sweepStart.map({ now - $0 >= .seconds(2) }) ?? true {
-                sweepStart = now
-                sweepDegrees = 0
+            // Rate can drop markedly before the last nonzero report. Don't split a turn at a wall-clock boundary.
+            if let lastRotation, now - lastRotation > .milliseconds(250) {
+                sweepTenths = 0
+                armed = delayed
             }
-            sweepDegrees += abs(report.rotationDelta)
-            if sweepDegrees >= 360 { armed = true }
+            sweepTenths += abs(report.rotationTenths)
+            if sweepTenths >= 1800 { armed = true }
             lastRotation = now
             zeroes = 0
             return false
         }
-        guard armed, let lastRotation, !delayed else { return false }
+        guard let lastRotation, !delayed else { return false }
         zeroes += 1
-        guard zeroes >= 20, now - lastRotation >= .seconds(1), canWrite else { return false }
+        guard zeroes >= 12 else { return false }
+        // A stationary press produces four reports in 200 ms, not a burst of rotation-rate zeroes.
+        let elapsed = now - lastRotation
+        if elapsed <= .milliseconds(200) { armed = true }
+        guard armed, elapsed >= .milliseconds(600), canWrite else { return false }
         self = Self()
         return true
     }

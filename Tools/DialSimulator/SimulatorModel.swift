@@ -7,7 +7,8 @@ final class SimulatorModel {
     private var connection: DialSimulatorIPC?
     private(set) var connected = false
     private(set) var pressed = false
-    private(set) var angle = 0
+    private var angleTenths = 0
+    var angle: Double { Double(angleTenths) / 10 }
     private(set) var pulses = 0
     private(set) var continuous = false
     private(set) var pulsing = false
@@ -16,7 +17,7 @@ final class SimulatorModel {
     private(set) var playback: Task<Void, Never>?
     var sample: DialInputTrace.Sample? = .pressTurn
     var error: String?
-    private var fractionalDegrees = 0.0
+    private var fractionalTicks = 0.0
     @ObservationIgnored private var pulseEnd: Task<Void, Never>?
     @ObservationIgnored private var handshake: Task<Void, Never>?
     @ObservationIgnored private var logging = false
@@ -64,7 +65,7 @@ final class SimulatorModel {
         continuous = false
         pulsing = false
         pressed = false
-        fractionalDegrees = 0
+        fractionalTicks = 0
     }
 
     private func receive(_ data: Data) {
@@ -75,7 +76,7 @@ final class SimulatorModel {
             }
             if logging { print("feature \(Array(data))") }
             handshake?.cancel()
-            angle = 0
+            angleTenths = 0
             pulses = 0
             connected = true
             return
@@ -103,24 +104,24 @@ final class SimulatorModel {
 
     func turn(_ degrees: Double) {
         guard canTurn else { return }
-        fractionalDegrees += min(Double(Int16.max), max(Double(Int16.min), degrees))
-        let whole = Int(Int16(clamping: Int(fractionalDegrees.rounded())))
-        guard whole != 0 else { return }
-        fractionalDegrees -= Double(whole)
-        transmit(pressed: pressed, delta: whole)
+        fractionalTicks += min(Double(Int16.max), max(Double(Int16.min), degrees * 10))
+        let ticks = Int(Int16(clamping: Int(fractionalTicks.rounded())))
+        guard ticks != 0 else { return }
+        fractionalTicks -= Double(ticks)
+        transmit(pressed: pressed, tenths: ticks)
     }
 
     func press(_ down: Bool) {
         guard canTurn, pressed != down else { return }
-        fractionalDegrees = 0
-        transmit(pressed: down, delta: 0)
+        fractionalTicks = 0
+        transmit(pressed: down, tenths: 0)
     }
 
-    private func transmit(pressed: Bool, delta: Int) {
-        let data = Data([1, pressed ? 1 : 0, UInt8(truncatingIfNeeded: delta), UInt8(truncatingIfNeeded: delta >> 8)])
+    private func transmit(pressed: Bool, tenths: Int) {
+        let data = Data([1, pressed ? 1 : 0, UInt8(truncatingIfNeeded: tenths), UInt8(truncatingIfNeeded: tenths >> 8)])
         guard connection?.send(data) == true else { return }
         self.pressed = pressed
-        angle += delta
+        angleTenths += tenths
         if logging { print("input \(Array(data))") }
     }
 
@@ -169,13 +170,14 @@ final class SimulatorModel {
     }
 
     private func stream(_ trace: DialInputTrace) async throws {
-        fractionalDegrees = 0
+        fractionalTicks = 0
         let start = SuspendingClock.now
         for frame in trace.frames {
             try await Task.sleep(until: start.advanced(by: .microseconds(frame.offsetUS)), clock: .suspending)
             try Task.checkCancellation()
-            let report = try SurfaceDialReportParser().parse(Data(frame.bytes))
-            transmit(pressed: report.buttonState == .pressed, delta: report.rotationDelta)
+            let report = try frame.report()
+            guard Int16(exactly: report.rotationTenths) != nil else { throw DialInputTrace.Failure.invalidTrace }
+            transmit(pressed: report.buttonState == .pressed, tenths: report.rotationTenths)
             guard connected else { throw SimulatorError("Dial disconnected") }
         }
     }

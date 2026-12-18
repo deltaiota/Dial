@@ -266,6 +266,44 @@ struct ActionRouterTests {
     }
 
     #if DEBUG
+        @Test(arguments: [1.0, 2.0]) func nativeSweepsPassThe24ItemPortalInBothDirections(sensitivity: Double) async throws {
+            Defaults[.globalHapticsEnabled] = false
+            let router = ActionRouter()
+            router.setHUDTesting(true)
+            let recognizer = DialGestureRecognizer(configuration: .init(pressHoldDelay: .milliseconds(2), menuHoldDelay: .milliseconds(5)))
+            recognizer.menuActionCountProvider = { router.actions.count }
+            recognizer.menuSensitivityProvider = { sensitivity }
+            recognizer.handler = { router.handle($0) }
+            func send(_ ticks: Int, button: SurfaceDialReport.ButtonState = .pressed) {
+                recognizer.process(.init(buttonState: button, rotationDelta: ticks, timestamp: 0, bytes: Data(), resolution: .tenths))
+            }
+            send(0)
+            for _ in 0 ..< 100 where !router.menuIsPresented { try await Task.sleep(for: .milliseconds(5)) }
+            try #require(router.menuIsPresented)
+            let step = Int(450 / sensitivity)
+            send(step * 11 - 1)
+            #expect(router.selectedIndex == 10)
+            send(1)
+            guard case let .adapter(configuration) = router.currentAction?.kind else {
+                Issue.record("Expected a debug action")
+                return
+            }
+            #expect(configuration.actionID == "selector-portal")
+            for _ in 0 ..< 40 { send(0) }
+            send(step)
+            #expect(router.selectedIndex == 12)
+            for _ in 0 ..< 900 { send(20) }
+            #expect(router.selectionPosition == 12 + Int(40 * sensitivity))
+            #expect(router.isSweepingMenu)
+            for _ in 0 ..< 900 { send(-20) }
+            #expect(router.selectionPosition == 12)
+            send(-step)
+            #expect(router.selectedIndex == 11)
+            send(-step)
+            send(0, button: .released)
+            #expect(router.selectedIndex == 10 && !router.menuIsPresented)
+        }
+
         @Test func hudTestingKeepsRealSelectionAcrossMenuAndApplicationChanges() throws {
             let volume = SystemActionCatalog.volumeID
             Defaults[.systemActions] = SystemActionCatalog.defaults

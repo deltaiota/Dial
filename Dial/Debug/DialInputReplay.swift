@@ -24,7 +24,6 @@
 
         func play(_ trace: DialInputTrace) async throws {
             try trace.validate()
-            let parser = SurfaceDialReportParser()
             let start = ContinuousClock.now
             let hostStart = AudioGetCurrentHostTime()
             do {
@@ -33,7 +32,7 @@
                     try await Task.sleep(until: deadline, clock: .continuous)
                     try Task.checkCancellation()
                     let timestamp = hostStart + AudioConvertNanosToHostTime(frame.offsetUS * 1000)
-                    try source.process(parser.parse(Data(frame.bytes), timestamp: timestamp))
+                    try source.process(frame.report(timestamp: timestamp))
                 }
                 await recognizer.finishReplay()
                 try Task.checkCancellation()

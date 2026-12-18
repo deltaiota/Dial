@@ -32,14 +32,18 @@ struct ActionHUDSymbol: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Image(systemSymbol: symbol)
-            .resizable()
-            .scaledToFit()
-            .fontWeight(.semibold)
-            .frame(width: size * 1.6, height: size)
-            .foregroundStyle(.primary)
-            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: symbol)
+        ZStack {
+            // Each glyph keeps its own aspect ratio through the replacement.
+            Image(systemSymbol: symbol)
+                .resizable()
+                .scaledToFit()
+                .fontWeight(.semibold)
+                .frame(width: size * 1.6, height: size)
+                .id(symbol)
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
+        }
+        .foregroundStyle(.primary)
+        .animation(.easeOut(duration: 0.16), value: symbol)
     }
 }
 

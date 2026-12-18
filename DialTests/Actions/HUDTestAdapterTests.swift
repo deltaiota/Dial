@@ -72,13 +72,34 @@
                 return
             }
             #expect(right.style == .bipolar)
-            #expect(right.value == 0.5)
+            #expect(right.readout == "Right 49%")
             guard case let .gauge(center)? = adapter.perform(.click, for: pan) else {
                 Issue.record("Expected the centered pan gauge")
                 return
             }
             #expect(center.value == 0)
             #expect(center.readout == "Center")
+        }
+
+        @Test(arguments: [-1, 1]) func panCanRestOnEitherSideOfZeroAndExitInSingleDegrees(sign: Int) throws {
+            let adapter = HUDTestAdapter()
+            let pan = try action("pan", in: adapter)
+            func turn(_ degrees: Int) -> ActionGauge? {
+                guard case let .gauge(gauge)? = adapter.perform(.rotation(delta: degrees * sign, velocity: 0), for: pan) else { return nil }
+                return gauge
+            }
+            let extreme = try #require(turn(180))
+            #expect(extreme.value == Float(sign))
+            let near = try #require(turn(-176))
+            #expect(near.readout == (sign > 0 ? "Right 1%" : "Left 1%"))
+            for _ in 0 ... 6 {
+                let centered = try #require(turn(-1))
+                #expect(centered.value == 0)
+                #expect(centered.readout == "Center")
+            }
+            let opposite = try #require(turn(-1))
+            #expect(opposite.value == -near.value)
+            #expect(opposite.readout == (sign > 0 ? "Left 1%" : "Right 1%"))
         }
 
         @Test func stepsAndEverySelectorWrapInBothDirections() throws {

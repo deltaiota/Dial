@@ -101,9 +101,13 @@ struct DeviceSettingsView: View {
                             value: $steppedActionStepsPerRotation,
                             in: SteppedRotationConfiguration.supportedStepsPerRotation,
                             step: 1,
-                            format: .number.precision(.fractionLength(0)),
-                            suffix: Text("steps")
-                        ) {
+                            format: .number.precision(.fractionLength(0))
+                        ) { value in
+                            HStack(spacing: 4) {
+                                value
+                                Text("steps").fontDesign(.monospaced)
+                            }
+                        } label: {
                             detentControlLabel
                         }
 

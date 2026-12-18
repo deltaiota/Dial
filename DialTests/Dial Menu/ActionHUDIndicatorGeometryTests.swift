@@ -53,6 +53,14 @@ struct ActionHUDIndicatorGeometryTests {
         }
     }
 
+    @Test func bipolarCenterArcIsSymmetricWithRoomForBothCaps() {
+        let center = ActionHUDArcGeometry.neutral
+        let half = ActionHUDArcGeometry(progress: 0, half: true)
+        #expect(center.lowerBound < center.upperBound)
+        #expect(center.lowerBound + center.upperBound == ActionHUDArcGeometry.end)
+        #expect(sin(.pi * (half.remainingStart - center.upperBound)) > 0.06)
+    }
+
     @Test(arguments: [-1.0, -0.0001, 0, 0.0001, 1])
     func bipolarNeutralHasNoEndpointDisk(_ value: Double) {
         let left = ActionHUDArcGeometry(progress: -value, half: true)

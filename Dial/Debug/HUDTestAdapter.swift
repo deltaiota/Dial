@@ -19,7 +19,7 @@
         private var volumeLevel = 0.56
         private var volumeIsMuted = false
         private var brightness = 0.72
-        private var pan = 0.0
+        private var panDegrees = 0
         private var stepPosition = 0
         private var boundedStepPosition = 5
         private var positionProgress = 0.42
@@ -154,12 +154,15 @@
         private func panHUD(for gesture: DialGesture) -> ActionHUD? {
             switch gesture {
             case let .rotation(delta, _), let .pressRotation(delta, _):
-                pan = min(1, max(-1, pan + Double(delta) / 180))
+                panDegrees = min(180, max(-180, panDegrees + delta))
             case .click:
-                pan = 0
+                panDegrees = 0
             default:
                 return nil
             }
+            let centerRadius = 3
+            let distance = max(0, abs(panDegrees) - centerRadius)
+            let pan = Double(panDegrees.signum() * distance) / Double(180 - centerRadius)
             return .gauge(.init(
                 value: Float(pan),
                 icon: .symbol(.rotateRight),

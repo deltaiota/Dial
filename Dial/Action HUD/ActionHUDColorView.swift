@@ -56,7 +56,6 @@ private struct ColorSample: View {
             if sample.alpha < 1 { TransparencyGrid() }
             sample.color.opacity(sample.alpha)
         }
-        .clipShape(Circle())
     }
 }
 
@@ -79,6 +78,7 @@ struct ActionHUDColorReadout: View {
 
     private func swatch(_ sample: HUDColor, diameter: CGFloat) -> some View {
         ColorSample(sample: sample)
+            .clipShape(Circle())
             .overlay {
                 sample.readout(selection.channel)
                     .font(.system(size: max(10, diameter * 0.24), weight: .semibold, design: .rounded))
@@ -189,17 +189,16 @@ struct ActionHUDColorRing: View {
         let offset = CGSize(width: radius * cos(angle), height: radius * sin(angle))
         let lens = Circle().frame(width: lineWidth + 4, height: lineWidth + 4)
         // Clip a stationary, ring-sized sample rather than moving a checkerboard with the lens.
-        return ZStack {
-            if selection.current.alpha < 1 { TransparencyGrid() }
-            selection.current.color.opacity(selection.current.alpha)
-        }
-        .mask { lens.offset(offset) }
-        .overlay {
-            Circle().strokeBorder(.white, lineWidth: min(3, thickness * 0.08))
-                .frame(width: lineWidth + 4, height: lineWidth + 4)
-                .offset(offset)
-        }
-        .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+        return ColorSample(sample: selection.current)
+            .mask { lens.offset(offset) }
+            .overlay {
+                Circle().strokeBorder(.white, lineWidth: min(3, thickness * 0.08))
+                    .frame(width: lineWidth + 4, height: lineWidth + 4)
+                    .offset(offset)
+            }
+            // Shadow the finished lens, not each translucent layer and the rim separately.
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
     }
 
     private func fixedMarker(radius: CGFloat, lineWidth: CGFloat) -> some View {

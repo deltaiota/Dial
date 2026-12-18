@@ -15,16 +15,13 @@ struct ExtensionBrowserView: NSViewControllerRepresentable {
 }
 
 struct ExtensionBrowserSheet: View {
-    @Binding var isManagingAdapters: Bool
-    let height: CGFloat = 420
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         LuminareForm {
-            VStack(alignment: .center) {
-                Text("Manage Adapters")
-                    .bold()
-            }
-            .frame(maxWidth: .infinity)
+            Text("Manage Adapters")
+                .bold()
+                .frame(maxWidth: .infinity)
 
             LuminareSection(outerPadding: 0) {
                 ExtensionBrowserView()
@@ -34,21 +31,19 @@ struct ExtensionBrowserSheet: View {
                     }
                     .clipShape(.rect(cornerRadius: 8))
             }
-            .frame(height: height - 112)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: 308)
 
-            Button(TK.Action.done) {
-                isManagingAdapters = false
-            }
-            .buttonStyle(.luminare(overrideUseMainStyle: true))
-            .luminareCornerRadius(8)
+            Button(TK.Action.done) { dismiss() }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.luminare(overrideUseMainStyle: true))
+                .luminareCornerRadius(8)
         }
-        .frame(width: 520, height: height)
+        .frame(width: 520, height: 420)
     }
 }
 
 #Preview {
     LuminareView {
-        ExtensionBrowserSheet(isManagingAdapters: .constant(true))
+        ExtensionBrowserSheet()
     }
 }

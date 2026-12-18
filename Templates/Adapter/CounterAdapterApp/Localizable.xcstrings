@@ -1,0 +1,12 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Counter" : {},
+    "Dial Counter Adapter" : {},
+    "In Dial, enable Dial Counter Adapter under Adapters → Manage Adapters. Then add Counter Value under Actions." : {},
+    "Set up" : {},
+    "Try it" : {},
+    "Turn one step to count. Click to reset to zero. Change the increment in the action’s settings." : {}
+  },
+  "version" : "1.0"
+}

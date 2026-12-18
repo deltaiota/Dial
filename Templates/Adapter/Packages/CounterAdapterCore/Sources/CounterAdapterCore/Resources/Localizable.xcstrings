@@ -1,0 +1,21 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Add the configured increment." : {},
+    "Amount added or subtracted per detent." : {},
+    "Change a counter with the dial and reset it with a click." : {},
+    "Click" : {},
+    "Counter" : {},
+    "Counter Value" : {},
+    "Increment" : {},
+    "Reset the counter to zero." : {},
+    "Rotate clockwise" : {},
+    "Rotate counterclockwise" : {},
+    "Start a counter session before sending input." : {},
+    "Subtract the configured increment." : {},
+    "The counter increment is invalid." : {},
+    "The counter reached its numeric limit." : {},
+    "The selected counter action is unavailable." : {}
+  },
+  "version" : "1.0"
+}

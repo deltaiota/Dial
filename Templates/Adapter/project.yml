@@ -1,0 +1,62 @@
+# Copy as Adapters/<Product>. Use Dial<Product>Adapter for the scheme and
+# Dial <Product> Adapter for both display names. Keep the Dial extension point fixed.
+# See DialAdapterKit.docc/CreatingAnAdapter.md for the identifier checklist.
+name: DialCounterAdapter
+options:
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "26.3"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+    GENERATE_INFOPLIST_FILE: YES
+packages:
+  DialAdapterKit:
+    path: ../../Packages/DialAdapterKit
+  CounterAdapterCore:
+    path: Packages/CounterAdapterCore
+  SFSafeSymbols:
+    url: https://github.com/SFSafeSymbols/SFSafeSymbols
+    from: 7.0.0
+targets:
+  DialCounterAdapter:
+    type: application
+    platform: macOS
+    sources: [CounterAdapterApp]
+    settings:
+      base:
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Dial Counter Adapter
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.Dial.CounterAdapter
+        PRODUCT_NAME: Dial Counter Adapter
+    dependencies:
+      - package: SFSafeSymbols
+      - target: CounterAdapterExtension
+        embed: true
+  CounterAdapterExtension:
+    type: com.apple.product-type.extensionkit-extension
+    platform: macOS
+    sources: [CounterAdapterExtension]
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: CounterAdapterExtension/CounterAdapterExtension.entitlements
+        EX_ENABLE_EXTENSION_POINT_GENERATION: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Dial Counter Adapter
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.Dial.CounterAdapter.Extension
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: DialAdapterKit
+      - package: CounterAdapterCore
+schemes:
+  DialCounterAdapter:
+    build:
+      targets:
+        DialCounterAdapter: all
+    run:
+      config: Debug

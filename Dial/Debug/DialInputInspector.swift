@@ -87,9 +87,9 @@
         }
 
         var clickPolicy: DialClickPolicy = .exclusiveDoubleClick
-        var showsActionHub = false
+        var showsActionHUD = false
         var previewRotation = 0.0
-        var previewColor = HubColorSelection(.init(turns: 0))
+        var previewColor = HUDColorSelection(.init(turns: 0))
         private(set) var rawReports: [RawReportEntry] = []
         private(set) var actions: [ActionEntry] = []
         private(set) var actionGroups: [ActionGroup] = []
@@ -225,7 +225,7 @@
 
         func record(_ report: SurfaceDialReport) {
             physicalButtonIsPressed = report.buttonState == .pressed
-            if showsActionHub, report.rotationDelta != 0 {
+            if showsActionHUD, report.rotationDelta != 0 {
                 previewColor.rotate(degrees: Double(report.rotationDelta))
                 if previewColor.channel == .hue, previewRotation + Double(report.rotationDelta) == 360 {
                     previewRotation = 360

@@ -59,7 +59,7 @@ Typed ``DialAdapterFeedback`` has validation rules in the host:
 
 Typed feedback takes precedence over `displayValue` for HUD selection. Invalid typed feedback produces no HUD, so normalize data before returning it. For operations without a suitable visualization, a localized readout is preferable to forcing a feedback type.
 
-One item spans 240°. Two to eight share the ring equally. Longer lists show seven consecutive items and a nonselectable overflow symbol. Increasing the index always advances one slot, even when the ring itself rotates. Do not reverse or paginate the list yourself. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Build both sides against the same version of DialAdapterKit.
+One item spans 240°. Two to eight share the ring equally. Longer lists show seven consecutive items plus smaller, fading previews of the nearest hidden choices. Increasing the index always advances one slot, even when the ring itself rotates. Do not reverse or paginate the list yourself. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Build both sides against the same version of DialAdapterKit.
 
 ```swift
 let tools = [
@@ -84,7 +84,7 @@ The handler decides when to request `.detent`: crossing or reaching neutral once
 
 ### Show a timeline
 
-Normalize against the **last addressable frame**, not the exclusive end. Subtract the start frame first, and use zero for a single frame. Read back the playhead after a seek. Preserve the editor’s exact timecode (including the drop-frame separator) and use `displaySubtitle` for the current marker name or frame rate. Markers are visual hints, not the navigation index: retain the full list in the adapter even when sampling ticks for display.
+Normalize against the **last addressable frame**, not the exclusive end. Subtract the start frame first, and use zero for a single frame. Read back the playhead after a seek. Preserve the editor’s exact timecode (including the drop-frame separator) and use `displaySubtitle` for the current marker name or frame rate. Action HUD places dots inside the arc and uses the gap as the playhead. It merges dense markers outward from that gap. When sampling more than 96 markers, keep the nearest previous and next markers, and use the full list for navigation.
 
 ```swift
 let playhead = DialAdapterOutput(

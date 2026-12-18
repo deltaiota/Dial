@@ -27,15 +27,15 @@ Hold the dial still until the circular menu appears. Turn to highlight an action
 
 If a single click feels delayed, check the double-click interval. Actions with mutually exclusive single and double clicks wait to see whether you click again.
 
-Enable up to 24 actions. With more than eight, the ring shows seven neighboring actions and a moving ellipsis. Keep turning to advance; the ellipsis never takes a step. The rotation setting applies to the menu, adapter selectors and color wheels. When the ring rotates, turn clockwise to bring the next item or a higher channel value to twelve o’clock.
+Enable up to 24 actions. With more than eight, the ring shows seven full-size actions. Smaller icons preview the next actions without adding steps. The rotation setting applies to the menu, adapter selectors and color wheels. When the ring rotates, turn clockwise to bring the next item or a higher channel value to twelve o’clock.
 
 ## Krita
 
 Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → Scripts → Import Python Plugin** in Krita. Enable **Dial Bridge** and restart Krita. If needed, enable it in **Preferences → Python Plugin Manager**. Open a document and use **Test Connection** in the adapter app. In Dial, enable the extension under **Adapters → Manage Adapters** and add its actions under **Actions**.
 
 - **Foreground Color**: turn to edit, click to cycle channels, hold and turn for fine control. In the action’s **Settings**, choose HSB, sRGB, CIE L*a*b* or XYZ, original-color comparison and optional alpha. The bridge exchanges canvas RGBA; the working space does not change the document profile.
-- **Current Tool Size**: use Krita’s native increase/decrease actions per detent. The Hub shows pixels only when the brush size actually changes.
-- **Brush Size**: change the brush continuously, or hold and turn for tenths of a pixel. The Hub shows the value Krita reports.
+- **Current Tool Size**: use Krita’s native increase/decrease actions per detent. The HUD shows pixels only when the brush size actually changes.
+- **Brush Size**: change the brush continuously, or hold and turn for tenths of a pixel. The HUD shows the value Krita reports.
 - **Brush Parameters**: start with size, then click to cycle through opacity, flow and size. Turn to adjust the selected parameter, or hold and turn for one-tenth speed. Switching parameters only reads their current values.
 - **Canvas Rotation**: rotate the view without editing the image. Hold and turn for tenths of a degree. Click to return to zero.
 

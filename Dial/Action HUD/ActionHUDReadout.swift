@@ -10,14 +10,14 @@ struct ActionHUDReadout: View {
         switch hud {
         case let .gauge(gauge):
             let value = gauge.readout.map { Text(verbatim: $0) } ?? Text(gauge.value, format: .percent.precision(.fractionLength(0)))
-            ActionHubReadout(size: size) {
+            HUDReadoutLayout(size: size) {
                 if let label = gauge.label, !label.isEmpty {
                     Text(verbatim: label)
                         .font(.system(size: max(10, size * 0.11), weight: .medium))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: size * 0.64)
                 } else {
-                    ActionHubSymbol(symbol: gauge.symbol, size: size * 0.22)
+                    ActionHUDSymbol(symbol: gauge.symbol, size: size * 0.22)
                 }
             } detail: {
                 value
@@ -27,8 +27,8 @@ struct ActionHUDReadout: View {
             }
             .accessibilityElement(children: .combine)
         case let .steps(symbol, detents):
-            ActionHubReadout(size: size) {
-                ActionHubSymbol(symbol: symbol, size: size * 0.21)
+            HUDReadoutLayout(size: size) {
+                ActionHUDSymbol(symbol: symbol, size: size * 0.21)
             } detail: {
                 Text("\(detents.position + 1) / \(detents.count)")
                     .font(.system(size: size * 0.13, weight: .semibold, design: .rounded))
@@ -37,10 +37,10 @@ struct ActionHUDReadout: View {
             }
             .accessibilityElement(children: .combine)
         case let .symbol(symbol, label):
-            ActionHubSymbol(symbol: symbol, size: size * 0.34)
+            ActionHUDSymbol(symbol: symbol, size: size * 0.34)
                 .accessibilityLabel(Text(verbatim: label))
         case let .timeline(_, value, _, subtitle), let .readout(value, subtitle):
-            ActionHubReadout(size: size, spacing: size * 0.03) {
+            HUDReadoutLayout(size: size, spacing: size * 0.03) {
                 Text(verbatim: value)
                     .font(.system(size: size * 0.155, weight: .semibold, design: .rounded))
                     .monospacedDigit()
@@ -58,8 +58,8 @@ struct ActionHUDReadout: View {
             .accessibilityElement(children: .combine)
         case let .selector(items, index):
             let item = items[index]
-            ActionHubReadout(size: size) {
-                ActionHubSymbol(symbol: item.symbol, size: min(28, size * 0.24))
+            HUDReadoutLayout(size: size) {
+                ActionHUDSymbol(symbol: item.symbol, size: min(28, size * 0.24))
             } detail: {
                 Text(verbatim: item.name)
                     .font(.caption.weight(.medium))
@@ -69,13 +69,13 @@ struct ActionHUDReadout: View {
             .accessibilityLabel(Text(verbatim: item.name))
             .accessibilityValue(Text("\(index + 1) of \(items.count)"))
         case let .color(selection):
-            ActionHubColorReadout(selection: selection, size: size)
+            ActionHUDColorReadout(selection: selection, size: size)
         case let .playback(state):
             playback(state)
         case let .mediaNotice(notice):
             let (symbol, title) = presentation(for: notice)
-            ActionHubReadout(size: size) {
-                ActionHubSymbol(symbol: symbol, size: size * 0.2)
+            HUDReadoutLayout(size: size) {
+                ActionHUDSymbol(symbol: symbol, size: size * 0.2)
             } detail: {
                 Text(title)
                     .font(.system(size: min(13, max(10, size * 0.105)), weight: .medium))
@@ -91,8 +91,8 @@ struct ActionHUDReadout: View {
         let remaining = Self.timecode((state.duration - state.position).rounded(.up))
         let status: LocalizedStringKey = state.isPlaying ? "Playing" : "Paused"
 
-        return ActionHubReadout(size: size, spacing: size * 0.035) {
-            ActionHubSymbol(symbol: state.isPlaying ? .playFill : .pauseFill, size: size * 0.145)
+        return HUDReadoutLayout(size: size, spacing: size * 0.035) {
+            ActionHUDSymbol(symbol: state.isPlaying ? .playFill : .pauseFill, size: size * 0.145)
         } detail: {
             VStack(spacing: 0) {
                 Text(verbatim: elapsed)

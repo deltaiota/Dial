@@ -114,11 +114,11 @@ struct DialMenuContentView: View {
 
     var body: some View {
         ZStack {
-            ActionHubExpandedStage(size: stageSize, thickness: thickness, hud: hud, isPresented: isPresented, rotationMode: rotationMode) {
+            ActionHUDExpandedStage(size: stageSize, thickness: thickness, hud: hud, isPresented: isPresented, rotationMode: rotationMode) {
                 outerRing
             }
 
-            ActionHubStage(size: stageSize, hud: hud, accent: effectiveThemeStyle) {
+            ActionHUDStage(size: stageSize, hud: hud, accent: effectiveThemeStyle) {
                 centerContent
             }
             .scaleEffect(reduceMotion || isPresented ? 1 : 0.94)
@@ -162,11 +162,11 @@ struct DialMenuContentView: View {
     }
 
     private var centerContent: some View {
-        ActionHubReadout(size: stageSize) {
+        HUDReadoutLayout(size: stageSize) {
             if let adapterReadout {
                 ActionHUDReadout(hud: adapterReadout, size: stageSize)
             } else {
-                ActionHubSymbol(symbol: selectedAction?.symbol ?? .hockeyPuck, size: min(28, stageSize * 0.24))
+                ActionHUDSymbol(symbol: selectedAction?.symbol ?? .hockeyPuck, size: min(28, stageSize * 0.24))
             }
         } detail: {
             Text(selectedAction?.name ?? "Dial")
@@ -244,36 +244,51 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                 )
                 .fill(accent)
             }
-            ZStack {
-                ForEach(0 ..< count, id: \.self) { slot in
-                    if let index = layout.item(at: slot) {
+            if layout.hasPortal {
+                ForEach(items.indices, id: \.self) { index in
+                    if let placement = layout.placement(for: index) {
+                        let depth = placement.depth
+                        let angle = fanAngle + placement.degrees
                         let item = items[index]
                         let selected = index == layout.selectedIndex
                         Image(systemSymbol: item.symbol)
                             .font(.system(size: selected ? 14 : 12, weight: .semibold))
                             .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
                             .frame(width: 24, height: 24)
-                            .rotationEffect(.degrees(-panAngle))
-                            .contentTransition(.symbolEffect(.replace))
-                            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: item.symbol)
-                            .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
-                            .offset(DialMenuGeometry.iconOffset(index: slot, actionCount: count, radius: radius))
+                            .scaleEffect(depth == 0 ? 1 : depth == 1 ? 0.78 : 0.5)
+                            .opacity(depth == 0 ? 1 : depth == 1 ? 0.62 : 0.28)
+                            .rotationEffect(.degrees(-angle))
+                            .offset(x: radius)
+                            .rotationEffect(.degrees(angle))
+                            .id(placement.seam)
+                            .transition(.opacity)
                             .accessibilityLabel(Text(verbatim: item.name))
+                            .accessibilityHidden(depth > 0)
                     }
                 }
-            }
-            .rotationEffect(.degrees(panAngle))
-            if layout.hasPortal {
-                let angle = fanAngle + layout.portalOffset
-                Image(systemSymbol: .ellipsisCircle)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(-angle))
-                    .offset(x: radius)
-                    .rotationEffect(.degrees(angle))
-                    .id(layout.position - layout.selectedIndex)
-                    .transition(.opacity)
-                    .accessibilityHidden(true)
+                .id(layout.mode)
+                .id(layout.position - layout.selectedIndex)
+                .transition(.opacity)
+            } else {
+                ZStack {
+                    ForEach(0 ..< count, id: \.self) { slot in
+                        if let index = layout.item(at: slot) {
+                            let item = items[index]
+                            let selected = index == layout.selectedIndex
+                            Image(systemSymbol: item.symbol)
+                                .font(.system(size: selected ? 14 : 12, weight: .semibold))
+                                .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
+                                .frame(width: 24, height: 24)
+                                .rotationEffect(.degrees(-panAngle))
+                                .contentTransition(.symbolEffect(.replace))
+                                .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: item.symbol)
+                                .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
+                                .offset(DialMenuGeometry.iconOffset(index: slot, actionCount: count, radius: radius))
+                                .accessibilityLabel(Text(verbatim: item.name))
+                        }
+                    }
+                }
+                .rotationEffect(.degrees(panAngle))
             }
         }
         .frame(width: diameter, height: diameter)

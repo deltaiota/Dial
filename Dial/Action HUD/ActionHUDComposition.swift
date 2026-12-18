@@ -1,7 +1,7 @@
 import SFSafeSymbols
 import SwiftUI
 
-struct ActionHubStage<MenuContent: View>: View {
+struct ActionHUDStage<MenuContent: View>: View {
     let size: CGFloat
     let hud: ActionHUD?
     let accent: AnyShapeStyle
@@ -22,7 +22,7 @@ struct ActionHubStage<MenuContent: View>: View {
     }
 }
 
-struct ActionHubSymbol: View {
+struct ActionHUDSymbol: View {
     let symbol: SFSymbol
     let size: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,7 +39,7 @@ struct ActionHubSymbol: View {
     }
 }
 
-struct ActionHubReadout<Primary: View, Detail: View>: View {
+struct HUDReadoutLayout<Primary: View, Detail: View>: View {
     let size: CGFloat
     var spacing: CGFloat?
     @ViewBuilder var primary: () -> Primary

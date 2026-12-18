@@ -75,8 +75,8 @@ struct AdapterFeedbackTests {
     @Test func colorAndBrushFeedbackSurviveTheWire() throws {
         let codec = DialAdapterCodec()
         let action = try #require(SystemActionCatalog.defaults.first)
-        let current = HubColor(space: .lab, components: .init(50, 11, -8), alpha: 0.6)
-        let original = HubColor(space: .lab, components: .init(50, 11, -8))
+        let current = HUDColor(space: .lab, components: .init(50, 11, -8), alpha: 0.6)
+        let original = HUDColor(space: .lab, components: .init(50, 11, -8))
         let encoded = try codec.encode(DialAdapterResponse.handled(.init(feedback: .color(current: current, original: original, channel: .alpha))))
         guard case let .handled(output) = try codec.decodeResponse(encoded),
               case let .color(selection) = ActionHUD.adapter(output, action: action) else {
@@ -98,7 +98,7 @@ struct AdapterFeedbackTests {
         let invalid: [DialAdapterFeedback] = [.color(current: .init(turns: 0), original: nil, channel: .red), .gauge(progress: .nan, value: "0"), .steps(position: 0, count: 0), .steps(position: 0, count: Int.max)]
         for feedback in invalid { #expect(ActionHUD.adapter(.init(feedback: feedback), action: action) == nil) }
         let codec = DialAdapterCodec()
-        let corrupt = HubColor(space: .rgb, components: .init(.nan, 0, 0))
+        let corrupt = HUDColor(space: .rgb, components: .init(.nan, 0, 0))
         let data = try codec.encode(DialAdapterResponse.handled(.init(feedback: .color(current: corrupt, original: nil, channel: .red))))
         #expect(throws: DecodingError.self) { try codec.decodeResponse(data) }
     }

@@ -5,7 +5,7 @@ import SFSafeSymbols
 enum ActionHUD {
     case gauge(ActionGauge)
     case steps(symbol: SFSymbol, detents: ActionDetents)
-    case color(HubColorSelection)
+    case color(HUDColorSelection)
     case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol(SFSymbol, label: String)
     case readout(value: String, subtitle: String?)
@@ -16,7 +16,7 @@ enum ActionHUD {
     static func adapter(_ output: DialAdapterOutput, action: DialAction) -> Self? {
         switch output.feedback {
         case let .color(current, original, channel):
-            var selection = HubColorSelection(current, original: original, allowsAlpha: channel == .alpha)
+            var selection = HUDColorSelection(current, original: original, allowsAlpha: channel == .alpha)
             guard selection.channels.contains(channel) else { return nil }
             selection.select(channel)
             return .color(selection)
@@ -33,7 +33,8 @@ enum ActionHUD {
         case let .timeline(progress, timecode, markers):
             guard (0 ... 1).contains(progress), !timecode.isEmpty, markers.count <= 96,
                   markers.allSatisfy({ (0 ... 1).contains($0) }) else { return nil }
-            return .timeline(progress: progress, timecode: timecode, markers: markers, subtitle: output.displaySubtitle)
+            let ordered = zip(markers, markers.dropFirst()).contains(where: >) ? markers.sorted() : markers
+            return .timeline(progress: progress, timecode: timecode, markers: ordered, subtitle: output.displaySubtitle)
         case let .steps(position, count):
             guard (1 ... 36).contains(count) else { return nil }
             return .steps(symbol: action.symbol, detents: .init(position: position, count: count))

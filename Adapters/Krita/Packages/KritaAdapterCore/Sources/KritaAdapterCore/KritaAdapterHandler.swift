@@ -194,16 +194,16 @@ private extension KritaBridge.BrushParameter {
 }
 
 private struct ColorEdit {
-    var selection: HubColorSelection
+    var selection: HUDColorSelection
     var conditional: Bool
     private(set) var readback: [Double]
 
-    init(_ response: KritaBridge.Response, session: DialAdapterSession, channel: HubColor.Channel?) throws {
+    init(_ response: KritaBridge.Response, session: DialAdapterSession, channel: HUDColor.Channel?) throws {
         let settings = KritaAdapterHandler.metadata.configurationValues(for: session.actionID, overrides: session.configuration)
-        guard case let .string(name) = settings["space"], let space = HubColor.Space(rawValue: name),
+        guard case let .string(name) = settings["space"], let space = HUDColor.Space(rawValue: name),
               let rgba = response.rgba else { throw KritaBridge.Failure.invalidReply }
         let sample = try response.foreground().converted(to: space)
-        self.selection = HubColorSelection(sample, original: settings["compare"] == .bool(true) ? sample : nil, allowsAlpha: settings["alpha"] == .bool(true))
+        self.selection = HUDColorSelection(sample, original: settings["compare"] == .bool(true) ? sample : nil, allowsAlpha: settings["alpha"] == .bool(true))
         if let channel { selection.select(channel) }
         self.conditional = response.conditional == true || response.applied == false
         self.readback = rgba

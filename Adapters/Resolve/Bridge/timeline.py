@@ -6,6 +6,7 @@ on the timeline's start timecode.
 """
 
 from bisect import bisect_left, bisect_right
+from operator import itemgetter
 from decimal import Decimal, InvalidOperation
 import re
 
@@ -231,41 +232,51 @@ def _marker_entries(raw_markers, duration):
 
 def _marker_target(entries, current, delta):
     if delta > 0:
-        start = bisect_right(entries, current, key=lambda entry: entry[0])
+        start = bisect_right(entries, current, key=itemgetter(0))
         if start == len(entries):
             return current
         return entries[min(start + delta - 1, len(entries) - 1)][0]
-    end = bisect_left(entries, current, key=lambda entry: entry[0])
+    end = bisect_left(entries, current, key=itemgetter(0))
     return entries[max(end + delta, 0)][0] if end else current
 
 
-def _normalized_markers(entries, last_frame):
+def _normalized_markers(entries, last_frame, index, exact):
     count = len(entries)
-    if count > _MAX_MARKERS:
-        final_index = count - 1
-        frames = (
-            entries[index * final_index // (_MAX_MARKERS - 1)][0]
-            for index in range(_MAX_MARKERS)
-        )
-    else:
-        frames = (entry[0] for entry in entries)
-    if last_frame == 0:
-        return [0.0 for _ in frames]
-    return [frame / last_frame for frame in frames]
+    if count <= _MAX_MARKERS:
+        return [frame / max(1, last_frame) for frame, _ in entries]
+
+    # Keep both jump destinations even if a dense cluster falls between samples.
+    required = {0, count - 1}
+    if index:
+        required.add(index - 1)
+    following = index + int(exact)
+    if following < count:
+        required.add(following)
+    samples = _MAX_MARKERS - len(required)
+    # Sample the remaining indices, skipping the already reserved positions.
+    reserved = sorted(required)
+    for n in range(samples):
+        position = n * (count - len(reserved) - 1) // (samples - 1)
+        for slot in reserved:
+            if slot <= position:
+                position += 1
+        required.add(position)
+    return [entries[i][0] / last_frame for i in sorted(required)]
 
 
 def _result(rate, timecode, relative, duration, entries, moved):
     last_frame = duration - 1
+    index = bisect_left(entries, relative, key=itemgetter(0))
+    exact = index < len(entries) and entries[index][0] == relative
     result = {
         "ok": True,
         "timecode": timecode,
         "progress": 0.0 if last_frame == 0 else relative / last_frame,
-        "markers": _normalized_markers(entries, last_frame),
+        "markers": _normalized_markers(entries, last_frame, index, exact),
         "fps": rate.text,
         "moved": moved,
     }
-    index = bisect_left(entries, relative, key=lambda entry: entry[0])
-    if index < len(entries) and entries[index][0] == relative and entries[index][1]:
+    if exact and entries[index][1]:
         result["markerName"] = entries[index][1][:128]
     return result
 

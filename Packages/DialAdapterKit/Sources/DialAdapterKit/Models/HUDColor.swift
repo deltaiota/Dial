@@ -1,6 +1,6 @@
 import AppKit
 
-public struct HubColor: Codable, Equatable, Sendable {
+public struct HUDColor: Codable, Equatable, Sendable {
     public enum Space: String, CaseIterable, Codable, Sendable {
         case hsb = "HSB"
         case rgb = "sRGB"
@@ -133,16 +133,16 @@ public struct HubColor: Codable, Equatable, Sendable {
     }
 }
 
-public struct HubColorSelection: Sendable {
+public struct HUDColorSelection: Sendable {
     // Conversion to a smaller gamut is only a preview until that space is edited.
-    private var source: HubColor
-    private var reference: HubColor?
-    public private(set) var current: HubColor
-    public private(set) var original: HubColor?
-    public private(set) var channel: HubColor.Channel
+    private var source: HUDColor
+    private var reference: HUDColor?
+    public private(set) var current: HUDColor
+    public private(set) var original: HUDColor?
+    public private(set) var channel: HUDColor.Channel
     public private(set) var allowsAlpha: Bool
 
-    public init(_ sample: HubColor, original: HubColor? = nil, allowsAlpha: Bool = false) {
+    public init(_ sample: HUDColor, original: HUDColor? = nil, allowsAlpha: Bool = false) {
         self.source = sample
         self.reference = original
         self.current = sample
@@ -151,7 +151,7 @@ public struct HubColorSelection: Sendable {
         self.allowsAlpha = allowsAlpha
     }
 
-    public var channels: [HubColor.Channel] {
+    public var channels: [HUDColor.Channel] {
         allowsAlpha ? current.space.channels + [.alpha] : current.space.channels
     }
 
@@ -160,12 +160,12 @@ public struct HubColorSelection: Sendable {
         return min(1, max(0, (current.value(channel) - range.lowerBound) / (range.upperBound - range.lowerBound)))
     }
 
-    public mutating func select(_ channel: HubColor.Channel) {
+    public mutating func select(_ channel: HUDColor.Channel) {
         precondition(channels.contains(channel))
         self.channel = channel
     }
 
-    public mutating func setSpace(_ space: HubColor.Space) {
+    public mutating func setSpace(_ space: HUDColor.Space) {
         guard current.space != space else { return }
         current = source.converted(to: space)
         original = reference?.converted(to: space)

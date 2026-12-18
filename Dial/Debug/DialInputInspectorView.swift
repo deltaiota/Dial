@@ -15,8 +15,8 @@
                 Divider()
                 playbackControls
                 Divider()
-                if model.showsActionHub {
-                    ActionHubGallery(model: model)
+                if model.showsActionHUD {
+                    ActionHUDGallery(model: model)
                 } else {
                     HSplitView {
                         rawReportPane
@@ -59,7 +59,7 @@
                 .frame(width: 330)
                 .disabled(model.isBusy)
 
-                Toggle("Action Hub", isOn: $model.showsActionHub)
+                Toggle("Action HUD", isOn: $model.showsActionHUD)
                     .toggleStyle(.button)
 
                 Button("Clear", systemSymbol: .trash) { model.clear() }

@@ -1,0 +1,54 @@
+@testable import Dial
+import Foundation
+import Testing
+
+struct ActionHUDIndicatorGeometryTests {
+    @Test func markerClustersKeepTheClosestOnEachSideWithoutCoveringTheGap() {
+        var before: [Double] = []
+        var after: [Double] = []
+        TimelineMarkers.forEach([0, 0.15, 0.16, 0.499, 0.5, 0.501, 0.8, 0.81, 1], progress: 0.5) { turn, played in
+            if played { before.append(turn) } else { after.append(turn) }
+        }
+        let arc = ActionHUDArcGeometry(progress: 0.5)
+        #expect(before == [arc.filledEnd, 0.16 * 0.75, 0])
+        #expect(after == [arc.remainingStart, 0.8 * 0.75, 0.75])
+    }
+
+    @Test(arguments: [0.0, 1]) func exactMarkerUsesThePlayheadInsteadOfADot(progress: Double) {
+        var dots: [Double] = []
+        TimelineMarkers.forEach([0, 0, 1, 1], progress: progress) { turn, _ in dots.append(turn) }
+        #expect(dots == [progress == 0 ? 0.75 : 0])
+    }
+
+    @Test(arguments: [0.0001, 0.01, 0.25, 0.5, 0.99, 0.9999, 1], [false, true])
+    func roundCapsStaySeparated(_ progress: Double, half: Bool) {
+        let arc = ActionHUDArcGeometry(progress: progress, half: half)
+        #expect(arc.filledEnd > arc.start)
+        #expect(arc.remainingStart <= 0.75)
+        #expect(abs(arc.remainingStart - arc.filledEnd - ActionHUDArcGeometry.gap) < 1e-12)
+        #expect(sin(.pi * (arc.remainingStart - arc.filledEnd)) > 0.06)
+        #expect(arc.full == (progress == 1))
+    }
+
+    @Test func continuousEndpointDisksStayInsideTheSweep() {
+        let empty = ActionHUDArcGeometry(progress: 0)
+        #expect(empty.empty && empty.filledEnd == 0 && empty.remainingStart > 0)
+        for half in [false, true] {
+            let full = ActionHUDArcGeometry(progress: 1, half: half)
+            #expect(full.full && full.remainingStart == 0.75)
+            #expect(full.filledEnd < full.remainingStart)
+        }
+    }
+
+    @Test(arguments: [-1.0, -0.0001, 0, 0.0001, 1])
+    func bipolarNeutralHasNoEndpointDisk(_ value: Double) {
+        let left = ActionHUDArcGeometry(progress: -value, half: true)
+        let right = ActionHUDArcGeometry(progress: value, half: true)
+        #expect(left.empty == (value >= 0))
+        #expect(right.empty == (value <= 0))
+        for half in [left, right] where half.empty {
+            #expect(half.start == half.remainingStart)
+            #expect(half.start > 0.375)
+        }
+    }
+}

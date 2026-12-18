@@ -3,11 +3,11 @@ import DialAdapterKit
 import SwiftUI
 import Testing
 
-struct ActionHubColorTests {
+struct ActionHUDColorTests {
     @Test func redUsesD50ReferenceValues() {
-        let white = HubColor(space: .rgb, components: .init(repeating: 255)).converted(to: .lab)
+        let white = HUDColor(space: .rgb, components: .init(repeating: 255)).converted(to: .lab)
         #expect(abs(white.components.y) < 0.001 && abs(white.components.z) < 0.001)
-        let red = HubColor(space: .rgb, components: .init(255, 0, 0))
+        let red = HUDColor(space: .rgb, components: .init(255, 0, 0))
         let lab = red.converted(to: .lab).components
         #expect(abs(lab.x - 54.29) < 0.2)
         #expect(abs(lab.y - 80.81) < 0.2)
@@ -18,9 +18,9 @@ struct ActionHubColorTests {
         #expect(abs(xyz.z - 1.39) < 0.2)
     }
 
-    @Test(arguments: HubColor.Space.allCases)
-    func transparentColorSurvivesRoundTrip(_ space: HubColor.Space) {
-        let source = HubColor(space: .rgb, components: .init(33, 118, 202), alpha: 0)
+    @Test(arguments: HUDColor.Space.allCases)
+    func transparentColorSurvivesRoundTrip(_ space: HUDColor.Space) {
+        let source = HUDColor(space: .rgb, components: .init(33, 118, 202), alpha: 0)
         let result = source.converted(to: space).converted(to: .rgb)
         #expect(result.alpha == 0)
         #expect(result.textColor == .black)
@@ -29,9 +29,9 @@ struct ActionHubColorTests {
         }
     }
 
-    @Test(arguments: HubColor.Space.allCases)
-    func editingOnlyChangesTheSelectedChannel(_ space: HubColor.Space) {
-        var selection = HubColorSelection(HubColor(turns: 0.6).converted(to: space))
+    @Test(arguments: HUDColor.Space.allCases)
+    func editingOnlyChangesTheSelectedChannel(_ space: HUDColor.Space) {
+        var selection = HUDColorSelection(HUDColor(turns: 0.6).converted(to: space))
         selection.compare(true)
         let original = selection.current
         for channel in space.channels {
@@ -54,8 +54,8 @@ struct ActionHubColorTests {
     }
 
     @Test func previewingRGBDoesNotClipALabReferenceOrLoseAlphaEdits() {
-        let wide = HubColor(space: .lab, components: .init(70, -110, 100))
-        var selection = HubColorSelection(wide, original: wide, allowsAlpha: true)
+        let wide = HUDColor(space: .lab, components: .init(70, -110, 100))
+        var selection = HUDColorSelection(wide, original: wide, allowsAlpha: true)
         selection.setSpace(.rgb)
         selection.select(.alpha)
         selection.setFraction(0.5)
@@ -66,7 +66,7 @@ struct ActionHubColorTests {
     }
 
     @Test func alphaIsOptionalAndDoesNotAlterTheReference() {
-        var selection = HubColorSelection(.init(turns: 0.5))
+        var selection = HUDColorSelection(.init(turns: 0.5))
         #expect(!selection.channels.contains(.alpha))
         selection.compare(true)
         selection.setAllowsAlpha(true)
@@ -85,37 +85,37 @@ struct ActionHubColorTests {
     }
 
     @Test func selectionFanKeepsItsExistingValuePositionsAndClampsEndpoints() {
-        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .hue, fraction: 0) == -90)
-        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .hue, fraction: 1) == 270)
-        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .red, fraction: -1) == 126)
-        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .red, fraction: 2) == 414)
+        #expect(ActionHUDColorRingGeometry.selectionFanMarkerAngle(channel: .hue, fraction: 0) == -90)
+        #expect(ActionHUDColorRingGeometry.selectionFanMarkerAngle(channel: .hue, fraction: 1) == 270)
+        #expect(ActionHUDColorRingGeometry.selectionFanMarkerAngle(channel: .red, fraction: -1) == 126)
+        #expect(ActionHUDColorRingGeometry.selectionFanMarkerAngle(channel: .red, fraction: 2) == 414)
     }
 
     @Test(arguments: [0.0, 0.25, 0.5, 0.75, 1.0])
     func boundedDialPanTurnsClockwiseAndSamplesTheSelectedValue(_ fraction: Double) {
-        let rotation = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .red, fraction: fraction)
+        let rotation = ActionHUDColorRingGeometry.dialPanTrackRotation(channel: .red, fraction: fraction)
         #expect(rotation == -144 + 288 * fraction)
         #expect(abs(reversedRampSample(channel: .red, rotation: rotation) - fraction) < 0.000_001)
     }
 
     @Test func dialPanClampsBoundedValuesAndKeepsHueCrossingsContinuous() {
-        #expect(ActionHubColorRingGeometry.dialPanTrackRotation(channel: .alpha, fraction: -1) == -144)
-        #expect(ActionHubColorRingGeometry.dialPanTrackRotation(channel: .alpha, fraction: 2) == 144)
+        #expect(ActionHUDColorRingGeometry.dialPanTrackRotation(channel: .alpha, fraction: -1) == -144)
+        #expect(ActionHUDColorRingGeometry.dialPanTrackRotation(channel: .alpha, fraction: 2) == 144)
 
-        let beforeCrossing = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.99)
-        let wrappedTarget = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.01)
+        let beforeCrossing = ActionHUDColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.99)
+        let wrappedTarget = ActionHUDColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.01)
         let afterCrossing = DialMenuGeometry.nearestEquivalentAngle(wrappedTarget, relativeTo: beforeCrossing)
         #expect(abs(afterCrossing - 363.6) < 0.000_001)
         #expect(abs(reversedRampSample(channel: .hue, rotation: afterCrossing) - 0.01) < 0.000_001)
 
-        let reverseTarget = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.99)
+        let reverseTarget = ActionHUDColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.99)
         let reverseCrossing = DialMenuGeometry.nearestEquivalentAngle(reverseTarget, relativeTo: wrappedTarget)
         #expect(abs(reverseCrossing + 3.6) < 0.000_001)
     }
 
-    private func reversedRampSample(channel: HubColor.Channel, rotation: Double) -> Double {
-        let start = ActionHubColorRingGeometry.startAngle(for: channel)
-        let span = ActionHubColorRingGeometry.span(for: channel)
+    private func reversedRampSample(channel: HUDColor.Channel, rotation: Double) -> Double {
+        let start = ActionHUDColorRingGeometry.startAngle(for: channel)
+        let span = ActionHUDColorRingGeometry.span(for: channel)
         var clockwisePosition = (-90 - rotation - start).truncatingRemainder(dividingBy: 360)
         if clockwisePosition < 0 { clockwisePosition += 360 }
         let rampPosition = clockwisePosition / span

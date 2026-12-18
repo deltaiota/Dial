@@ -30,13 +30,15 @@ Debug Dial can opt into a single local simulator connection instead of opening B
 
 [Action input](Dial/Actions/ActionInputTransformer.swift) is separate from menu navigation. Continuous actions use sensitivity and carry fractional movement between reports. Stepped actions use detents per rotation. Reversing direction twice cancels out: the device setting applies first, then the Actions and individual action settings. The latter two don’t reverse the menu. Action feedback requires both the global and per-action haptic settings.
 
-## Action Hub Feedback
+## Action HUD
 
-The host draws action feedback and the menu on the same glass stage. Bounded values use an arc, cyclic detents use a single selected dot, and hue uses the full outer plate. Track the input directly rather than animating through intermediate values. A command symbol confirms what was sent, not an unverified player state. Adapter timecodes appear during the action; replies from a previous session cannot reopen the Hub.
+Action HUD (heads-up display) shows feedback for the current action. Dial Menu selects an action. On timelines, the gap is the playhead; embedded dots prioritize the previous and next markers on each side.
 
-In Debug, **Action Hub** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** freezes the original color in a separate circle below the current one. Choose HSB, sRGB, CIE L*a*b* or XYZ and a channel to edit. Hue wraps; other channels stop at their limits. **Alpha** adds an opacity channel without resetting transparency when hidden. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
+The host draws action feedback and the menu on the same glass stage. Bounded values use an arc, cyclic detents use a single selected dot, and hue uses the full outer plate. Track the input directly rather than animating through intermediate values. A command symbol confirms what was sent, not an unverified player state. Adapter timecodes appear during the action; replies from a previous session cannot reopen the HUD.
 
-The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom, without changing the angular input scale. Two to eight items divide the full circle equally. Nine to 24 show a sliding window of seven items and one nonselectable portal. The window stays within the list while selection wraps. The outer plate follows the menu rotation preference, without reversing input or changing the adapter’s values. Use a selector for named choices and dots for unlabeled detents.
+In Debug, **Action HUD** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** freezes the original color in a separate circle below the current one. Choose HSB, sRGB, CIE L*a*b* or XYZ and a channel to edit. Hue wraps; other channels stop at their limits. **Alpha** adds an opacity channel without resetting transparency when hidden. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
+
+The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom, without changing the angular input scale. Two to eight items divide the full circle equally. Nine to 24 show a sliding window of seven items and one nonselectable portal. Up to two smaller, fading neighbors on each side preview the hidden interval without duplicating items. The window stays within the list while selection wraps. The outer plate follows the menu rotation preference, without reversing input or changing the adapter’s values. Use a selector for named choices and dots for unlabeled detents.
 
 ## Isolate Adapters from the Host
 

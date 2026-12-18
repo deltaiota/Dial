@@ -27,6 +27,30 @@ struct DialRingLayoutTests {
         #expect(layout(5).item(at: 0) == nil)
     }
 
+    @Test func portalCompressesTwoNeighborsOnEachSideWithoutMovingOtherIcons() {
+        for mode in DialMenuRotationMode.allCases {
+            let ring = layout(10, mode: mode)
+            let next = layout(11, mode: mode)
+            #expect((0 ..< 16).map { ring.placement(for: $0)?.depth } == [nil, nil, nil, nil, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, nil])
+            for index in 0 ..< 16 {
+                guard let a = ring.placement(for: index), let b = next.placement(for: index) else { continue }
+                let movement = b.degrees - a.degrees + (mode == .selectionFan ? 45 : 0)
+                #expect(abs(movement) <= 45)
+                if mode == .selectionFan, a.depth == 0, b.depth == 0 { #expect(movement == 0) }
+            }
+        }
+    }
+
+    @Test(arguments: 9 ... 24)
+    func previewIconsRemainDistinctAtBothEnds(count: Int) {
+        for number in 1 ... count {
+            let ring = layout(number, count: count)
+            let icons = (0 ..< count).compactMap { ring.placement(for: $0) }
+            #expect(icons.filter { $0.depth == 0 }.count == 7)
+            #expect(Set(icons.map { ($0.degrees + 360).truncatingRemainder(dividingBy: 360) }).count == min(count, 11))
+        }
+    }
+
     @Test func portalSwapsOnlyTheFarthestItems() {
         let before = layout(10)
         let after = layout(11)

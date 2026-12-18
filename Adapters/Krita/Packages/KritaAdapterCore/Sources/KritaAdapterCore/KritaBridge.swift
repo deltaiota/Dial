@@ -33,9 +33,9 @@ public struct KritaBridge: Sendable {
         var previous: Double?
         var unit: String?
 
-        func foreground() throws -> HubColor {
+        func foreground() throws -> HUDColor {
             guard let rgba, rgba.count == 4, rgba.allSatisfy({ (0 ... 1).contains($0) }) else { throw Failure.invalidReply }
-            return HubColor(space: .rgb, components: SIMD3(rgba[0], rgba[1], rgba[2]) * 255, alpha: rgba[3])
+            return HUDColor(space: .rgb, components: SIMD3(rgba[0], rgba[1], rgba[2]) * 255, alpha: rgba[3])
         }
     }
 

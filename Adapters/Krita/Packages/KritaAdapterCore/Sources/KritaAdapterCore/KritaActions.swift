@@ -30,7 +30,7 @@ public extension KritaAdapterHandler {
                     .init(input: .pressRotateClockwise, title: String(localized: "Press and rotate"), description: String(localized: "Adjust the selected channel at one tenth of the normal speed."))
                 ],
                 configuration: [
-                    .init(id: "space", name: String(localized: "Color space"), kind: .choice(defaultValue: HubColor.Space.hsb.rawValue, options: HubColor.Space.allCases.map(\.rawValue))),
+                    .init(id: "space", name: String(localized: "Color space"), kind: .choice(defaultValue: HUDColor.Space.hsb.rawValue, options: HUDColor.Space.allCases.map(\.rawValue))),
                     .init(id: "compare", name: String(localized: "Compare with original"), kind: .toggle(defaultValue: true)),
                     .init(id: "alpha", name: String(localized: "Include alpha channel"), kind: .toggle(defaultValue: false))
                 ],

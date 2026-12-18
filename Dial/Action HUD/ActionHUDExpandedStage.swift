@@ -1,7 +1,7 @@
 import DialAdapterKit
 import SwiftUI
 
-struct ActionHubExpandedStage<MenuRing: View>: View {
+struct ActionHUDExpandedStage<MenuRing: View>: View {
     let size: CGFloat
     let thickness: CGFloat
     let hud: ActionHUD?
@@ -17,7 +17,7 @@ struct ActionHubExpandedStage<MenuRing: View>: View {
         ZStack {
             DialGlassPlate(layer: .base)
             if case let .color(selection) = hud {
-                ActionHubColorRing(
+                ActionHUDColorRing(
                     selection: selection, thickness: thickness, diameter: diameter, rotationMode: rotationMode
                 )
             } else if hud?.usesOuterPlate ?? true {

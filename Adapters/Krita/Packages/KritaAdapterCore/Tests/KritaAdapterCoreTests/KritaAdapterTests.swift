@@ -176,7 +176,7 @@ struct KritaAdapterTests {
         }
         _ = await adapter.handle(.beginSession(.init(
             targetBundleIdentifier: "org.krita", targetProcessIdentifier: 42, targetApplicationVersion: nil,
-            actionID: "foreground.color", configuration: ["space": .string(HubColor.Space.lab.rawValue), "alpha": .bool(true)]
+            actionID: "foreground.color", configuration: ["space": .string(HUDColor.Space.lab.rawValue), "alpha": .bool(true)]
         )))
         for _ in 0 ..< 3 { _ = await adapter.handle(.handle(.click(timestamp: 0))) }
         _ = await adapter.handle(turn(-180))

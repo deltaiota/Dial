@@ -53,5 +53,5 @@ Start from the copyable `Templates/Adapter` project. It contains a working stepp
 
 ### Color Feedback
 
-- ``HubColor``
-- ``HubColorSelection``
+- ``HUDColor``
+- ``HUDColorSelection``

@@ -5,7 +5,7 @@
     import SwiftUI
     import TranslateKit
 
-    struct ActionHubGallery: View {
+    struct ActionHUDGallery: View {
         @Bindable var model: DialInputInspectorModel
         @Default(.dialMenuStageSize) private var size
         @Default(.dialMenuThickness) private var thickness
@@ -28,7 +28,7 @@
                 HStack(spacing: 24) {
                     stage(.symbol(pressed ? .backwardEndFill : .forwardEndFill, label: pressed ? #tk("Previous track") : #tk("Next track")))
                     ZStack {
-                        ActionHubExpandedStage(size: size, thickness: thickness, hud: color, isPresented: true, rotationMode: rotationMode) {}
+                        ActionHUDExpandedStage(size: size, thickness: thickness, hud: color, isPresented: true, rotationMode: rotationMode) {}
                         stage(color)
                     }
                     if pressed {
@@ -54,7 +54,7 @@
                     Toggle("Pressed", isOn: $simulatePress)
                 }
                 .frame(width: 400)
-                HubColorControls(selection: $model.previewColor)
+                HUDColorControls(selection: $model.previewColor)
                     .onChange(of: model.previewColor.channel) {
                         model.previewRotation = model.previewColor.fraction * 360
                     }
@@ -63,12 +63,12 @@
         }
 
         private func stage(_ hud: ActionHUD) -> some View {
-            ActionHubStage(size: size, hud: hud, accent: ThemeColorController.shared.accentStyle) {}
+            ActionHUDStage(size: size, hud: hud, accent: ThemeColorController.shared.accentStyle) {}
         }
     }
 
-    private struct HubColorControls: View {
-        @Binding var selection: HubColorSelection
+    private struct HUDColorControls: View {
+        @Binding var selection: HUDColorSelection
 
         var body: some View {
             HStack(spacing: 16) {
@@ -76,7 +76,7 @@
                     get: { selection.current.space },
                     set: { selection.setSpace($0) }
                 )) {
-                    ForEach(HubColor.Space.allCases, id: \.self) { space in
+                    ForEach(HUDColor.Space.allCases, id: \.self) { space in
                         Text(verbatim: space.rawValue).tag(space)
                     }
                 }
@@ -105,9 +105,9 @@
         }
     }
 
-    #Preview("Action Hub Gallery") {
+    #Preview("Action HUD Gallery") {
         @Previewable @State var model = DialInputInspectorModel()
-        ActionHubGallery(model: model)
+        ActionHUDGallery(model: model)
             .frame(width: 720, height: 520)
             .onAppear {
                 model.previewRotation = 225
@@ -155,7 +155,7 @@
     }
 
     #Preview("Color comparison") {
-        @Previewable @State var selection = HubColorSelection(
+        @Previewable @State var selection = HUDColorSelection(
             .init(turns: 0.65), original: .init(turns: 0.12, saturation: 0.8), allowsAlpha: true
         )
         VStack(spacing: 16) {
@@ -165,7 +165,7 @@
             )
             Slider(value: Binding(get: { selection.fraction }, set: { selection.setFraction($0) }))
                 .accessibilityLabel("Channel value")
-            HubColorControls(selection: $selection)
+            HUDColorControls(selection: $selection)
         }
         .padding(24)
     }
@@ -174,7 +174,7 @@
         VStack(spacing: 18) {
             HStack(spacing: 18) {
                 ForEach([84, 112, 148], id: \.self) { size in
-                    ActionHubStage(
+                    ActionHUDStage(
                         size: CGFloat(size),
                         hud: .playback(.init(itemID: "Preview", position: 3723, duration: 7384, isPlaying: size != 112)),
                         accent: AnyShapeStyle(Color.accentColor)
@@ -183,7 +183,7 @@
             }
             HStack(spacing: 14) {
                 ForEach([MediaNotice.needsAccess, .noPlayer, .multiplePlayers, .unsupported, .unavailable], id: \.self) { notice in
-                    ActionHubStage(size: 84, hud: .mediaNotice(notice), accent: AnyShapeStyle(Color.accentColor)) {}
+                    ActionHUDStage(size: 84, hud: .mediaNotice(notice), accent: AnyShapeStyle(Color.accentColor)) {}
                 }
             }
         }

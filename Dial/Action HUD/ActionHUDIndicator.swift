@@ -20,7 +20,7 @@ struct ActionTrack: View {
             if gauge.bipolar {
                 BipolarArc(progress: Double(gauge.value), track: track, fill: accent)
             } else {
-                ActionHubArc(
+                ActionHUDArc(
                     progress: Double(gauge.value),
                     track: track,
                     fill: gauge.muted ? AnyShapeStyle(Color.secondary) : accent
@@ -29,9 +29,9 @@ struct ActionTrack: View {
         case let .timeline(progress, _, markers, _):
             TimelineArc(progress: progress, markers: markers, track: track, fill: accent)
         case let .playback(state):
-            ActionHubArc(progress: state.position / state.duration, track: track, fill: accent)
+            ActionHUDArc(progress: state.position / state.duration, track: track, fill: accent)
         case let .steps(_, detents):
-            ActionHubSteps(detents: detents, track: track, fill: accent)
+            ActionHUDSteps(detents: detents, track: track, fill: accent)
         case .color, .selector, .symbol, .readout, .mediaNotice:
             EmptyView()
         }
@@ -45,38 +45,46 @@ private struct TimelineArc: View {
     let fill: AnyShapeStyle
 
     var body: some View {
-        Canvas { context, size in
-            let radius = size.width / 2
-            let center = CGPoint(x: radius, y: radius)
-            func angle(_ fraction: Double) -> Angle { .degrees(135 + 270 * fraction) }
-            func point(_ fraction: Double, scale: Double) -> CGPoint {
-                let radians = angle(fraction).radians
-                return .init(x: radius * (1 + scale * cos(radians)), y: radius * (1 + scale * sin(radians)))
-            }
-            func arc(_ fraction: Double) -> Path {
-                Path { path in
-                    path.addArc(center: center, radius: radius, startAngle: angle(0), endAngle: angle(fraction), clockwise: false)
+        ActionHUDArc(progress: progress, track: track, fill: fill)
+            .overlay {
+                Canvas { context, size in
+                    let radius = size.width / 2
+                    let dotRadius = size.width * 0.016
+                    TimelineMarkers.forEach(markers, progress: progress) { turn, played in
+                        let angle = (0.375 + turn) * 2 * Double.pi
+                        let point = CGPoint(x: radius * (1 + cos(angle)), y: radius * (1 + sin(angle)))
+                        let rect = CGRect(origin: point, size: .zero).insetBy(dx: -dotRadius, dy: -dotRadius)
+                        context.fill(Path(ellipseIn: rect), with: .color(played ? .white : .primary.opacity(0.55)))
+                    }
                 }
             }
-            let stroke = StrokeStyle(lineWidth: radius * 0.085, lineCap: .round)
-            context.stroke(arc(1), with: .color(track), style: stroke)
-            if progress > 0 { context.stroke(arc(progress), with: .style(fill), style: stroke) }
-            var ticks = Path()
-            for marker in markers {
-                ticks.move(to: point(marker, scale: 1.09))
-                ticks.addLine(to: point(marker, scale: 1.16))
-            }
-            context.stroke(ticks, with: .color(.primary.opacity(0.8)), style: .init(lineWidth: max(1.5, radius * 0.035), lineCap: .round))
-            let position = point(progress, scale: 1)
-            let dot = Path(ellipseIn: CGRect(origin: position, size: .zero).insetBy(dx: -radius * 0.1, dy: -radius * 0.1))
-            context.fill(dot, with: .style(fill))
-            context.stroke(dot, with: .color(.primary), lineWidth: 1.5)
-        }
-        .transaction { $0.animation = nil }
     }
 }
 
-struct ActionHubArcGeometry {
+enum TimelineMarkers {
+    /// Walk outwards from the playhead so the next jump in either direction wins a collision.
+    static func forEach(_ sorted: [Double], progress: Double, draw: (Double, Bool) -> Void) {
+        let arc = ActionHUDArcGeometry(progress: progress)
+        let split = sorted.firstIndex { $0 >= progress } ?? sorted.endIndex
+        let spacing = 0.022
+        var previous = Double.infinity
+        for marker in sorted[..<split].reversed() {
+            let turn = min(marker * ActionHUDArcGeometry.end, arc.filledEnd)
+            guard previous - turn >= spacing else { continue }
+            draw(turn, true)
+            previous = turn
+        }
+        previous = -.infinity
+        for marker in sorted[split...] where marker > progress {
+            let turn = max(marker * ActionHUDArcGeometry.end, arc.remainingStart)
+            guard turn - previous >= spacing else { continue }
+            draw(turn, false)
+            previous = turn
+        }
+    }
+}
+
+struct ActionHUDArcGeometry {
     // Fractions of a turn. Reserve both round caps plus a visible break.
     static let gap = 0.026
     static let zeroInset = 0.02
@@ -110,9 +118,9 @@ private struct BipolarArc: View {
         GeometryReader { proxy in
             let diameter = proxy.size.width
             ZStack {
-                ActionHubArc(progress: -progress, track: track, fill: fill, half: true)
+                ActionHUDArc(progress: -progress, track: track, fill: fill, half: true)
                     .scaleEffect(x: -1, y: 1)
-                ActionHubArc(progress: progress, track: track, fill: fill, half: true)
+                ActionHUDArc(progress: progress, track: track, fill: fill, half: true)
             }
             .overlay(alignment: .top) {
                 Capsule()
@@ -124,7 +132,7 @@ private struct BipolarArc: View {
     }
 }
 
-private struct ActionHubArc: View {
+private struct ActionHUDArc: View {
     let progress: Double
     let track: Color
     let fill: AnyShapeStyle
@@ -132,12 +140,12 @@ private struct ActionHubArc: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let arc = ActionHubArcGeometry(progress: progress, half: half)
+        let arc = ActionHUDArcGeometry(progress: progress, half: half)
         let fade: Animation = reduceMotion ? .linear(duration: 0.1) : .smooth(duration: 0.16)
         ZStack {
-            ArcSegment(start: arc.remainingStart, end: ActionHubArcGeometry.end)
+            ArcSegment(start: arc.remainingStart, end: ActionHUDArcGeometry.end)
                 .fill(track)
-            ArcSegment(start: ActionHubArcGeometry.end, end: ActionHubArcGeometry.end)
+            ArcSegment(start: ActionHUDArcGeometry.end, end: ActionHUDArcGeometry.end)
                 .fill(fill)
                 .opacity(arc.full ? 1 : 0)
                 .animation(arc.full ? fade : nil, value: arc.full)
@@ -175,7 +183,7 @@ private struct ActionHubArc: View {
     }
 }
 
-private struct ActionHubSteps: View {
+private struct ActionHUDSteps: View {
     let detents: ActionDetents
     let track: Color
     let fill: AnyShapeStyle

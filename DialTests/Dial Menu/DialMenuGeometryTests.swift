@@ -177,11 +177,11 @@ struct DialMenuGeometryTests {
     }
 
     @Test func hueTextContrastsWithTheActualSwatch() {
-        #expect(HubColor(turns: 0).textColor == .black)
-        #expect(HubColor(turns: 1.0 / 6).textColor == .black)
-        #expect(HubColor(turns: 2.0 / 3).textColor == .white)
-        #expect(HubColor(turns: 2.0 / 3, saturation: 0.1).textColor == .black)
-        #expect(HubColor(turns: 1.0 / 6, brightness: 0.3).textColor == .white)
+        #expect(HUDColor(turns: 0).textColor == .black)
+        #expect(HUDColor(turns: 1.0 / 6).textColor == .black)
+        #expect(HUDColor(turns: 2.0 / 3).textColor == .white)
+        #expect(HUDColor(turns: 2.0 / 3, saturation: 0.1).textColor == .black)
+        #expect(HUDColor(turns: 1.0 / 6, brightness: 0.3).textColor == .white)
     }
 
     @Test func cyclicIndicatorsWrapInBothDirections() {
@@ -189,8 +189,8 @@ struct DialMenuGeometryTests {
             #expect(ActionDetents(position: -1, count: count).position == count - 1)
             #expect(ActionDetents(position: count * 2, count: count).position == 0)
         }
-        #expect(HubColor(turns: -0.25).value(.hue) == 270)
-        #expect(HubColor(turns: 1.25).value(.hue) == 90)
+        #expect(HUDColor(turns: -0.25).value(.hue) == 270)
+        #expect(HUDColor(turns: 1.25).value(.hue) == 90)
     }
 
     @Test func dialMenuSizingKeepsStageIndependentFromRing() {

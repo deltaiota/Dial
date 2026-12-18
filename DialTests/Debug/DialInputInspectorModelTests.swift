@@ -7,7 +7,7 @@
     struct DialInputInspectorModelTests {
         @Test func galleryFollowsRawTurnsAcrossZeroWithoutDependingOnReportHistory() {
             let model = DialInputInspectorModel()
-            model.showsActionHub = true
+            model.showsActionHUD = true
             model.clear()
             func rotate(_ delta: Int) {
                 model.record(.init(buttonState: .pressed, rotationDelta: delta, timestamp: 0, bytes: Data()))

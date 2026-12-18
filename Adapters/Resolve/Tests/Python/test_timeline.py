@@ -272,6 +272,20 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(timeline.set_calls, ["00:00:00:00"])
         self.assertEqual(result["timecode"], "00:00:00:00")
 
+    def test_dense_timeline_keeps_both_jump_destinations(self):
+        for current in (500, 501):
+            with self.subTest(current=current):
+                timeline = FakeTimeline(
+                    start_frame=0, end_frame=1001, start_timecode="00:00:00:00",
+                    current_timecode=f"00:00:20:{current - 480:02d}",
+                    markers={frame: {"name": str(frame)} for frame in range(0, 1001, 2)},
+                )
+                result = self.run_execute(timeline)
+                self.assertEqual(len(set(result["markers"])), 96)
+                self.assertIn((498 if current == 500 else 500) / 1000, result["markers"])
+                self.assertIn(502 / 1000, result["markers"])
+                self.assertEqual(result.get("markerName"), "500" if current == 500 else None)
+
     def test_marker_payload_is_sorted_normalized_and_capped(self):
         timeline = FakeTimeline(
             start_frame=0,

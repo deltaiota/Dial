@@ -1,7 +1,7 @@
 import DialAdapterKit
 import SwiftUI
 
-extension HubColor {
+extension HUDColor {
     var color: Color { Color(cgColor: displayColor) }
 
     func readout(_ channel: Channel) -> Text {
@@ -49,7 +49,7 @@ private struct TransparencyGrid: View {
 }
 
 private struct ColorSample: View {
-    let sample: HubColor
+    let sample: HUDColor
 
     var body: some View {
         ZStack {
@@ -60,8 +60,8 @@ private struct ColorSample: View {
     }
 }
 
-struct ActionHubColorReadout: View {
-    let selection: HubColorSelection
+struct ActionHUDColorReadout: View {
+    let selection: HUDColorSelection
     let size: CGFloat
 
     var body: some View {
@@ -77,7 +77,7 @@ struct ActionHubColorReadout: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func swatch(_ sample: HubColor, diameter: CGFloat) -> some View {
+    private func swatch(_ sample: HUDColor, diameter: CGFloat) -> some View {
         ColorSample(sample: sample)
             .overlay {
                 sample.readout(selection.channel)
@@ -94,14 +94,14 @@ struct ActionHubColorReadout: View {
     }
 }
 
-nonisolated enum ActionHubColorRingGeometry {
+nonisolated enum ActionHUDColorRingGeometry {
     static let boundedSpan = 288.0
 
-    static func span(for channel: HubColor.Channel) -> Double {
+    static func span(for channel: HUDColor.Channel) -> Double {
         channel == .hue ? 360 : boundedSpan
     }
 
-    static func startAngle(for channel: HubColor.Channel) -> Double {
+    static func startAngle(for channel: HUDColor.Channel) -> Double {
         channel == .hue ? -90 : 126
     }
 
@@ -109,11 +109,11 @@ nonisolated enum ActionHubColorRingGeometry {
         min(1, max(0, fraction))
     }
 
-    static func selectionFanMarkerAngle(channel: HubColor.Channel, fraction: Double) -> Double {
+    static func selectionFanMarkerAngle(channel: HUDColor.Channel, fraction: Double) -> Double {
         startAngle(for: channel) + span(for: channel) * clampedFraction(fraction)
     }
 
-    static func dialPanTrackRotation(channel: HubColor.Channel, fraction: Double) -> Double {
+    static func dialPanTrackRotation(channel: HUDColor.Channel, fraction: Double) -> Double {
         let span = span(for: channel)
         // A reversed bounded ramp starts with its minimum at the far cap. Align that cap
         // to twelve o'clock, then turn the complete track clockwise through its range.
@@ -122,23 +122,23 @@ nonisolated enum ActionHubColorRingGeometry {
     }
 }
 
-struct ActionHubColorRing: View {
-    let selection: HubColorSelection
+struct ActionHUDColorRing: View {
+    let selection: HUDColorSelection
     let thickness: CGFloat
     let diameter: CGFloat
     let rotationMode: DialMenuRotationMode
 
     var body: some View {
         let band = DialMenuGeometry.selectionBand(outerRadius: diameter / 2, ringThickness: thickness, edgePadding: 5)
-        let span = ActionHubColorRingGeometry.span(for: selection.channel)
-        let start = ActionHubColorRingGeometry.startAngle(for: selection.channel)
+        let span = ActionHUDColorRingGeometry.span(for: selection.channel)
+        let start = ActionHUDColorRingGeometry.startAngle(for: selection.channel)
         let track = Circle().inset(by: thickness / 2).trim(from: 0, to: span / 360)
             .stroke(style: StrokeStyle(lineWidth: band.lineWidth, lineCap: .round))
             .rotation(.degrees(start))
 
         ZStack {
             if rotationMode == .dialPan {
-                let rotation = ActionHubColorRingGeometry.dialPanTrackRotation(channel: selection.channel, fraction: selection.fraction)
+                let rotation = ActionHUDColorRingGeometry.dialPanTrackRotation(channel: selection.channel, fraction: selection.fraction)
                 ZStack {
                     trackFill(track: track, band: band, start: start, span: span, reversed: true)
                     channelLabel(rotation: -rotation, radius: band.centerlineRadius)
@@ -194,7 +194,7 @@ struct ActionHubColorRing: View {
             .frame(width: lineWidth + 4, height: lineWidth + 4)
             .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
             .offset(x: radius)
-            .rotationEffect(.degrees(ActionHubColorRingGeometry.selectionFanMarkerAngle(
+            .rotationEffect(.degrees(ActionHUDColorRingGeometry.selectionFanMarkerAngle(
                 channel: selection.channel, fraction: selection.fraction
             )))
             .transaction { $0.animation = nil }

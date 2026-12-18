@@ -36,25 +36,23 @@ The host draws action feedback and the menu on the same glass stage. Bounded val
 
 In Debug, **Action Hub** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** freezes the original color in a separate circle below the current one. Choose HSB, sRGB, CIE L*a*b* or XYZ and a channel to edit. Hue wraps; other channels stop at their limits. **Alpha** adds an opacity channel without resetting transparency when hidden. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
 
+The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom, without changing the angular input scale. Two or more items divide the full circle equally. Use a selector for named choices and dots for unlabeled detents.
+
 ## Isolate Adapters from the Host
 
 Each adapter is a sandboxed, non-UI ExtensionKit extension in its own containing app. Use the `com.apple.product-type.extensionkit-extension` target type; legacy app-extension targets don’t participate in this discovery path. The user approves adapters in the system extension browser.
 
-[Discovery](Dial/Adapters/AdapterRegistry.swift) uses `AppExtensionIdentity` on macOS 15 and the `AppExtensionPoint` monitor on macOS 26 and later. Both look for `d.iota.Dial.adapter`. The host negotiates metadata and actions before starting a session and owns connection invalidation.
+[Discovery](Dial/Adapters/AdapterRegistry.swift) uses `AppExtensionIdentity` on macOS 15 and the `AppExtensionPoint` monitor on macOS 26 and later. Both look for `d.iota.Dial.adapter`. If the system reports multiple enabled copies of a bundle, only process launch can fall through to another copy. The host negotiates metadata and actions before starting a session and never retries an input sent over XPC.
 
-[DialAdapterKit](Packages/DialAdapterKit/) defines the versioned binary property-list messages sent over XPC. The Resolve bridge and XPC transport each time out after three seconds so an unavailable app can’t hold up input indefinitely.
+[DialAdapterKit](Packages/DialAdapterKit/) defines the versioned binary property-list messages sent over XPC. The transport times out after three seconds so an unavailable app can’t hold up input indefinitely.
 
 Adapters can request continuous input, explicitly opt into coalescing adjacent same-direction turns, or use host detents. A click, press change or reversal separates turns. Connection loss ends the session rather than retrying a possibly applied edit. New sessions negotiate again. Per-action settings override the shared defaults after validation against the installed schema.
 
 ### Krita Bridge
 
+Continuous color edits use the last canvas RGBA as a write precondition. Krita checks it on the UI thread before changing the color. If an eyedropper pick intervenes, rebase the turn once on the returned sample. A second conflict leaves the external pick untouched. Keep the unquantized edit separate so fine turns accumulate even on an 8-bit canvas.
+
 The sandboxed extension uses a local-only connection to a Krita Python plugin. The plugin accepts only foreground color, brush size, fixed tool-size actions and status. The target PID guards against sending input to the wrong instance; it is not authentication. Color conversion and channel adjustment live in DialAdapterKit. Dial draws the feedback, not the extension. A tool action without a reliable value returns a symbol rather than an invented size.
-
-### Why Resolve Uses Python
-
-Blackmagic provides a scripting API for Python and Lua. The [Resolve adapter](Adapters/Resolve/) keeps one Python process running rather than starting an interpreter for each movement. [The bridge](Adapters/Resolve/ResolveBridge/resolve_bridge.py) talks to Resolve. [Swift](Adapters/Resolve/Packages/ResolveAdapterCore/) handles SMPTE timecode, drop-frame conversion and timeline bounds.
-
-Frame and second actions read and set timeline timecode. Edit navigation, playback and shuttle controls request key events from the host. Unit tests cover the conversion and bridge logic; verifying playhead movement requires a running Resolve instance that accepts external scripts.
 
 ## Windows, Settings and Localization
 

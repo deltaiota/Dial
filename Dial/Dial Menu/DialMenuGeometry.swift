@@ -6,6 +6,10 @@ nonisolated enum DialMenuGeometry {
         360 / Double(max(actionCount, 1))
     }
 
+    static func selectionSweep(count: Int) -> Double {
+        count == 1 ? 240 : stepAngle(actionCount: count)
+    }
+
     static func angle(selectionPosition: Int, actionCount: Int) -> Double {
         guard actionCount > 0 else { return -90 }
         return -90 + Double(selectionPosition) * stepAngle(actionCount: actionCount)

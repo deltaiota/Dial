@@ -6,6 +6,7 @@ enum ActionHUD {
     case gauge(ActionGauge)
     case steps(symbol: SFSymbol, detents: ActionDetents)
     case color(HubColorSelection)
+    case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol(SFSymbol, label: String)
     case readout(value: String, subtitle: String?)
     case playback(PlaybackState)
@@ -18,6 +19,10 @@ enum ActionHUD {
             guard selection.channels.contains(channel) else { return nil }
             selection.select(channel)
             return .color(selection)
+        case let .selector(items, index):
+            guard items.indices.contains(index), items.count <= 12,
+                  items.allSatisfy({ !$0.name.isEmpty }) else { return nil }
+            return .selector(items: items, selectedIndex: index)
         case let .gauge(progress, value):
             guard (0 ... 1).contains(progress), !value.isEmpty else { return nil }
             return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value))
@@ -32,8 +37,10 @@ enum ActionHUD {
     }
 
     var usesOuterPlate: Bool {
-        if case .color = self { return true }
-        return false
+        switch self {
+        case .color, .selector: true
+        default: false
+        }
     }
 }
 

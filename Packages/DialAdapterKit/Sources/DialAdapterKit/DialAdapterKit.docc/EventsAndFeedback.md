@@ -1,0 +1,82 @@
+# Events and Feedback
+
+Handle the request lifecycle as actor-isolated state and return feedback that Dial can validate and present.
+
+## Implement the lifecycle
+
+A ``DialAdapterHandler`` is an `Actor`. Keep the current ``DialAdapterSession`` and any interaction state inside that actor. ``DialAdapterService`` decodes XPC messages, rejects a metadata request whose protocol version differs from ``DialAdapterKit/protocolVersion``, awaits the actor, and encodes its response.
+
+Handle every ``DialAdapterRequest`` deliberately:
+
+| Request | Expected response and behavior |
+| --- | --- |
+| ``DialAdapterRequest/metadata(protocolVersion:)`` | Return ``DialAdapterResponse/metadata(_:)``. When using ``DialAdapterService``, the handler only receives a compatible metadata request. |
+| ``DialAdapterRequest/ping`` | Return ``DialAdapterResponse/pong`` without changing session state. |
+| ``DialAdapterRequest/beginSession(_:)`` | Clear stale state, validate the target and action, save the session, then return ``DialAdapterResponse/acknowledged``. |
+| ``DialAdapterRequest/handle(_:)`` | Require an active session. Return ``DialAdapterResponse/handled(_:)`` when there is output, or `acknowledged` when the event intentionally has no output. |
+| ``DialAdapterRequest/endSession`` | Release target resources, clear all state, and acknowledge. Make repeated cleanup harmless. |
+
+A session identifies the frontmost target at the moment Dial starts the action: bundle identifier, process identifier, optional application version, action identifier, and normalized configuration. Validate the action ID and any target constraints in `beginSession`. If a target process is required, validate its PID again when communicating with it because processes and frontmost applications can change.
+
+Dial awaits adapter operations in order for an active action. A handler actor also prevents data races, but actor methods are reentrant across `await`; don't leave partially updated state around an asynchronous target call. The extension can be terminated and recreated, so don't depend on process-global state for durable settings.
+
+Changing actions or ending the active action sends `endSession`. Cancellation sends a ``DialAdapterEvent/cancelled(timestamp:)`` event first and then ends the session. Treat `cancelled` as a chance to undo or stop an in-progress operation, and still perform final cleanup on `endSession`. ``DialAdapterEvent/interactionEnded(timestamp:)`` ends the current physical gesture, not the adapter session; it is useful for committing a batch or stopping shuttle-like behavior.
+
+## Interpret events
+
+``DialAdapterEvent/rotation(delta:velocity:isPressed:timestamp:)`` carries a signed delta, current velocity, whether the dial is held, and a monotonic uptime timestamp. Use the full delta rather than only its sign: stepped and coalesced delivery can produce magnitudes greater than one. Don't interpret the timestamp as wall-clock time.
+
+The action's ``DialAdapterRotationMode`` changes host delivery:
+
+- `continuous` sends transformed rotation as it becomes available.
+- `stepped` accumulates physical rotation and emits integral step counts. Small movement may not emit an event.
+- `coalesced` merges queued rotations only while their direction and pressed state match; the newest velocity and timestamp are retained.
+
+A pressed turn is represented by a rotation event whose `isPressed` is `true`. ``DialAdapterEvent/pressingChanged(isPressed:followsClick:timestamp:)`` reports hold transitions. `followsClick` distinguishes a hold that began as the second press of a click sequence. Click and double-click delivery follows the action's ``DialClickPolicy``.
+
+Use input descriptions that agree with the events the handler actually accepts. An unsupported event should normally be acknowledged without output; it shouldn't mutate state accidentally.
+
+## Return typed feedback
+
+Return ``DialAdapterResponse/handled(_:)`` with ``DialAdapterOutput`` for a successful, visible operation. Dial handles these fields independently:
+
+- `hostAction` asks Dial to synthesize a ``DialAdapterHostAction`` outside the sandbox.
+- `haptic` requests `none`, `detent`, `confirmation`, or `error`. User and action haptic settings can suppress it, so never rely on haptics as the only confirmation.
+- `feedback` selects a typed HUD presentation.
+- When `feedback` is `nil`, a nonempty `displayValue` creates a readout and `displaySubtitle` supplies its secondary label.
+
+Typed ``DialAdapterFeedback`` has validation rules in the host:
+
+| Feedback | Contract |
+| --- | --- |
+| `color(current:original:channel:)` | The selected channel must exist in the current color space. Use `original` for comparison feedback; use the alpha channel only when alpha is meaningful. |
+| `gauge(progress:value:)` | `progress` must be in `0...1` and `value` must be nonempty. |
+| `steps(position:count:)` | `count` must be in `1...36`; `position` wraps modulo `count`, including negative positions. |
+| `selector(items:selectedIndex:)` | Supply 1–12 ``DialAdapterChoice`` values with nonempty localized names and symbols, and a valid zero-based index. The single choice spans 240° around twelve o'clock; multiple choices divide the ring equally, clockwise. |
+| `symbol` | Dial shows the action's symbol and localized action name. |
+
+Typed feedback takes precedence over `displayValue` for HUD selection. Invalid typed feedback produces no HUD, so normalize data before returning it. For operations without a suitable visualization, a localized readout is preferable to forcing a feedback type.
+
+Use a selector for a short list of recognizable choices, such as tools or modes. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Selector feedback requires both sides to build against protocol version 7.
+
+```swift
+let tools = [
+    DialAdapterChoice(name: String(localized: "Brush"), symbol: .paintbrushFill),
+    DialAdapterChoice(name: String(localized: "Eraser"), symbol: .eraserFill)
+]
+let feedback = DialAdapterFeedback.selector(items: tools, selectedIndex: 1)
+```
+
+``DialAdapterOutput/Haptic`` is a request, while the verified value should come from the target operation's result. When integrating with another app, read back its resulting state when possible and display that value rather than echoing the requested delta.
+
+## Report failures
+
+Use ``DialAdapterResponse/failure(_:)`` with ``DialAdapterFailure`` for an operation the handler cannot complete. Give it a stable, unlocalized machine code, a concise localized message, and an accurate recoverability flag. The current host ends the active session and shows the message for any adapter failure; it doesn't promise an automatic retry based on `isRecoverable`.
+
+Reserve failures for failed requests. Unsupported but valid events can be acknowledged. Don't hide target communication errors behind a plausible readout, and don't return an empty encoded response—``DialAdapterService`` already converts decode failures into a nonrecoverable `invalid-request` failure.
+
+## Respect compatibility and isolation
+
+``DialAdapterApplicationCompatibility`` controls the default application filtering shown by Dial, and users may override it per action. It is not a security boundary. Check the bundle identifier, PID, application version when relevant, and action ID at session start.
+
+The extension runs separately from both Dial and its containing app. Keep target-integration code in the extension's shared core package, perform blocking I/O asynchronously, and grant the extension only required sandbox entitlements. Prefer typed requests and bounded operations when talking to a target bridge. Use ``DialAdapterHostAction`` only when the intended effect is a host-synthesized key chord or auxiliary key; return target-specific results from the adapter itself.

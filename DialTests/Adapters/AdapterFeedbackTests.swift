@@ -1,10 +1,31 @@
 @testable import Dial
 import DialAdapterKit
 import Foundation
+import SFSafeSymbols
 import Testing
 
 @MainActor
 struct AdapterFeedbackTests {
+    @Test func selectorValidatesWireDataBeforeDrawingTheRing() throws {
+        let codec = DialAdapterCodec()
+        let action = try #require(SystemActionCatalog.defaults.first)
+        let brush = DialAdapterChoice(name: "Brush", symbol: .paintbrushFill)
+        for count in [1, 2, 3, 12] {
+            let choices = Array(repeating: brush, count: count)
+            let result = DialAdapterResponse.handled(.init(feedback: .selector(items: choices, selectedIndex: count - 1)))
+            guard case let .handled(output) = try codec.decodeResponse(codec.encode(result)),
+                  let hud = ActionHUD.adapter(output, action: action), case let .selector(items, index) = hud else {
+                Issue.record("Missing selector")
+                return
+            }
+            #expect(hud.usesOuterPlate && index == count - 1 && items == choices)
+        }
+        for (count, index) in [(0, 0), (1, -1), (2, 2), (13, 0)] {
+            let output = DialAdapterOutput(feedback: .selector(items: Array(repeating: brush, count: count), selectedIndex: index))
+            #expect(ActionHUD.adapter(output, action: action) == nil)
+        }
+    }
+
     @Test func colorAndBrushFeedbackSurviveTheWire() throws {
         let codec = DialAdapterCodec()
         let action = try #require(SystemActionCatalog.defaults.first)

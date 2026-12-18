@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import DialAdapterKit
 import Observation
 import SFSafeSymbols
 import SwiftUI
@@ -119,21 +120,19 @@ struct DialMenuContentView: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: selectedAction?.id)
     }
 
-    private var outerRing: some View {
-        ZStack {
-            DialMenuSegment(
-                angle: fanAngle,
-                sweep: selectionSweep,
-                ringThickness: thickness,
-                edgePadding: 5,
-                tangentialPadding: 3,
-                cornerRadius: 5
+    @ViewBuilder private var outerRing: some View {
+        if case let .selector(items, index) = hud {
+            DialSelectionRing(
+                items: items, selectedIndex: index, thickness: thickness, diameter: diameter,
+                fanAngle: DialMenuGeometry.angle(selectionPosition: index, actionCount: items.count),
+                panAngle: 0, mode: .selectionFan, accent: effectiveThemeStyle
             )
-            .fill(effectiveThemeStyle)
-
-            actionIcons
+        } else {
+            DialSelectionRing(
+                items: actions, selectedIndex: normalizedSelectedIndex, thickness: thickness, diameter: diameter,
+                fanAngle: fanAngle, panAngle: panAngle, mode: rotationMode, accent: effectiveThemeStyle
+            )
         }
-        .frame(width: diameter, height: diameter)
     }
 
     private var centerAnimation: Animation {
@@ -147,31 +146,6 @@ struct DialMenuContentView: View {
 
     private var effectiveThemeStyle: AnyShapeStyle {
         colorOverride.map(AnyShapeStyle.init) ?? theme.accentStyle
-    }
-
-    private var actionIcons: some View {
-        ZStack {
-            ForEach(actions.indices, id: \.self) { slot in
-                let actionIndex = actionIndex(forSlot: slot)
-                let action = actions[actionIndex]
-                let isSelected = actionIndex == normalizedSelectedIndex
-
-                Image(systemSymbol: action.symbol)
-                    .font(.system(size: isSelected ? 14 : 12, weight: .semibold))
-                    .foregroundStyle(isSelected ? AnyShapeStyle(selectedIconColor) : AnyShapeStyle(.primary.opacity(0.8)))
-                    .shadow(
-                        color: isSelected ? .black.opacity(0.55) : .clear,
-                        radius: isSelected ? 1 : 0
-                    )
-                    .frame(width: 24, height: 24)
-                    .rotationEffect(.degrees(-panAngle))
-                    .offset(iconOffset(for: slot))
-                    .contentTransition(.symbolEffect(.replace))
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: action.id)
-                    .accessibilityLabel(action.name)
-            }
-        }
-        .rotationEffect(.degrees(panAngle))
     }
 
     private var centerContent: some View {
@@ -199,25 +173,6 @@ struct DialMenuContentView: View {
         return (selectedIndex % actions.count + actions.count) % actions.count
     }
 
-    private func actionIndex(forSlot slot: Int) -> Int {
-        guard !actions.isEmpty else { return 0 }
-        return rotationMode == .selectionFan
-            ? slot
-            : (actions.count - slot) % actions.count
-    }
-
-    private var selectedIconColor: Color {
-        Color(nsColor: .alternateSelectedControlTextColor)
-    }
-
-    private func iconOffset(for slot: Int) -> CGSize {
-        DialMenuGeometry.iconOffset(
-            index: slot,
-            actionCount: actions.count,
-            radius: diameter / 2 - thickness / 2
-        )
-    }
-
     private var fanAngle: Double {
         previewFanAngle ?? DialMenuGeometry.fanAngle(
             selectionPosition: selectionPosition,
@@ -233,8 +188,58 @@ struct DialMenuContentView: View {
             mode: rotationMode
         )
     }
+}
 
-    private var selectionSweep: Double {
-        DialMenuGeometry.stepAngle(actionCount: actions.count)
+private protocol DialRingItem {
+    var name: String { get }
+    var symbol: SFSymbol { get }
+}
+
+extension DialAction: DialRingItem {}
+extension DialAdapterChoice: DialRingItem {}
+
+private struct DialSelectionRing<Item: DialRingItem>: View {
+    let items: [Item]
+    let selectedIndex: Int
+    let thickness: CGFloat
+    let diameter: CGFloat
+    let fanAngle: Double
+    let panAngle: Double
+    let mode: DialMenuRotationMode
+    let accent: AnyShapeStyle
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let count = items.count
+        ZStack {
+            if count > 0 {
+                DialMenuSegment(
+                    angle: count == 1 ? -90 : fanAngle,
+                    sweep: DialMenuGeometry.selectionSweep(count: count),
+                    ringThickness: thickness, edgePadding: 5,
+                    tangentialPadding: count == 1 ? 0 : 3, cornerRadius: 5
+                )
+                .fill(accent)
+            }
+            ZStack {
+                ForEach(items.indices, id: \.self) { slot in
+                    let index = mode == .selectionFan ? slot : (count - slot) % count
+                    let item = items[index]
+                    let selected = index == selectedIndex
+                    Image(systemSymbol: item.symbol)
+                        .font(.system(size: selected ? 14 : 12, weight: .semibold))
+                        .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
+                        .shadow(color: selected ? .black.opacity(0.55) : .clear, radius: selected ? 1 : 0)
+                        .frame(width: 24, height: 24)
+                        .rotationEffect(.degrees(-panAngle))
+                        .offset(DialMenuGeometry.iconOffset(index: slot, actionCount: count, radius: (diameter - thickness) / 2))
+                        .contentTransition(.symbolEffect(.replace))
+                        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: item.symbol)
+                        .accessibilityLabel(Text(verbatim: item.name))
+                }
+            }
+            .rotationEffect(.degrees(panAngle))
+        }
+        .frame(width: diameter, height: diameter)
     }
 }

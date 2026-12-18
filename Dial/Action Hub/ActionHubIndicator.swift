@@ -26,7 +26,7 @@ struct ActionTrack: View {
             ActionHubArc(progress: state.position / state.duration, track: track, fill: accent)
         case let .steps(_, detents):
             ActionHubSteps(detents: detents, track: track, fill: accent)
-        case .color, .symbol, .readout, .mediaNotice:
+        case .color, .selector, .symbol, .readout, .mediaNotice:
             EmptyView()
         }
     }

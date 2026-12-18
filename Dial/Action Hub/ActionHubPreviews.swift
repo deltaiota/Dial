@@ -32,7 +32,7 @@
                     }
                     stage(.readout(
                         value: String(format: "01:%02d:%02d:%02d", frame / 1440, frame / 24 % 60, frame % 24),
-                        subtitle: "DaVinci Resolve"
+                        subtitle: #tk("Timecode")
                     ))
                 }
                 HStack(spacing: 16) {
@@ -105,6 +105,23 @@
                 model.previewRotation = 225
                 model.previewColor.setFraction(225 / 360)
             }
+    }
+
+    #Preview("Selector") {
+        let tools = [
+            DialAdapterChoice(name: #tk("Brush"), symbol: .paintbrushFill),
+            DialAdapterChoice(name: #tk("Eraser"), symbol: .eraserFill),
+            DialAdapterChoice(name: #tk("Eyedropper"), symbol: .eyedropper)
+        ]
+        HStack {
+            ForEach(1 ... tools.count, id: \.self) { count in
+                DialMenuContentView(
+                    actions: [], selectedIndex: 0, selectionPosition: 0, rotationMode: .selectionFan,
+                    hud: .selector(items: Array(tools.prefix(count)), selectedIndex: 0)
+                )
+            }
+        }
+        .padding(24)
     }
 
     #Preview("Color comparison") {

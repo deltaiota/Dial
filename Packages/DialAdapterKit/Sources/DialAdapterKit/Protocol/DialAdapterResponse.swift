@@ -1,4 +1,5 @@
 import Foundation
+import SFSafeSymbols
 
 public enum DialAdapterResponse: Codable, Equatable, Sendable {
     case metadata(DialAdapterMetadata)
@@ -8,10 +9,23 @@ public enum DialAdapterResponse: Codable, Equatable, Sendable {
     case pong
 }
 
+public struct DialAdapterChoice: Codable, Equatable, Sendable {
+    public let name: String
+    private let symbolName: String
+
+    public var symbol: SFSymbol { SFSymbol(rawValue: symbolName) }
+
+    public init(name: String, symbol: SFSymbol) {
+        self.name = name
+        self.symbolName = symbol.rawValue
+    }
+}
+
 public enum DialAdapterFeedback: Codable, Equatable, Sendable {
     case color(current: HubColor, original: HubColor?, channel: HubColor.Channel)
     case gauge(progress: Double, value: String)
     case steps(position: Int, count: Int)
+    case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol
 }
 

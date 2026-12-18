@@ -47,6 +47,18 @@ struct ActionHUDReadout: View {
                 }
             }
             .accessibilityElement(children: .combine)
+        case let .selector(items, index):
+            let item = items[index]
+            ActionHubReadout(size: size) {
+                ActionHubSymbol(symbol: item.symbol, size: min(28, size * 0.24))
+            } detail: {
+                Text(verbatim: item.name)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: item.name))
+            .accessibilityValue(Text("\(index + 1) of \(items.count)"))
         case let .color(selection):
             ActionHubColorReadout(selection: selection, size: size)
         case let .playback(state):

@@ -17,7 +17,7 @@ struct ActionHubExpandedStage<MenuRing: View>: View {
             DialGlassPlate(layer: .base)
             if case let .color(selection) = hud {
                 ActionHubColorRing(selection: selection, thickness: thickness, diameter: diameter)
-            } else if hud == nil {
+            } else if hud?.usesOuterPlate ?? true {
                 menuRing()
             }
             Circle()

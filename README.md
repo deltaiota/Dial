@@ -2,11 +2,11 @@
 
 [简体中文](Docs/简体中文.md)
 
-Dial is a macOS menu bar app for Microsoft Surface Dial. Turn the dial to scroll, adjust volume or brightness, control playback or switch apps. A separate adapter adds timeline controls for DaVinci Resolve.
+Dial is a macOS menu bar app for Microsoft Surface Dial. Turn the dial to scroll, adjust volume or brightness, control playback or switch apps. An optional Krita adapter controls foreground color and tool size.
 
 ## Run from Source
 
-Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) so that both the host and the optional adapter are available. Choose the **Dial** scheme, select **My Mac** and run. The host works without the Resolve adapter.
+Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) so that both the host and the optional adapter are available. Choose the **Dial** scheme, select **My Mac** and run. The host works without any adapters.
 
 1. Pair the Surface Dial in **System Settings → Bluetooth**. In the menu bar, choose **Connect to Surface Dial** if it hasn’t connected automatically.
 2. Open **Settings → Device**. Press and rotate the dial to check the button state and direction. If neither changes, choose **Reconnect**.
@@ -32,18 +32,14 @@ If a single click feels delayed, check the double-click interval. Actions with m
 Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → Scripts → Import Python Plugin** in Krita. Enable **Dial Bridge** and restart Krita. If needed, enable it in **Preferences → Python Plugin Manager**. Open a document and use **Test Connection** in the adapter app. In Dial, enable the extension under **Adapters → Manage Adapters** and add its actions under **Actions**.
 
 - **Foreground Color**: turn to edit, click to cycle channels, hold and turn for fine control. In the action’s **Settings**, choose HSB, sRGB, CIE L*a*b* or XYZ, original-color comparison and optional alpha. The bridge exchanges canvas RGBA; the working space does not change the document profile.
-- **Current Tool Size**: use Krita’s native increase/decrease actions per detent. Availability depends on the active tool.
+- **Current Tool Size**: use Krita’s native increase/decrease actions per detent. The Hub shows pixels only when the brush size actually changes.
 - **Brush Size**: change the brush continuously, or hold and turn for tenths of a pixel. The Hub shows the value Krita reports.
 
-Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
-
-## DaVinci Resolve
-
-Run the **DialResolveAdapter** scheme. Open a timeline in Resolve, allow external scripting and click **Test connection** in the adapter app. The bridge uses `/usr/bin/python3` and Blackmagic’s scripting API. A successful connection shows the current page and timecode.
-
-In Dial, open **Settings → Adapters → Manage Adapters** to enable the extension, then add the Resolve actions under **Actions**. If the extension appears but the playhead won’t move, test the connection again with a timeline open. Enabling the extension doesn’t enable scripting in Resolve.
+Reimport the latest ZIP and restart Krita to enable stepped size readouts and protect eyedropper picks during a turn. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
 
 ## Development
+
+Start with the [Counter adapter template](Templates/Adapter/) and the [DialAdapterKit guide](Packages/DialAdapterKit/Sources/DialAdapterKit/DialAdapterKit.docc/). Run `cd Templates/Adapter && xcodegen generate`, then open `DialCounterAdapter.xcodeproj`. To browse the API and guides in Xcode, open `Packages/DialAdapterKit` and choose **Product → Build Documentation**.
 
 In a Debug build, open **About → Open Dial Input Inspector**. Pick a sample or use **Record** and **Stop** with a real Dial. Release the button before stopping. **Save** and **Open** exchange JSON recordings; **Clear** clears the log only. **Replay** shows gestures without running actions. **Run Actions in 3s** gives you time to focus another app, then executes real actions with that app’s settings. Stop or close the inspector to cancel.
 
@@ -65,11 +61,10 @@ The separate CoreHID commands (`send`, `verify`, `descriptor`) do not participat
 
 Run the Debug executable with `--dial-adapters` to list enabled extension identifiers, connection states and action IDs without opening the Dial or sending gestures.
 
-Use **Product → Test** with the Dial scheme for host tests. The adapter protocol and Resolve timecode logic also have their own Swift package tests:
+Use **Product → Test** with the Dial scheme for host tests. Run the SDK, Krita adapter and bridge tests separately:
 
 ```sh
 swift test --package-path Packages/DialAdapterKit
-swift test --package-path Adapters/Resolve/Packages/ResolveAdapterCore
 swift test --package-path Adapters/Krita/Packages/KritaAdapterCore
 python3 -B -m unittest discover -s Adapters/Krita/Tests/Python
 ```

@@ -238,9 +238,9 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
 
     private var portalTransition: AnyTransition {
         guard !reduceMotion else { return .identity }
-        let fade = Animation.easeOut(duration: 0.1)
+        let fade = Animation.smooth(duration: 0.15)
         return .asymmetric(
-            insertion: .opacity.animation(fade.delay(0.12)),
+            insertion: .opacity.animation(fade.delay(0.15)),
             removal: .opacity.animation(fade)
         )
     }

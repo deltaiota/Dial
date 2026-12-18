@@ -84,7 +84,7 @@ final class DialMenuController {
             let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
             let frame = screen?.visibleFrame ?? .zero
             // Reserve the full menu footprint so expanding never pushes the stage upward.
-            let centerY = frame.minY + max(panel.frame.height / 2, Defaults[.dialMenuStageSize] / 2 + 48)
+            let centerY = frame.minY + max(panel.frame.height / 2, Defaults[.dialMenuStageSize] / 2 + 48) + 24
             position(panel, around: CGPoint(x: frame.midX, y: centerY))
             present(panel)
         } else if !visibility.isPresented {

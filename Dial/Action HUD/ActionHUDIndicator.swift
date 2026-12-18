@@ -155,25 +155,26 @@ private struct RotationDial: View {
     var body: some View {
         GeometryReader { proxy in
             let diameter = proxy.size.width
-            Ticks()
+            Ticks(major: false)
                 .stroke(track, style: .init(lineWidth: diameter * 0.026, lineCap: .round))
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(fill)
-                        .frame(width: diameter * 0.055, height: diameter * 0.16)
+                .overlay {
+                    Ticks(major: true)
+                        .stroke(fill, style: .init(lineWidth: diameter * 0.038, lineCap: .round))
                 }
         }
     }
 
     private struct Ticks: Shape {
+        let major: Bool
+
         func path(in rect: CGRect) -> Path {
             let center = CGPoint(x: rect.midX, y: rect.midY)
             var ticks = Path()
-            for index in 1 ..< 36 {
+            let inner = major ? 0.39 : 0.44
+            for index in 0 ..< 36 where index.isMultiple(of: 3) == major {
                 let angle = Double(index) * .pi / 18
                 let x = sin(angle) * rect.width
                 let y = -cos(angle) * rect.width
-                let inner = index.isMultiple(of: 3) ? 0.39 : 0.44
                 ticks.move(to: CGPoint(x: center.x + x * inner, y: center.y + y * inner))
                 ticks.addLine(to: CGPoint(x: center.x + x * 0.49, y: center.y + y * 0.49))
             }

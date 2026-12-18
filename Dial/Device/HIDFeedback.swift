@@ -81,7 +81,7 @@ struct HapticPlayback {
     }
 }
 
-/// IOKit borrows the report buffer through completion, including an abort on removal.
+/// Submitted on the write queue, never on IOKit's input notification queue.
 final class HIDReportWrite: @unchecked Sendable {
     enum Request {
         case configure, resetResolution, restoreResolution
@@ -102,33 +102,15 @@ final class HIDReportWrite: @unchecked Sendable {
     }
 
     let request: Request
-    private let data: NSData
     private let device: IOHIDDevice
-    private let completion: @Sendable (HIDReportWrite, IOReturn) -> Void
 
-    init(device: IOHIDDevice, request: Request, completion: @escaping @Sendable (HIDReportWrite, IOReturn) -> Void) {
+    init(device: IOHIDDevice, request: Request) {
         self.device = device
         self.request = request
-        self.data = request.bytes.withUnsafeBytes {
-            NSData(bytes: $0.baseAddress, length: $0.count)
-        }
-        self.completion = completion
     }
 
-    func submit() {
-        let context = Unmanaged.passRetained(self)
-        let result = IOHIDDeviceSetReportWithCallback(
-            device, request.type, 1,
-            data.bytes.assumingMemoryBound(to: UInt8.self), data.length, 500,
-            { context, result, _, _, _, _, _ in
-                guard let context else { return }
-                let write = Unmanaged<HIDReportWrite>.fromOpaque(context).takeRetainedValue()
-                write.completion(write, result)
-            }, context.toOpaque()
-        )
-        if result != kIOReturnSuccess {
-            context.release()
-            completion(self, result)
-        }
+    func submit() -> IOReturn {
+        let bytes = request.bytes
+        return IOHIDDeviceSetReport(device, request.type, 1, bytes, bytes.count)
     }
 }

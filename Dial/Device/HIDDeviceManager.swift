@@ -55,6 +55,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     private let submissionQueue = DispatchQueue(label: "d.iota.Dial.hid.writes", qos: .userInitiated)
     private var recovery = HIDRecovery()
     private var rotationStream = RotationStreamHealth()
+    private var pressWatchdog: PressedReportWatchdog?
     #if DEBUG
         private var inputCount = 0
         private var rotationCount = 0
@@ -224,6 +225,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         #endif
         guard isRunning, let manager else { return }
 
+        pressWatchdog = nil
         stopFeedback()
         isRunning = false
         IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
@@ -235,6 +237,13 @@ final class HIDDeviceManager: @unchecked Sendable {
         guard isRunning, self.device == nil else { return }
         guard result == kIOReturnSuccess else { return handleFailure(.openManager, result) }
         self.device = device
+        if stringProperty(kIOHIDTransportKey, on: device) == "Bluetooth Low Energy" {
+            pressWatchdog = PressedReportWatchdog(queue: queue) { [weak self] in
+                guard let self, isRunning else { return }
+                logger.error("Pressed Dial stopped sending reports; reopening HID input")
+                restartOnQueue()
+            }
+        }
         submit(.configure, to: device)
     }
 
@@ -248,6 +257,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 
     private func clearDevice() {
+        pressWatchdog = nil
         device = nil
         pendingWrite = nil
         feedback = HapticPlayback()
@@ -277,6 +287,7 @@ final class HIDDeviceManager: @unchecked Sendable {
             return
         }
         recovery.receivedInput()
+        pressWatchdog?.receive(parsed.buttonState)
         deliver(parsed)
         if rotationStream.shouldReconfigure(parsed, at: .now, delayed: parsed.isDelayed(at: mach_absolute_time()), canWrite: pendingWrite == nil) {
             logger.notice("Cycling Dial resolution after a stalled rotation stream")
@@ -335,13 +346,15 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 
     private func submit(_ request: HIDReportWrite.Request, to device: IOHIDDevice) {
-        let write = HIDReportWrite(device: device, request: request) { [weak self] write, result in
-            self?.queue.async { [weak self] in self?.didWrite(write, result: result) }
-        }
+        let write = HIDReportWrite(device: device, request: request)
         pendingWrite = write
         recovery.beganWrite()
-        submissionQueue.async { [weak write] in write?.submit() }
-        // Some BLE transports ignore the requested IOKit timeout. Ignore any late completion.
+        submissionQueue.async { [weak self, weak write] in
+            guard let write else { return }
+            let result = write.submit()
+            self?.queue.async { [weak self] in self?.didWrite(write, result: result) }
+        }
+        // The BLE driver's synchronous timeout can exceed the lifetime of this connection.
         queue.asyncAfter(deadline: .now() + .seconds(1)) { [weak self, weak write] in
             guard let self, let write, pendingWrite === write else { return }
             didWrite(write, result: kIOReturnTimeout)
@@ -391,6 +404,40 @@ final class HIDDeviceManager: @unchecked Sendable {
     }
 }
 
+/// The BLE Dial reports a held button every 50 ms, even at rest. An idle, released Dial is silent.
+final class PressedReportWatchdog: @unchecked Sendable {
+    private let queue: DispatchQueue
+    private let timeout: DispatchTimeInterval
+    private let expired: @Sendable () -> Void
+    private var deadline: DispatchTime?
+    private var scheduled = false
+
+    init(queue: DispatchQueue, timeout: DispatchTimeInterval = .milliseconds(500), expired: @escaping @Sendable () -> Void) {
+        self.queue = queue
+        self.timeout = timeout
+        self.expired = expired
+    }
+
+    func receive(_ state: SurfaceDialReport.ButtonState) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        deadline = state == .pressed ? .now() + timeout : nil
+        if !scheduled { scheduleCheck() }
+    }
+
+    private func scheduleCheck() {
+        guard let deadline else { return }
+        scheduled = true
+        queue.asyncAfter(deadline: deadline) { [weak self] in
+            guard let self else { return }
+            scheduled = false
+            guard let deadline = self.deadline else { return }
+            if deadline > .now() { return scheduleCheck() }
+            self.deadline = nil
+            expired()
+        }
+    }
+}
+
 /// A stationary press sends zeroes at 20 Hz. Only rearm after a stall or a sustained pressed sweep.
 struct RotationStreamHealth {
     private var armed = false
@@ -398,12 +445,17 @@ struct RotationStreamHealth {
     private var lastRotation: ContinuousClock.Instant?
     private var zeroes = 0
     private var fastZeroBurst = false
+    private var lastRefresh: ContinuousClock.Instant?
 
     mutating func shouldReconfigure(
         _ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool, canWrite: Bool
     ) -> Bool {
         if report.buttonState == .released {
-            if report.rotationDelta != 0 || !armed { self = Self() }
+            if report.rotationDelta != 0 || !armed {
+                armed = false
+                sweepTenths = 0
+                lastRotation = nil
+            }
             fastZeroBurst = false
             zeroes = 0
             return false
@@ -428,8 +480,10 @@ struct RotationStreamHealth {
         // A stationary press produces four reports in 200 ms, not a burst of rotation-rate zeroes.
         let elapsed = now - lastRotation
         if elapsed <= .milliseconds(200) { fastZeroBurst = true }
-        guard canWrite, fastZeroBurst || (armed && elapsed >= .milliseconds(600)) else { return false }
+        guard canWrite, elapsed >= .milliseconds(fastZeroBurst ? 200 : 600), fastZeroBurst || armed else { return false }
+        if let lastRefresh, now - lastRefresh < .seconds(2) { return false }
         self = Self()
+        lastRefresh = now
         return true
     }
 }

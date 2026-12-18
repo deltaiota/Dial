@@ -294,7 +294,6 @@ struct ActionRouterTests {
             #expect(router.selectedIndex == 12)
             for _ in 0 ..< 900 { send(20) }
             #expect(router.selectionPosition == 12 + Int(40 * sensitivity))
-            #expect(router.isSweepingMenu)
             for _ in 0 ..< 900 { send(-20) }
             #expect(router.selectionPosition == 12)
             send(-step)
@@ -302,6 +301,22 @@ struct ActionRouterTests {
             send(-step)
             send(0, button: .released)
             #expect(router.selectedIndex == 10 && !router.menuIsPresented)
+        }
+
+        @Test func interruptedPressRestoresTheLastCommittedDebugSelection() {
+            Defaults[.globalHapticsEnabled] = false
+            let router = ActionRouter()
+            router.setHUDTesting(true)
+            router.handle(.menuBegan)
+            router.handle(.menuChanged(delta: -7))
+            router.handle(.menuCommitted)
+            let original = router.currentAction
+            router.handle(.menuBegan)
+            router.handle(.menuChanged(delta: 80))
+            router.handle(.cancelled)
+            #expect(!router.menuIsPresented)
+            #expect(router.selectionPosition == -7)
+            #expect(router.currentAction == original)
         }
 
         @Test func hudTestingKeepsRealSelectionAcrossMenuAndApplicationChanges() throws {

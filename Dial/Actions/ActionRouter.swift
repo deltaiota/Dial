@@ -12,7 +12,6 @@ final class ActionRouter {
     private(set) var selectedIndex = 0
     private(set) var selectionPosition = 0
     private(set) var menuIsPresented = false
-    private(set) var isSweepingMenu = false
     private(set) var activeApplicationBundleIdentifier: String?
     private(set) var adapterReadout: ActionHUD?
 
@@ -25,6 +24,7 @@ final class ActionRouter {
     private var frontmostIdentifier: String?
     private var needsResolution = false
     @ObservationIgnored private var menuFeedback = MenuDetentFeedback()
+    @ObservationIgnored private var menuStartPosition = 0
     @ObservationIgnored private lazy var applicationTurn = RotationSession<Void> { [weak self] in
         self?.applyFrontmostApplication()
     }
@@ -140,7 +140,7 @@ final class ActionRouter {
             guard !actions.isEmpty else { return }
             inputTransformer.reset()
             menuFeedback = MenuDetentFeedback()
-            isSweepingMenu = false
+            menuStartPosition = selectionPosition
             adapterExecutor.endSession()
             systemExecutor.cancelAll()
             menuIsPresented = true
@@ -162,7 +162,10 @@ final class ActionRouter {
             device.playSteppedHaptic()
         case .cancelled:
             applicationTurn.cancel()
-            if menuIsPresented { restoreSelection() }
+            if menuIsPresented, !actions.isEmpty {
+                selectionPosition = menuStartPosition
+                selectedIndex = (selectionPosition % actions.count + actions.count) % actions.count
+            }
             inputTransformer.reset()
             menuIsPresented = false
             systemExecutor.cancelAll()
@@ -276,8 +279,7 @@ final class ActionRouter {
         guard menuIsPresented, !actions.isEmpty, delta != 0 else { return }
         selectionPosition += delta
         selectedIndex = (selectedIndex + delta % actions.count + actions.count) % actions.count
-        isSweepingMenu = !menuFeedback.shouldPulse(steps: delta, at: .now)
-        if !isSweepingMenu, Defaults[.globalHapticsEnabled] {
+        if menuFeedback.shouldPulse(steps: delta, at: .now), Defaults[.globalHapticsEnabled] {
             device.playSteppedHaptic()
         }
     }

@@ -193,12 +193,50 @@ struct HIDDeviceManagerLifecycleTests {
                 refreshes.append(frame)
             }
         }
-        #expect(refreshes == [max(12, busyFrames + 1)])
+        #expect(refreshes == [max(40, busyFrames + 1)])
         _ = health.shouldReconfigure(movement, at: start + .seconds(2), delayed: false, canWrite: true)
         for frame in 1 ... 40 {
             let now = start + .seconds(2) + .milliseconds(frame * 50)
             if health.shouldReconfigure(held, at: now, delayed: false, canWrite: true) { Issue.record("Reconfigured a stationary press") }
         }
+    }
+
+    @Test func pressedHeartbeatExpiresOnceAndReleaseDisarmsIt() async {
+        let queue = DispatchQueue(label: "DialTests.held-button")
+        let (events, continuation) = AsyncStream<String>.makeStream()
+        let monitor = PressedReportWatchdog(queue: queue, timeout: .milliseconds(40)) {
+            continuation.yield("timeout")
+        }
+        queue.async {
+            monitor.receive(.pressed)
+            monitor.receive(.released)
+        }
+        queue.asyncAfter(deadline: .now() + .milliseconds(80)) {
+            continuation.yield("press")
+            monitor.receive(.pressed)
+        }
+        queue.asyncAfter(deadline: .now() + .milliseconds(100)) { monitor.receive(.pressed) }
+        queue.asyncAfter(deadline: .now() + .milliseconds(130)) { continuation.yield("still held") }
+        queue.asyncAfter(deadline: .now() + .milliseconds(260)) {
+            monitor.receive(.released)
+            continuation.finish()
+        }
+        var observed: [String] = []
+        for await event in events { observed.append(event) }
+        #expect(observed == ["press", "still held", "timeout"])
+    }
+
+    @Test func shortGapsDuringFastRotationDoNotWriteFeatureReports() {
+        var health = RotationStreamHealth()
+        let moving = SurfaceDialReport(buttonState: .pressed, rotationDelta: 20, timestamp: 0, bytes: Data(), resolution: .tenths)
+        let held = SurfaceDialReport(buttonState: .pressed, rotationDelta: 0, timestamp: 0, bytes: Data(), resolution: .tenths)
+        let start = ContinuousClock.now
+        var refreshes: [Int] = []
+        for frame in 0 ..< 1000 {
+            let report = frame % 100 < 80 ? moving : held
+            if health.shouldReconfigure(report, at: start + .milliseconds(frame * 5), delayed: false, canWrite: true) { refreshes.append(frame) }
+        }
+        #expect(refreshes.isEmpty)
     }
 
     @Test func outputTimeoutDoesNotDisconnectHealthyInput() {

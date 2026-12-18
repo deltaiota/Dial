@@ -226,6 +226,33 @@ struct HIDDeviceManagerLifecycleTests {
         #expect(observed == ["press", "still held", "timeout"])
     }
 
+    #if DEBUG
+        @Test func pressedSweepSeparatesMotionFromTheZeroTailAndDropsOldPresses() {
+            var sample = PressedSweepSample()
+            let start = ContinuousClock.now
+            func record(_ delta: Int, _ ms: Int, pressed: Bool = true) {
+                let report = SurfaceDialReport(
+                    buttonState: pressed ? .pressed : .released,
+                    rotationDelta: delta,
+                    timestamp: 0,
+                    bytes: Data(),
+                    resolution: .tenths
+                )
+                sample.record(report, at: start + .milliseconds(ms))
+            }
+            record(31, 0)
+            record(0, 20, pressed: false)
+            record(0, 30)
+            record(-12, 50)
+            record(0, 60)
+            record(-8, 70)
+            record(0, 80)
+            record(0, 90)
+            let result = sample.summary(at: start + .milliseconds(90))
+            #expect(result.contains("tenths=-20 frames=3 zeroes=2"))
+        }
+    #endif
+
     @Test(arguments: [-1, 1]) func repeatedFullTurnStallsRecoverWithinOneTenthOfASecond(sign: Int) {
         var health = RotationStreamHealth()
         var now = ContinuousClock.now

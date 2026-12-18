@@ -57,6 +57,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var rotationStream = RotationStreamHealth()
     private var pressWatchdog: PressedReportWatchdog?
     #if DEBUG
+        private var pressedSweep = PressedSweepSample()
         private var inputCount = 0
         private var rotationCount = 0
         private var rotationTenths = 0
@@ -264,6 +265,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         rotationStream = RotationStreamHealth()
         parser.resolution = .tenths
         #if DEBUG
+            pressedSweep = PressedSweepSample()
             inputCount = 0
             rotationCount = 0
             rotationTenths = 0
@@ -289,7 +291,15 @@ final class HIDDeviceManager: @unchecked Sendable {
         recovery.receivedInput()
         pressWatchdog?.receive(parsed.buttonState)
         deliver(parsed)
-        if rotationStream.shouldReconfigure(parsed, at: .now, delayed: parsed.isDelayed(at: mach_absolute_time()), canWrite: pendingWrite == nil) {
+        let now = ContinuousClock.now
+        #if DEBUG
+            pressedSweep.record(parsed, at: now)
+        #endif
+        if rotationStream.shouldReconfigure(parsed, at: now, delayed: parsed.isDelayed(at: mach_absolute_time()), canWrite: pendingWrite == nil) {
+            #if DEBUG
+                logger.notice("Pressed sweep: \(self.pressedSweep.summary(at: now), privacy: .public)")
+                pressedSweep = PressedSweepSample()
+            #endif
             logger.notice("Cycling Dial resolution after a stalled rotation stream")
             submit(.resetResolution, to: device)
         }
@@ -437,6 +447,37 @@ final class PressedReportWatchdog: @unchecked Sendable {
         }
     }
 }
+
+#if DEBUG
+    struct PressedSweepSample {
+        private var first: ContinuousClock.Instant?
+        private var last: ContinuousClock.Instant?
+        private var frames = 0
+        private var trailingZeroes = 0
+        private var tenths = 0
+
+        mutating func record(_ report: SurfaceDialReport, at now: ContinuousClock.Instant) {
+            guard report.buttonState == .pressed else {
+                if first != nil { self = Self() }
+                return
+            }
+            if report.rotationDelta != 0 {
+                if first == nil { first = now }
+                last = now
+                tenths += report.rotationTenths
+                trailingZeroes = 0
+            } else if first != nil {
+                trailingZeroes += 1
+            }
+            if first != nil { frames += 1 }
+        }
+
+        func summary(at now: ContinuousClock.Instant) -> String {
+            guard let first, let last else { return "no motion since release" }
+            return "motion=\(last - first) tenths=\(tenths) frames=\(frames - trailingZeroes) zeroes=\(trailingZeroes) silence=\(now - last)"
+        }
+    }
+#endif
 
 /// A stationary press sends zeroes at 20 Hz. Only rearm after a stall or a sustained pressed sweep.
 struct RotationStreamHealth {

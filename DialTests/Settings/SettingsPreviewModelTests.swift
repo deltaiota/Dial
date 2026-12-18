@@ -89,6 +89,17 @@ struct SettingsPreviewModelTests {
         #expect(applications.contains(where: { $0.bundleIdentifier == "com.example.Editor" }))
     }
 
+    @MainActor
+    @Test func previewKeepsTheSelectedApplicationWhenItQuits() {
+        let selected = "com.example.TestEditor"
+        let applications = MockApplicationCatalog.applications(actions: [], selection: selected, runningApplications: [])
+        #expect(applications.map(\.bundleIdentifier) == [nil, selected])
+        var action = SystemActionCatalog.defaults[0]
+        action.defaultApplicationCompatibility = .init(mode: .whitelist, bundleIdentifiers: [selected])
+        let configured = MockApplicationCatalog.applications(actions: [action], selection: selected, runningApplications: [])
+        #expect(configured == applications)
+    }
+
     @Test func selectedApplicationsMergeUniquelyIntoCompatibilityList() {
         let merged = ActionApplicationSelection.adding(
             ["com.example.Second", "com.example.First"],

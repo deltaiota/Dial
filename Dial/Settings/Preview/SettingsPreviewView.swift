@@ -100,38 +100,15 @@ struct SettingsPreviewView: View {
                 .accessibilityHidden(!isPreviewPresented)
                 .animation(.smooth(duration: 0.2), value: appearsActive)
             }
-
-            if showsMockApplicationPicker {
-                VStack(spacing: 0) {
-                    Spacer()
-
-                    Text("Preview as")
-                        .fixedSize()
-                        .foregroundStyle(.secondary)
-
-                    Picker("", selection: mockApplicationSelection) {
-                        MockApplicationLabel(application: .allApplications)
-                            .tag(MockApplication.allApplications)
-
-                        if mockApplications.count > 1 {
-                            Divider()
-                            ForEach(mockApplications.dropFirst()) { application in
-                                MockApplicationLabel(application: application)
-                                    .tag(application)
-                            }
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .buttonStyle(.accessoryBar)
-                    .frame(width: 170)
-                    .controlSize(.extraLarge)
-                }
-                .padding(.bottom, 16)
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            if showsMockApplicationPicker {
+                MockApplicationPicker(actions: actions, selection: $mockedApplicationBundleIdentifier)
+                    .padding(.bottom, 20)
+                    .transition(.opacity)
+            }
+        }
         .task(id: previewTaskID) {
             await runPreviewSequence()
         }
@@ -143,21 +120,6 @@ struct SettingsPreviewView: View {
             activeIDs: activeActionIDs,
             selectedID: selectedActionID,
             mockedApplicationBundleIdentifier: mockedApplicationBundleIdentifier
-        )
-    }
-
-    private var mockApplications: [MockApplication] {
-        MockApplicationCatalog.applications(actions: actions)
-    }
-
-    private var mockApplicationSelection: Binding<MockApplication> {
-        Binding(
-            get: {
-                mockApplications.first { application in
-                    application.bundleIdentifier == mockedApplicationBundleIdentifier
-                } ?? .allApplications
-            },
-            set: { mockedApplicationBundleIdentifier = $0.bundleIdentifier }
         )
     }
 

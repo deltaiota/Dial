@@ -31,9 +31,11 @@
                         stage(color)
                     }
                     if pressed {
-                        stage(.readout(
-                            value: String(format: "01:%02d:%02d:%02d", frame / 1440, frame / 24 % 60, frame % 24),
-                            subtitle: #tk("Timecode")
+                        stage(.timeline(
+                            progress: progress,
+                            timecode: String(format: "01:%02d:%02d:%02d", frame / 1440, frame / 24 % 60, frame % 24),
+                            markers: [0.08, 0.22, 0.37, 0.5, 0.86],
+                            subtitle: #tk("24 fps")
                         ))
                     } else {
                         let angle = Int(model.previewRotation.rounded()) - 180

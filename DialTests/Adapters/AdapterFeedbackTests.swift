@@ -6,6 +6,28 @@ import Testing
 
 @MainActor
 struct AdapterFeedbackTests {
+    @Test func timelinePreservesFrameTextAndChecksEveryPosition() throws {
+        let action = try #require(SystemActionCatalog.defaults.first)
+        let codec = DialAdapterCodec()
+        for position in [0.0, 0.5, 1] {
+            let output = DialAdapterOutput(displaySubtitle: "Intro", feedback: .timeline(progress: position, timecode: "01:01:00;02", markers: [0, 0.25, 1]))
+            let data = try codec.encode(DialAdapterResponse.handled(output))
+            guard case let .handled(reply) = try codec.decodeResponse(data),
+                  case let .timeline(actual, label, markers, subtitle) = ActionHUD.adapter(reply, action: action) else {
+                Issue.record("Lost timeline feedback")
+                return
+            }
+            #expect(actual == position && label == "01:01:00;02")
+            #expect(markers == [0, 0.25, 1] && subtitle == "Intro")
+        }
+        for invalid in [-0.01, 1.01, .infinity, .nan] {
+            #expect(ActionHUD.adapter(.init(feedback: .timeline(progress: invalid, timecode: "0:00")), action: action) == nil)
+            #expect(ActionHUD.adapter(.init(feedback: .timeline(progress: 0, timecode: "0:00", markers: [0, invalid])), action: action) == nil)
+        }
+        #expect(ActionHUD.adapter(.init(feedback: .timeline(progress: 0, timecode: "")), action: action) == nil)
+        #expect(ActionHUD.adapter(.init(feedback: .timeline(progress: 1, timecode: "End", markers: Array(repeating: 1, count: 97))), action: action) == nil)
+    }
+
     @Test func signedGaugeKeepsNeutralDistinctFromAnEmptyGauge() throws {
         let action = try #require(SystemActionCatalog.defaults.first)
         let codec = DialAdapterCodec()

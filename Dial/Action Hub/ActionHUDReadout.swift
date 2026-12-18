@@ -39,18 +39,20 @@ struct ActionHUDReadout: View {
         case let .symbol(symbol, label):
             ActionHubSymbol(symbol: symbol, size: size * 0.34)
                 .accessibilityLabel(Text(verbatim: label))
-        case let .readout(value, subtitle):
+        case let .timeline(_, value, _, subtitle), let .readout(value, subtitle):
             ActionHubReadout(size: size, spacing: size * 0.03) {
                 Text(verbatim: value)
                     .font(.system(size: size * 0.155, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .minimumScaleFactor(0.55)
+                    .frame(maxWidth: size * 0.7)
             } detail: {
                 if let subtitle {
                     Text(verbatim: subtitle)
                         .font(.system(size: max(10, size * 0.1), weight: .medium))
                         .foregroundStyle(.secondary)
                         .truncationMode(.tail)
+                        .frame(maxWidth: size * 0.62)
                 }
             }
             .accessibilityElement(children: .combine)

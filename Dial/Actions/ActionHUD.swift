@@ -9,6 +9,7 @@ enum ActionHUD {
     case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol(SFSymbol, label: String)
     case readout(value: String, subtitle: String?)
+    case timeline(progress: Double, timecode: String, markers: [Double], subtitle: String?)
     case playback(PlaybackState)
     case mediaNotice(MediaNotice)
 
@@ -29,6 +30,10 @@ enum ActionHUD {
         case let .bipolar(progress, value):
             guard (-1 ... 1).contains(progress), !value.isEmpty else { return nil }
             return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value, label: output.displaySubtitle, bipolar: true))
+        case let .timeline(progress, timecode, markers):
+            guard (0 ... 1).contains(progress), !timecode.isEmpty, markers.count <= 96,
+                  markers.allSatisfy({ (0 ... 1).contains($0) }) else { return nil }
+            return .timeline(progress: progress, timecode: timecode, markers: markers, subtitle: output.displaySubtitle)
         case let .steps(position, count):
             guard (1 ... 36).contains(count) else { return nil }
             return .steps(symbol: action.symbol, detents: .init(position: position, count: count))

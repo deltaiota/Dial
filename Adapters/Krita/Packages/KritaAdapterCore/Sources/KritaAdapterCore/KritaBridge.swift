@@ -1,6 +1,5 @@
 import DialAdapterKit
 import Foundation
-import Network
 
 public struct KritaBridge: Sendable {
     public init() {}
@@ -60,40 +59,14 @@ public struct KritaBridge: Sendable {
     }
 
     func send(_ request: Request) async throws -> Response {
-        var data = try JSONEncoder().encode(request)
-        data.append(10)
-        let connection = NWConnection(host: .ipv4(.loopback), port: 49382, using: .tcp)
-        let timeout = Task {
-            try await Task.sleep(for: .milliseconds(900))
-            connection.cancel()
+        let response: Response
+        do {
+            response = try await DialLocalBridge.request(request, port: 49382)
+        } catch DialLocalBridge.Failure.offline {
+            throw Failure.offline
+        } catch DialLocalBridge.Failure.invalidReply {
+            throw Failure.invalidReply
         }
-        defer {
-            timeout.cancel()
-            connection.cancel()
-        }
-        let reply = try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
-                connection.start(queue: .global(qos: .userInitiated))
-                connection.send(content: data, completion: .contentProcessed { error in
-                    guard error == nil else {
-                        continuation.resume(throwing: Failure.offline)
-                        return
-                    }
-                    // The bridge closes after one newline-terminated frame, even on a protocol error.
-                    connection.receive(minimumIncompleteLength: 16384, maximumLength: 16384) { data, _, complete, error in
-                        guard error == nil, complete, let data, data.last == 10 else {
-                            continuation.resume(throwing: Failure.invalidReply)
-                            return
-                        }
-                        continuation.resume(returning: data)
-                    }
-                })
-            }
-        } onCancel: {
-            connection.cancel()
-        }
-        try Task.checkCancellation()
-        let response = try JSONDecoder().decode(Response.self, from: reply)
         guard response.pid > 0, request.pid == nil || response.pid == request.pid else { throw Failure.wrongProcess }
         guard response.ok else { throw Failure.remote(response.error ?? String(localized: "Krita operation failed.")) }
         return response

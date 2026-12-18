@@ -54,6 +54,7 @@ Typed ``DialAdapterFeedback`` has validation rules in the host:
 | `bipolar(progress:value:)` | Use `-1...1` and a nonempty readout. Negative values extend left from the top tick; positive values extend right. |
 | `steps(position:count:)` | `count` must be in `1...36`; `position` wraps modulo `count`, including negative positions. |
 | `selector(items:selectedIndex:)` | Supply 1–12 ``DialAdapterChoice`` values with nonempty localized names and symbols, and a valid zero-based index. The single choice spans 240° around twelve o'clock; multiple choices divide the ring equally, clockwise. |
+| `timeline(progress:timecode:markers:)` | Supply a nonempty timecode, confirmed playhead progress and up to 96 optional marker positions. Normalize all positions to `0...1`. |
 | `symbol` | Dial shows the action's symbol and localized action name. |
 
 Typed feedback takes precedence over `displayValue` for HUD selection. Invalid typed feedback produces no HUD, so normalize data before returning it. For operations without a suitable visualization, a localized readout is preferable to forcing a feedback type.
@@ -80,6 +81,17 @@ let pan = DialAdapterOutput(
 ```
 
 The handler decides when to request `.detent`: crossing or reaching neutral once is useful, but leaving zero or wrapping at the opposite end is not a second crossing.
+
+### Show a timeline
+
+Normalize against the **last addressable frame**, not the exclusive end. Subtract the start frame first, and use zero for a single frame. Read back the playhead after a seek. Preserve the editor’s exact timecode (including the drop-frame separator) and use `displaySubtitle` for the current marker name or frame rate. Markers are visual hints, not the navigation index: retain the full list in the adapter even when sampling ticks for display.
+
+```swift
+let playhead = DialAdapterOutput(
+    displaySubtitle: String(localized: "Intro"),
+    feedback: .timeline(progress: 0.25, timecode: "01:01:00;02", markers: [0.25, 0.6])
+)
+```
 
 ## Report failures
 

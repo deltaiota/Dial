@@ -26,6 +26,8 @@ public enum DialAdapterFeedback: Codable, Equatable, Sendable {
     case gauge(progress: Double, value: String)
     /// Signed progress from −1 to 1. Zero is at twelve o’clock; positive values extend clockwise.
     case bipolar(progress: Double, value: String)
+    /// A confirmed playhead and up to 96 marker positions, each normalized to 0...1.
+    case timeline(progress: Double, timecode: String, markers: [Double] = [])
     case steps(position: Int, count: Int)
     case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol

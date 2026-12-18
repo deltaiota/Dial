@@ -26,6 +26,8 @@ struct ActionTrack: View {
                     fill: gauge.muted ? AnyShapeStyle(Color.secondary) : accent
                 )
             }
+        case let .timeline(progress, _, markers, _):
+            TimelineArc(progress: progress, markers: markers, track: track, fill: accent)
         case let .playback(state):
             ActionHubArc(progress: state.position / state.duration, track: track, fill: accent)
         case let .steps(_, detents):
@@ -33,6 +35,44 @@ struct ActionTrack: View {
         case .color, .selector, .symbol, .readout, .mediaNotice:
             EmptyView()
         }
+    }
+}
+
+private struct TimelineArc: View {
+    let progress: Double
+    let markers: [Double]
+    let track: Color
+    let fill: AnyShapeStyle
+
+    var body: some View {
+        Canvas { context, size in
+            let radius = size.width / 2
+            let center = CGPoint(x: radius, y: radius)
+            func angle(_ fraction: Double) -> Angle { .degrees(135 + 270 * fraction) }
+            func point(_ fraction: Double, scale: Double) -> CGPoint {
+                let radians = angle(fraction).radians
+                return .init(x: radius * (1 + scale * cos(radians)), y: radius * (1 + scale * sin(radians)))
+            }
+            func arc(_ fraction: Double) -> Path {
+                Path { path in
+                    path.addArc(center: center, radius: radius, startAngle: angle(0), endAngle: angle(fraction), clockwise: false)
+                }
+            }
+            let stroke = StrokeStyle(lineWidth: radius * 0.085, lineCap: .round)
+            context.stroke(arc(1), with: .color(track), style: stroke)
+            if progress > 0 { context.stroke(arc(progress), with: .style(fill), style: stroke) }
+            var ticks = Path()
+            for marker in markers {
+                ticks.move(to: point(marker, scale: 1.09))
+                ticks.addLine(to: point(marker, scale: 1.16))
+            }
+            context.stroke(ticks, with: .color(.primary.opacity(0.8)), style: .init(lineWidth: max(1.5, radius * 0.035), lineCap: .round))
+            let position = point(progress, scale: 1)
+            let dot = Path(ellipseIn: CGRect(origin: position, size: .zero).insetBy(dx: -radius * 0.1, dy: -radius * 0.1))
+            context.fill(dot, with: .style(fill))
+            context.stroke(dot, with: .color(.primary), lineWidth: 1.5)
+        }
+        .transaction { $0.animation = nil }
     }
 }
 

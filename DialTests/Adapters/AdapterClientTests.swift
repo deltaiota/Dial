@@ -29,6 +29,16 @@ struct AdapterClientTests {
         #expect(transport.requests.last == .endSession)
     }
 
+    @Test func rejectedHandshakeShowsTheAdaptersExplanation() async {
+        let failure = DialAdapterFailure(code: "protocol-version", message: "Incompatible Dial adapter version.", isRecoverable: false)
+        let transport = MockAdapterTransport(metadataResponse: .failure(failure))
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        await client.connect()
+        #expect(client.state == .failed(failure.message))
+        #expect(client.metadata == nil)
+        #expect(transport.didInvalidate)
+    }
+
     @Test func invalidMetadataResponseFailsConnection() async {
         let transport = MockAdapterTransport(metadataResponse: .acknowledged)
         let client = AdapterClient(id: "test.adapter", transport: transport)
@@ -84,13 +94,13 @@ struct AdapterClientTests {
         )
         let client = AdapterClient(
             id: "test.adapter",
-            providerName: "Dial Editor Adapter",
+            providerName: "Dial for Editor",
             transport: MockAdapterTransport(metadataResponse: .metadata(metadata))
         )
         await client.connect()
 
         let action = try #require(ActionProviderCatalog.providers(adapters: [client]).last?.actions.first)
-        #expect(ActionProviderCatalog.providers(adapters: [client]).last?.name == "Dial Editor Adapter")
+        #expect(ActionProviderCatalog.providers(adapters: [client]).last?.name == "Dial for Editor")
 
         #expect(action.defaultApplicationCompatibility == .init(
             mode: .whitelist,
@@ -103,7 +113,7 @@ struct AdapterClientTests {
         #expect(action.clickPolicy == .additiveDoubleClick)
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
-        #expect(item.providerName == "Dial Editor Adapter")
+        #expect(item.providerName == "Dial for Editor")
         #expect(item.symbol == .filmStack)
         #expect(item.version == "1.0")
         #expect(item.actionCount == 1)

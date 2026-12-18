@@ -49,11 +49,15 @@ final class AdapterClient: Identifiable {
                 .metadata(protocolVersion: DialAdapterKit.protocolVersion)
             )
             guard generation == lifecycleGeneration else { return }
-            guard case let .metadata(metadata) = response else {
+            switch response {
+            case let .metadata(metadata):
+                self.metadata = metadata
+                state = .ready
+            case let .failure(failure):
+                throw AdapterHostError.remote(failure.message)
+            default:
                 throw AdapterHostError.invalidResponse
             }
-            self.metadata = metadata
-            state = .ready
         } catch {
             guard generation == lifecycleGeneration else { return }
             failConnection(with: error)
@@ -120,6 +124,7 @@ final class AdapterClient: Identifiable {
     private func failConnection(with error: Error) {
         lifecycleGeneration &+= 1
         transport.invalidate()
+        metadata = nil
         latestOutput = nil
         state = .failed(error.localizedDescription)
     }

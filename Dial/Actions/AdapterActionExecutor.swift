@@ -109,7 +109,14 @@ final class AdapterActionExecutor {
             let adapter = try await prepareAdapter(configuration)
             guard generation == self.generation else { return }
             if let output = try await adapter.handle(event), generation == self.generation {
-                if feedback == feedbackGeneration { outputHandler?(output) }
+                if feedback == feedbackGeneration {
+                    let allowsGaugePulse: Bool = if case .rotation = event, case .none = output.haptic {
+                        hapticsEnabled
+                    } else {
+                        false
+                    }
+                    outputHandler?(output, allowsGaugePulse)
+                }
                 apply(output, hapticsEnabled: hapticsEnabled && feedback == feedbackGeneration)
             }
         } catch {

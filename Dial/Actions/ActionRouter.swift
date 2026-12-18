@@ -55,10 +55,16 @@ final class ActionRouter {
             guard let self else { return }
             guard let output else {
                 self.adapterReadout = nil
+                self.lastAdapterGauge = nil
                 return
             }
             guard let currentAction, let hud = ActionHUD.adapter(output, action: currentAction) else { return }
             if case .readout = hud { self.adapterReadout = hud } else { self.adapterReadout = nil }
+            if case let .gauge(gauge) = hud {
+                let previous = lastAdapterGauge?.style == gauge.style ? lastAdapterGauge?.value : nil
+                self.lastAdapterGauge = (gauge.style, gauge.value)
+                if allowsGaugePulse, gauge.reachedDetent(from: previous) { self.device.playSteppedHaptic() }
+            }
             presentation?.showHUD(hud)
         }
         reloadActions()

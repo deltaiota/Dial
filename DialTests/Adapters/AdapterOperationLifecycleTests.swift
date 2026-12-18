@@ -8,6 +8,23 @@ import Testing
 
 @MainActor
 struct AdapterOperationLifecycleTests {
+    @Test func historyMatchesTheMenuShortcutNotItsLocalizedTitle() {
+        typealias Command = EditHistoryController.Command
+        let key = UInt16(kVK_ANSI_Z)
+        #expect(Command(.keyChord(keyCode: key, modifiers: DialKeyModifiers.command.rawValue)) == .undo)
+        let redo: DialKeyModifiers = [.command, .shift]
+        #expect(Command(.keyChord(keyCode: key, modifiers: redo.rawValue)) == .redo)
+        #expect(Command(.keyChord(keyCode: key, modifiers: DialKeyModifiers.control.rawValue)) == nil)
+        #expect(Command(.keyChord(keyCode: UInt16(kVK_ANSI_Y), modifiers: redo.rawValue)) == nil)
+        #expect(Command(character: "Z", virtualKey: nil, modifiers: 0) == .undo)
+        #expect(Command(character: "z", virtualKey: nil, modifiers: 1) == .redo)
+        #expect(Command(character: nil, virtualKey: kVK_ANSI_Z, modifiers: 1) == .redo)
+        #expect(Command(character: "y", virtualKey: kVK_ANSI_Z, modifiers: 0) == nil)
+        for flags in [2, 4, 8, 9] {
+            #expect(Command(character: "Z", virtualKey: nil, modifiers: flags) == nil)
+        }
+    }
+
     @Test(arguments: [false, true]) func historyShortcutHoldsAndReleasesOnlyItsOwnModifiers(redo: Bool) throws {
         var events: [CGEvent] = []
         let modifiers: DialKeyModifiers = redo ? [.command, .shift] : .command

@@ -8,14 +8,20 @@ enum SystemKeyController {
         guard CGPreflightPostEventAccess() else { return false }
         switch hostAction {
         case let .keyChord(keyCode, modifiers):
-            return sendChord(keyCode, modifiers: .init(rawValue: modifiers)) { $0.postToPid(pid) }
+            let flags = DialKeyModifiers(rawValue: modifiers)
+            if EditHistoryController.Command(hostAction) != nil {
+                // Editors without a native menu may handle shortcuts only on the normal key event path.
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
+                return sendChord(keyCode, modifiers: flags) { $0.post(tap: .cghidEventTap) }
+            }
+            return sendChord(keyCode, modifiers: flags) { $0.postToPid(pid) }
         case let .auxiliaryKey(key):
             postAuxiliaryKey(key)
             return true
         }
     }
 
-    /// Some editors track flagsChanged separately from keyDown. Keep the chord private to one process.
+    /// Some editors track flagsChanged separately from keyDown.
     static func sendChord(_ key: CGKeyCode, modifiers: DialKeyModifiers, post: (CGEvent) -> Void) -> Bool {
         guard let source = CGEventSource(stateID: .privateState) else { return false }
         var flags: CGEventFlags = []

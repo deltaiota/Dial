@@ -113,10 +113,17 @@ final class AdapterActionExecutor {
             if let output = try await adapter.handle(event), generation == self.generation {
                 if let command = output.hostAction {
                     guard let targetPID, NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else { return }
-                    guard systemExecutor.perform(command, targeting: targetPID) else {
-                        if feedback == feedbackGeneration {
-                            outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: #tk("Accessibility access")), false)
-                        }
+                    let result = await systemExecutor.perform(command, targeting: targetPID) { [weak self] in
+                        self?.generation == generation && NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID
+                    }
+                    guard generation == self.generation else { return }
+                    switch result {
+                    case .dispatched: break
+                    case .cancelled: return
+                    case .disabled, .failed, .needsAccess:
+                        guard feedback == feedbackGeneration else { return }
+                        let subtitle = result == .needsAccess ? #tk("Accessibility access") : output.symbolOverride?.name
+                        outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: subtitle), false)
                         return
                     }
                 }

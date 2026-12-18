@@ -66,7 +66,7 @@ Adapters can request continuous input, explicitly opt into coalescing adjacent s
 
 Third-party adapters display **Dial for <Product>**. Keep the `Dial<Product>Adapter` scheme and module, the registered bundle IDs and the short metadata name independent of that label. **The Phonebook** (`DialCommonAdapter`) groups optional general actions. The standalone Counter template remains an SDK example, not a dependency of the official extension.
 
-An adapter shortcut belongs to the foreground process that began its session. If focus changes before a reply, discard the shortcut. Send modifier changes and the key pair to that process, not to the global keyboard stream. The HUD can show a separate symbol for each direction without renaming the selected action.
+An adapter shortcut belongs to the foreground process that began its session. Discard it if focus changes before dispatch. For Undo and Redo, prefer the app’s native menu command, identified by its shortcut rather than a translated title. Only fall back to keyboard input when no matching item is exposed. Never retry a disabled command or an ambiguous menu press: one detent must not undo twice. Other chords target the session process directly.
 
 ### Krita Bridge
 

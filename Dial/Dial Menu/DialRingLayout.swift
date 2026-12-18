@@ -7,7 +7,6 @@ nonisolated struct DialRingLayout {
 
     let count: Int
     let slots: Int
-    let visible: Range<Int>
     let selectedIndex: Int
     let position: Int
     let mode: DialMenuRotationMode
@@ -18,52 +17,40 @@ nonisolated struct DialRingLayout {
         self.selectedIndex = selectedIndex
         self.position = position
         self.mode = mode
-        let length = count > slots ? slots - 1 : slots
-        let first = min(max(0, selectedIndex - length / 2), count - length)
-        self.visible = first ..< first + length
     }
 
-    var hasPortal: Bool { visible.count < slots }
+    var hasPortal: Bool { count > Self.maxSlots }
 
     struct Placement {
         let degrees: Double
         let depth: Int
-        var seam: Int = 0
     }
 
-    /// Map the hidden interval onto the spare slot from both ends. Even when
-    /// there are only two or three hidden items, no icon is shown twice.
+    /// Keep seven full-size neighbors around the selection. The two nearest
+    /// hidden neighbors on either side fold into the unused opposite slot.
     func placement(for index: Int) -> Placement? {
-        let direction = mode == .dialPan ? -1.0 : 1.0
-        if visible.contains(index) {
-            return Placement(degrees: direction * Double(index - selectedIndex) * 360 / Double(slots), depth: 0)
+        guard hasPortal else { return nil }
+        let unwrappedIndex = Self.nearestPosition(index: index, count: count, relativeTo: position)
+        let offset = unwrappedIndex - position
+        let steps = abs(offset)
+        let distance: Double
+        switch steps {
+        case 0 ... 2: distance = Double(steps) * 45
+        case 3: distance = 128
+        case 4: distance = 161
+        case 5: distance = steps * 2 == count ? 180 : 174
+        default: return nil
         }
-        let hidden = count - visible.count
-        let offset = (index - visible.upperBound + count) % count
-        let depth = min(offset, hidden - 1 - offset) + 1
-        guard depth <= 2 else { return nil }
-        let distance = offset == hidden - 1 - offset ? 0.0 : (depth == 1 ? 19.0 : 6.0)
-        // Keep the leading edge on the negative turn so an icon entering or
-        // leaving the window travels a few degrees, never the long way around.
-        let leading = offset >= hidden / 2
-        let center = Double(visible.upperBound - selectedIndex) * 45
-        return Placement(
-            degrees: direction * (center + (leading ? distance - 360 : -distance)), depth: depth,
-            seam: leading && index >= visible.upperBound ? -1 : !leading && index < visible.lowerBound ? 1 : 0
-        )
+        // A logical lap crosses the portal once, even when the item count isn't a multiple of eight.
+        let laps = (unwrappedIndex - index) / count
+        let degrees = Double(offset.signum()) * distance - Double(laps) * 360
+        return Placement(degrees: mode == .dialPan ? -degrees : degrees, depth: max(0, steps - 3))
     }
 
     func item(at slot: Int) -> Int? {
+        guard !hasPortal, slots > 0 else { return nil }
         let logical = mode == .dialPan ? -slot : slot
-        let firstPosition = position - selectedIndex + visible.lowerBound
-        let distance = ((logical - firstPosition) % slots + slots) % slots
-        return distance < visible.count ? visible.lowerBound + distance : nil
-    }
-
-    /// Relative to the fan, independent of the number of completed turns.
-    var portalOffset: Double {
-        let distance = visible.upperBound - selectedIndex
-        return Double(mode == .dialPan ? slots - distance : distance) * 360 / Double(slots)
+        return ((logical - position + selectedIndex) % slots + slots) % slots
     }
 
     static func nearestPosition(index: Int, count: Int, relativeTo position: Int) -> Int {

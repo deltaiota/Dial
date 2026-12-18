@@ -261,18 +261,17 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                             .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
                             .frame(width: 24, height: 24)
                             .scaleEffect(depth == 0 ? 1 : depth == 1 ? 0.78 : 0.5)
+                            .blur(radius: depth == 0 ? 0 : CGFloat(depth) * 1.5)
                             .opacity(depth == 0 ? 1 : depth == 1 ? 0.62 : 0.28)
                             .rotationEffect(.degrees(-angle))
                             .offset(x: radius)
                             .rotationEffect(.degrees(angle))
-                            .id(placement.seam)
                             .transition(.opacity)
                             .accessibilityLabel(Text(verbatim: item.name))
                             .accessibilityHidden(depth > 0)
                     }
                 }
                 .id(layout.mode)
-                .id(layout.position - layout.selectedIndex)
                 .transition(.opacity)
             } else {
                 ZStack {

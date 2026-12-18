@@ -8,31 +8,57 @@ import Testing
 
 @MainActor
 struct AdapterOperationLifecycleTests {
-    @Test func historyMatchesTheMenuShortcutNotItsLocalizedTitle() {
-        typealias Command = EditHistoryController.Command
+    @Test func batchedUndoAndRedoUseOneMatchedKeyPairPerStepInOrder() throws {
+        var keys = [CGEvent]()
+        let now: UInt64 = 1_000_000_000
         let key = UInt16(kVK_ANSI_Z)
-        #expect(Command(.keyChord(keyCode: key, modifiers: DialKeyModifiers.command.rawValue)) == .undo)
-        let redo: DialKeyModifiers = [.command, .shift]
-        #expect(Command(.keyChord(keyCode: key, modifiers: redo.rawValue)) == .redo)
-        #expect(Command(.keyChord(keyCode: key, modifiers: DialKeyModifiers.control.rawValue)) == nil)
-        #expect(Command(.keyChord(keyCode: UInt16(kVK_ANSI_Y), modifiers: redo.rawValue)) == nil)
-        #expect(Command(character: "Z", virtualKey: nil, modifiers: 0) == .undo)
-        #expect(Command(character: "z", virtualKey: nil, modifiers: 1) == .redo)
-        #expect(Command(character: nil, virtualKey: kVK_ANSI_Z, modifiers: 1) == .redo)
-        #expect(Command(character: "y", virtualKey: kVK_ANSI_Z, modifiers: 0) == nil)
-        for flags in [2, 4, 8, 9] {
-            #expect(Command(character: "Z", virtualKey: nil, modifiers: flags) == nil)
+        for delta in [-2, 1, -1, 2] {
+            let flags: DialKeyModifiers = delta > 0 ? [.command, .shift] : .command
+            let action = DialAdapterHostAction.keyChord(keyCode: key, modifiers: flags.rawValue)
+            let turn = DialAdapterEvent.rotation(delta: delta, velocity: 0, isPressed: false, timestamp: now)
+            let shortcut = try #require(EditHistoryShortcut(action, event: turn, mode: .stepped))
+            try #require(shortcut.dispatch(now: { now }, isCurrent: { true }, post: { keys.append($0) }))
         }
+        let undo: CGEventFlags = .maskCommand
+        let redo: CGEventFlags = [.maskCommand, .maskShift]
+        let sequence = [undo, undo, redo, undo, redo, redo]
+        #expect(keys.map(\.flags) == sequence.flatMap { [$0, $0] })
+        #expect(keys.map(\.type) == sequence.flatMap { _ in [CGEventType.keyDown, .keyUp] })
+        #expect(keys.allSatisfy { $0.getIntegerValueField(.keyboardEventKeycode) == kVK_ANSI_Z })
     }
 
-    @Test(arguments: [false, true]) func historyShortcutHoldsAndReleasesOnlyItsOwnModifiers(redo: Bool) throws {
+    @Test func staleHistoryDoesNotReplayOrCrossIntoAnotherApp() throws {
+        let event = DialAdapterEvent.rotation(delta: -3, velocity: 0, isPressed: false, timestamp: 1)
+        let command = DialAdapterHostAction.keyChord(keyCode: UInt16(kVK_ANSI_Z), modifiers: DialKeyModifiers.command.rawValue)
+        let shortcut = try #require(EditHistoryShortcut(command, event: event, mode: .stepped))
+        var keys = [CGEventType]()
+        #expect(!shortcut.dispatch(now: { 300_000_000 }, isCurrent: { true }, post: { keys.append($0.type) }))
+        #expect(keys.isEmpty)
+        #expect(!shortcut.dispatch(now: { 2 }, isCurrent: { keys.isEmpty }, post: { keys.append($0.type) }))
+        #expect(keys == [.keyDown, .keyUp])
+    }
+
+    @Test func continuousHistoryAndUnrelatedCommandsDoNotExpandIntoMultipleEdits() throws {
+        let event = DialAdapterEvent.rotation(delta: -90, velocity: 0, isPressed: false, timestamp: 1)
+        let command = DialAdapterHostAction.keyChord(keyCode: UInt16(kVK_ANSI_Z), modifiers: DialKeyModifiers.command.rawValue)
+        let shortcut = try #require(EditHistoryShortcut(command, event: event, mode: .continuous))
+        var keys = [CGEventType]()
+        try #require(shortcut.dispatch(now: { 2 }, isCurrent: { true }, post: { keys.append($0.type) }))
+        #expect(keys == [.keyDown, .keyUp])
+        let controlZ = DialAdapterHostAction.keyChord(keyCode: UInt16(kVK_ANSI_Z), modifiers: DialKeyModifiers.control.rawValue)
+        #expect(EditHistoryShortcut(controlZ, event: event, mode: .stepped) == nil)
+        let other = DialAdapterHostAction.keyChord(keyCode: UInt16(kVK_ANSI_Y), modifiers: DialKeyModifiers.command.rawValue)
+        #expect(EditHistoryShortcut(other, event: event, mode: .stepped) == nil)
+    }
+
+    @Test(arguments: [false, true]) func targetedChordHoldsAndReleasesOnlyItsOwnModifiers(redo: Bool) throws {
         var events: [CGEvent] = []
         let modifiers: DialKeyModifiers = redo ? [.command, .shift] : .command
         let expected: CGEventFlags = redo ? [.maskCommand, .maskShift] : .maskCommand
-        try #require(SystemKeyController.sendChord(CGKeyCode(kVK_ANSI_Z), modifiers: modifiers) { events.append($0) })
+        try #require(SystemKeyController.sendChord(CGKeyCode(kVK_Tab), modifiers: modifiers) { events.append($0) })
         let strokes = events.filter { $0.type == .keyDown || $0.type == .keyUp }
         #expect(strokes.map(\.type) == [.keyDown, .keyUp])
-        #expect(strokes.allSatisfy { $0.flags == expected && $0.getIntegerValueField(.keyboardEventKeycode) == kVK_ANSI_Z })
+        #expect(strokes.allSatisfy { $0.flags == expected && $0.getIntegerValueField(.keyboardEventKeycode) == kVK_Tab })
         let flags = events.filter { $0.type == .flagsChanged }.map(\.flags)
         #expect(flags == (redo ? [.maskCommand, expected, .maskCommand, []] : [.maskCommand, []]))
         #expect(events.last?.flags == [])

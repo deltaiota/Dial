@@ -4,17 +4,16 @@ import DialAdapterKit
 
 @MainActor
 enum SystemKeyController {
-    static func perform(_ hostAction: DialAdapterHostAction, targeting pid: pid_t) -> Bool {
-        guard CGPreflightPostEventAccess() else { return false }
+    static func perform(
+        _ hostAction: DialAdapterHostAction, targeting pid: pid_t,
+        event: DialAdapterEvent, mode: DialAdapterRotationMode
+    ) -> Bool {
+        if let history = EditHistoryShortcut(hostAction, event: event, mode: mode) {
+            return history.dispatch(isCurrent: { NSWorkspace.shared.frontmostApplication?.processIdentifier == pid })
+        }
         switch hostAction {
         case let .keyChord(keyCode, modifiers):
-            let flags = DialKeyModifiers(rawValue: modifiers)
-            if EditHistoryController.Command(hostAction) != nil {
-                // Editors without a native menu may handle shortcuts only on the normal key event path.
-                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
-                return sendChord(keyCode, modifiers: flags) { $0.post(tap: .cghidEventTap) }
-            }
-            return sendChord(keyCode, modifiers: flags) { $0.postToPid(pid) }
+            return sendChord(keyCode, modifiers: .init(rawValue: modifiers)) { $0.postToPid(pid) }
         case let .auxiliaryKey(key):
             postAuxiliaryKey(key)
             return true
@@ -101,20 +100,21 @@ enum SystemKeyController {
     }
 
     static func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
-        /// A fresh source per edge matches the last proven Mission controller's
-        /// Command-Tab sequence; do not consolidate these events onto one source.
-        func post(isDown: Bool) {
-            guard let source = CGEventSource(stateID: .hidSystemState),
-                  let event = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: isDown)
-            else {
-                return
-            }
-            event.flags = flags
-            event.post(tap: .cghidEventTap)
-        }
+        _ = sendKey(keyCode, flags: flags) { $0.post(tap: .cghidEventTap) }
+    }
 
-        post(isDown: true)
-        post(isDown: false)
+    static func sendKey(_ keyCode: CGKeyCode, flags: CGEventFlags, post: (CGEvent) -> Void) -> Bool {
+        /// Command-Tab needs a fresh HID source per edge. Prepare both before sending either.
+        func event(down: Bool) -> CGEvent? {
+            guard let source = CGEventSource(stateID: .hidSystemState) else { return nil }
+            return CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: down)
+        }
+        guard let down = event(down: true), let up = event(down: false) else { return false }
+        down.flags = flags
+        up.flags = flags
+        post(down)
+        post(up)
+        return true
     }
 
     static func postModifier(

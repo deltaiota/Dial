@@ -8,7 +8,6 @@ final class AdapterActionExecutor {
     var outputHandler: ((DialAdapterOutput?, Bool) -> Void)?
 
     private let registry: AdapterRegistry
-    private let systemExecutor: SystemActionExecutor
     private let device: SurfaceDialDevice
     private var activeAdapter: AdapterClient?
     private var activeAction: DialAction.AdapterConfiguration?
@@ -25,11 +24,9 @@ final class AdapterActionExecutor {
 
     init(
         registry: AdapterRegistry = .shared,
-        systemExecutor: SystemActionExecutor,
         device: SurfaceDialDevice = .shared
     ) {
         self.registry = registry
-        self.systemExecutor = systemExecutor
         self.device = device
     }
 
@@ -113,19 +110,12 @@ final class AdapterActionExecutor {
             if let output = try await adapter.handle(event), generation == self.generation {
                 if let command = output.hostAction {
                     guard let targetPID, NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else { return }
-                    let result = await systemExecutor.perform(command, targeting: targetPID) { [weak self] in
-                        self?.generation == generation && NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID
-                    }
-                    guard generation == self.generation else { return }
-                    switch result {
-                    case .dispatched: break
-                    case .cancelled: return
-                    case .disabled, .failed, .needsAccess:
+                    guard CGPreflightPostEventAccess() else {
                         guard feedback == feedbackGeneration else { return }
-                        let subtitle = result == .needsAccess ? #tk("Accessibility access") : output.symbolOverride?.name
-                        outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: subtitle), false)
+                        outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: #tk("Accessibility access")), false)
                         return
                     }
+                    guard SystemKeyController.perform(command, targeting: targetPID, event: event, mode: configuration.rotationMode) else { return }
                 }
                 if feedback == feedbackGeneration {
                     let allowsGaugePulse: Bool = if case .rotation = event, case .none = output.haptic {

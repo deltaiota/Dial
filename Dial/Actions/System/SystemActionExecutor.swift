@@ -1,6 +1,5 @@
 import AppKit
 import Defaults
-import DialAdapterKit
 
 @MainActor
 final class SystemActionExecutor {
@@ -13,7 +12,6 @@ final class SystemActionExecutor {
     var onHUDChange: ((ActionHUD?) -> Void)?
     private var stepPosition = 0
     private let applications: ApplicationsActionController
-    private let history = EditHistoryController()
 
     init(
         device: SurfaceDialDevice = .shared,
@@ -93,26 +91,5 @@ final class SystemActionExecutor {
         media.cancel()
         scroll.cancel()
         applications.cancel()
-    }
-
-    enum HostResult {
-        case dispatched, disabled, failed, needsAccess, cancelled
-    }
-
-    func perform(
-        _ hostAction: DialAdapterHostAction, targeting pid: pid_t,
-        ifCurrent: @escaping @MainActor @Sendable () -> Bool
-    ) async -> HostResult {
-        if let command = EditHistoryController.Command(hostAction), AXIsProcessTrusted() {
-            switch await history.perform(command, in: pid, ifCurrent: ifCurrent) {
-            case .performed: return .dispatched
-            case .disabled: return .disabled
-            case .failed: return .failed
-            case .cancelled: return .cancelled
-            case .noMenuItem: break
-            }
-        }
-        guard ifCurrent() else { return .cancelled }
-        return SystemKeyController.perform(hostAction, targeting: pid) ? .dispatched : .needsAccess
     }
 }

@@ -40,7 +40,7 @@ Use input descriptions that agree with the events the handler actually accepts. 
 
 Return ``DialAdapterResponse/handled(_:)`` with ``DialAdapterOutput`` for a successful, visible operation. Dial handles these fields independently:
 
-- `hostAction` asks Dial to synthesize a ``DialAdapterHostAction`` outside the sandbox.
+- `hostAction` asks Dial to synthesize a ``DialAdapterHostAction`` outside the sandbox. For a stepped rotation requesting ⌘Z or ⇧⌘Z, Dial sends the shortcut once per step to the focused editor. Reaching the end of the editor’s history is a no-op; Dial cannot inspect the result.
 - `haptic` requests `none`, `detent`, `confirmation`, or `error`. User and action haptic settings can suppress it, so never rely on haptics as the only confirmation.
 - `feedback` selects a typed HUD presentation.
 - When `feedback` is `nil`, a nonempty `displayValue` creates a readout and `displaySubtitle` supplies its secondary label.

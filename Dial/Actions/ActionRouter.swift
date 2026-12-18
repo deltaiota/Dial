@@ -44,10 +44,7 @@ final class ActionRouter {
         let systemExecutor = systemExecutor ?? SystemActionExecutor(device: device)
         self.systemExecutor = systemExecutor
         self.device = device
-        self.adapterExecutor = AdapterActionExecutor(
-            systemExecutor: systemExecutor,
-            device: device
-        )
+        self.adapterExecutor = AdapterActionExecutor(device: device)
         systemExecutor.onHUDChange = { [weak self] hud in
             self?.presentation?.showHUD(hud)
         }

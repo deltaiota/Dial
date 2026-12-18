@@ -266,7 +266,7 @@ final class DialGestureRecognizer {
     private func updateMenuRotation(_ delta: Int) {
         let sensitivity = min(max(menuSensitivityProvider?() ?? 2, 0.1), 10)
         menuRotationDegrees += Double(delta) * sensitivity
-        let stepDegrees = 360.0 / Double(max(menuActionCount, 1))
+        let stepDegrees = DialMenuGeometry.stepAngle(actionCount: menuActionCount)
         let steps = Int(menuRotationDegrees / stepDegrees)
         guard steps != 0 else { return }
 

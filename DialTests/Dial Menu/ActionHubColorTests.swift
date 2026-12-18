@@ -83,4 +83,43 @@ struct ActionHubColorTests {
         selection.compare(false)
         #expect(selection.original == nil)
     }
+
+    @Test func selectionFanKeepsItsExistingValuePositionsAndClampsEndpoints() {
+        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .hue, fraction: 0) == -90)
+        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .hue, fraction: 1) == 270)
+        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .red, fraction: -1) == 126)
+        #expect(ActionHubColorRingGeometry.selectionFanMarkerAngle(channel: .red, fraction: 2) == 414)
+    }
+
+    @Test(arguments: [0.0, 0.25, 0.5, 0.75, 1.0])
+    func boundedDialPanTurnsClockwiseAndSamplesTheSelectedValue(_ fraction: Double) {
+        let rotation = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .red, fraction: fraction)
+        #expect(rotation == -144 + 288 * fraction)
+        #expect(abs(reversedRampSample(channel: .red, rotation: rotation) - fraction) < 0.000_001)
+    }
+
+    @Test func dialPanClampsBoundedValuesAndKeepsHueCrossingsContinuous() {
+        #expect(ActionHubColorRingGeometry.dialPanTrackRotation(channel: .alpha, fraction: -1) == -144)
+        #expect(ActionHubColorRingGeometry.dialPanTrackRotation(channel: .alpha, fraction: 2) == 144)
+
+        let beforeCrossing = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.99)
+        let wrappedTarget = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.01)
+        let afterCrossing = DialMenuGeometry.nearestEquivalentAngle(wrappedTarget, relativeTo: beforeCrossing)
+        #expect(abs(afterCrossing - 363.6) < 0.000_001)
+        #expect(abs(reversedRampSample(channel: .hue, rotation: afterCrossing) - 0.01) < 0.000_001)
+
+        let reverseTarget = ActionHubColorRingGeometry.dialPanTrackRotation(channel: .hue, fraction: 0.99)
+        let reverseCrossing = DialMenuGeometry.nearestEquivalentAngle(reverseTarget, relativeTo: wrappedTarget)
+        #expect(abs(reverseCrossing + 3.6) < 0.000_001)
+    }
+
+    private func reversedRampSample(channel: HubColor.Channel, rotation: Double) -> Double {
+        let start = ActionHubColorRingGeometry.startAngle(for: channel)
+        let span = ActionHubColorRingGeometry.span(for: channel)
+        var clockwisePosition = (-90 - rotation - start).truncatingRemainder(dividingBy: 360)
+        if clockwisePosition < 0 { clockwisePosition += 360 }
+        let rampPosition = clockwisePosition / span
+        let sample = 1 - rampPosition
+        return channel == .hue && sample == 1 ? 0 : sample
+    }
 }

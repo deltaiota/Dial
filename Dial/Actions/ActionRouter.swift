@@ -141,11 +141,7 @@ final class ActionRouter {
         adapterExecutor.endSession()
         systemExecutor.cancelAll()
         inputTransformer.reset()
-        let count = actions.count
-        let direct = index - selectedIndex
-        let forward = direct >= 0 ? direct : direct + count
-        let backward = direct <= 0 ? direct : direct - count
-        selectionPosition += abs(forward) <= abs(backward) ? forward : backward
+        selectionPosition = DialRingLayout.nearestPosition(index: index, count: actions.count, relativeTo: selectionPosition)
         selectedIndex = index
         Defaults[.currentActionID] = id
     }
@@ -173,10 +169,14 @@ final class ActionRouter {
         let configuredIDs = activeApplicationBundleIdentifier
             .flatMap { Defaults[.applicationActionIDs][$0] }
             ?? Defaults[.activeActionIDs]
-        actions = configuredIDs.compactMap { id in
-            catalog.first(where: { $0.id == id })
+        var available: [DialAction] = []
+        available.reserveCapacity(min(configuredIDs.count, DialRingLayout.capacity))
+        for id in configuredIDs {
+            guard let action = catalog.first(where: { $0.id == id }), isActionAvailable(action) else { continue }
+            available.append(action)
+            if available.count == DialRingLayout.capacity { break }
         }
-        .filter(isActionAvailable)
+        actions = available
 
         if let currentID = Defaults[.currentActionID],
            let index = actions.firstIndex(where: { $0.id == currentID }) {

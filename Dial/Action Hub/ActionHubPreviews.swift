@@ -9,6 +9,7 @@
         @Bindable var model: DialInputInspectorModel
         @Default(.dialMenuStageSize) private var size
         @Default(.dialMenuThickness) private var thickness
+        @Default(.dialMenuRotationMode) private var rotationMode
         @Default(.steppedActionStepsPerRotation) private var steps
         @State private var simulatePress = false
 
@@ -27,7 +28,7 @@
                 HStack(spacing: 24) {
                     stage(.symbol(pressed ? .backwardEndFill : .forwardEndFill, label: pressed ? #tk("Previous track") : #tk("Next track")))
                     ZStack {
-                        ActionHubExpandedStage(size: size, thickness: thickness, hud: color, isPresented: true) {}
+                        ActionHubExpandedStage(size: size, thickness: thickness, hud: color, isPresented: true, rotationMode: rotationMode) {}
                         stage(color)
                     }
                     if pressed {
@@ -127,6 +128,28 @@
                     hud: .selector(items: Array(tools.prefix(count)), selectedIndex: 0)
                 )
             }
+        }
+        .padding(24)
+    }
+
+    #Preview("Portal") {
+        @Previewable @State var position = 9.0
+        let symbols: [SFSymbol] = [
+            ._1Circle, ._2Circle, ._3Circle, ._4Circle, ._5Circle, ._6Circle, ._7Circle, ._8Circle,
+            ._9Circle, ._10Circle, ._11Circle, ._12Circle, ._13Circle, ._14Circle, ._15Circle, ._16Circle
+        ]
+        let items = symbols.enumerated().map { DialAdapterChoice(name: ($0.offset + 1).formatted(), symbol: $0.element) }
+        let index = Int(position) % items.count
+        VStack {
+            HStack {
+                ForEach(DialMenuRotationMode.allCases, id: \.self) { mode in
+                    DialMenuContentView(
+                        actions: [], selectedIndex: 0, selectionPosition: 0, selectorPosition: Int(position), rotationMode: mode,
+                        hud: .selector(items: items, selectedIndex: index)
+                    )
+                }
+            }
+            Slider(value: $position, in: 0 ... 31, step: 1) { Text("Selection") }
         }
         .padding(24)
     }

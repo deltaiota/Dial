@@ -29,6 +29,7 @@ nonisolated enum SettingsPreviewModel {
         if selectedID == nil, let mockedApplicationBundleIdentifier {
             actions.removeAll { !$0.isCompatible(with: mockedApplicationBundleIdentifier) }
         }
+        if actions.count > DialRingLayout.capacity { actions.removeLast(actions.count - DialRingLayout.capacity) }
         return actions
     }
 }

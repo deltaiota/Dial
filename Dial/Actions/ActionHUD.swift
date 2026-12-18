@@ -21,7 +21,7 @@ enum ActionHUD {
             selection.select(channel)
             return .color(selection)
         case let .selector(items, index):
-            guard items.indices.contains(index), items.count <= 12,
+            guard items.indices.contains(index), items.count <= DialRingLayout.capacity,
                   items.allSatisfy({ !$0.name.isEmpty }) else { return nil }
             return .selector(items: items, selectedIndex: index)
         case let .gauge(progress, value):

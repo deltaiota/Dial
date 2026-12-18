@@ -16,7 +16,7 @@ The Dial reports 360 units per turn for every action. Hardware detents would hid
 
 [Gesture recognition](Dial/Gestures/DialGestureRecognizer.swift) uses the selected action’s click policy. A single-click action can fire immediately. When single and double clicks are exclusive, the recognizer defers the first click rather than firing it and trying to undo it. An additive double click keeps the first action.
 
-Turning while pressed cancels the pending menu. Holding still opens it; releasing commits the selection. Menu sensitivity scales the physical angle before the recognizer compares it with `360° / action count`. Keeping the unused angle makes small successive movements count. The menu keeps an unbounded selection position so the last item can advance to the first without animating backward.
+Turning while pressed cancels the pending menu. Holding still opens it; releasing commits the selection. Menu sensitivity scales the physical angle before the recognizer compares it with `360° / min(action count, 8)`. Keeping the unused angle makes small successive movements count. The menu keeps an unbounded selection position so the last item can advance to the first without animating backward.
 
 ## Replay Input Without a Dial
 
@@ -36,7 +36,7 @@ The host draws action feedback and the menu on the same glass stage. Bounded val
 
 In Debug, **Action Hub** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** freezes the original color in a separate circle below the current one. Choose HSB, sRGB, CIE L*a*b* or XYZ and a channel to edit. Hue wraps; other channels stop at their limits. **Alpha** adds an opacity channel without resetting transparency when hidden. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
 
-The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom, without changing the angular input scale. Two or more items divide the full circle equally. Use a selector for named choices and dots for unlabeled detents.
+The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom, without changing the angular input scale. Two to eight items divide the full circle equally. Nine to 24 show a sliding window of seven items and one nonselectable portal. The window stays within the list while selection wraps. The outer plate follows the menu rotation preference, without reversing input or changing the adapter’s values. Use a selector for named choices and dots for unlabeled detents.
 
 ## Isolate Adapters from the Host
 

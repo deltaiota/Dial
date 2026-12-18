@@ -94,38 +94,119 @@ struct ActionHubColorReadout: View {
     }
 }
 
+nonisolated enum ActionHubColorRingGeometry {
+    static let boundedSpan = 288.0
+
+    static func span(for channel: HubColor.Channel) -> Double {
+        channel == .hue ? 360 : boundedSpan
+    }
+
+    static func startAngle(for channel: HubColor.Channel) -> Double {
+        channel == .hue ? -90 : 126
+    }
+
+    static func clampedFraction(_ fraction: Double) -> Double {
+        min(1, max(0, fraction))
+    }
+
+    static func selectionFanMarkerAngle(channel: HubColor.Channel, fraction: Double) -> Double {
+        startAngle(for: channel) + span(for: channel) * clampedFraction(fraction)
+    }
+
+    static func dialPanTrackRotation(channel: HubColor.Channel, fraction: Double) -> Double {
+        let span = span(for: channel)
+        // A reversed bounded ramp starts with its minimum at the far cap. Align that cap
+        // to twelve o'clock, then turn the complete track clockwise through its range.
+        let minimumAlignment = channel == .hue ? 0 : -span / 2
+        return minimumAlignment + span * clampedFraction(fraction)
+    }
+}
+
 struct ActionHubColorRing: View {
     let selection: HubColorSelection
     let thickness: CGFloat
     let diameter: CGFloat
+    let rotationMode: DialMenuRotationMode
 
     var body: some View {
         let band = DialMenuGeometry.selectionBand(outerRadius: diameter / 2, ringThickness: thickness, edgePadding: 5)
-        let cyclic = selection.channel == .hue
-        let span = cyclic ? 360.0 : 288.0
-        let start = cyclic ? -90.0 : 126.0
+        let span = ActionHubColorRingGeometry.span(for: selection.channel)
+        let start = ActionHubColorRingGeometry.startAngle(for: selection.channel)
         let track = Circle().inset(by: thickness / 2).trim(from: 0, to: span / 360)
             .stroke(style: StrokeStyle(lineWidth: band.lineWidth, lineCap: .round))
             .rotation(.degrees(start))
-        let marker = band.lineWidth + 4
+
         ZStack {
-            if selection.channel == .alpha { TransparencyGrid().mask(track) }
-            track.fill(AngularGradient(colors: ramp, center: .center, startAngle: .degrees(start), endAngle: .degrees(start + span)))
-            if !cyclic {
-                Text(verbatim: selection.channel.label)
-                    .font(.system(size: min(17, thickness * 0.44), weight: .semibold, design: .rounded))
-                    .offset(y: band.centerlineRadius)
-            }
-            ColorSample(sample: selection.current)
-                .overlay(Circle().strokeBorder(.white, lineWidth: min(3, thickness * 0.08)))
-                .frame(width: marker, height: marker)
-                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                .offset(x: band.centerlineRadius)
-                .rotationEffect(.degrees(start + span * selection.fraction))
+            if rotationMode == .dialPan {
+                let rotation = ActionHubColorRingGeometry.dialPanTrackRotation(channel: selection.channel, fraction: selection.fraction)
+                ZStack {
+                    trackFill(track: track, band: band, start: start, span: span, reversed: true)
+                    channelLabel(rotation: -rotation, radius: band.centerlineRadius)
+                }
+                .rotationEffect(.degrees(rotation))
                 .transaction { $0.animation = nil }
+
+                fixedMarker(radius: band.centerlineRadius, lineWidth: band.lineWidth)
+            } else {
+                trackFill(track: track, band: band, start: start, span: span, reversed: false)
+                channelLabel(rotation: 0, radius: band.centerlineRadius)
+                selectionMarker(radius: band.centerlineRadius, lineWidth: band.lineWidth)
+            }
         }
         .frame(width: diameter, height: diameter)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func trackFill(
+        track: some Shape,
+        band: (centerlineRadius: CGFloat, lineWidth: CGFloat),
+        start: Double,
+        span: Double,
+        reversed: Bool
+    ) -> some View {
+        let extensionAngle = capExtension(radius: band.centerlineRadius, lineWidth: band.lineWidth, span: span)
+        ZStack {
+            if selection.channel == .alpha { TransparencyGrid() }
+            AngularGradient(
+                gradient: gradient(reversed: reversed, capExtension: extensionAngle, span: span),
+                center: .center,
+                startAngle: .degrees(start - extensionAngle),
+                endAngle: .degrees(start + span + extensionAngle)
+            )
+        }
+        .mask(track)
+    }
+
+    @ViewBuilder
+    private func channelLabel(rotation: Double, radius: CGFloat) -> some View {
+        if selection.channel != .hue {
+            Text(verbatim: selection.channel.label)
+                .font(.system(size: min(17, thickness * 0.44), weight: .semibold, design: .rounded))
+                .rotationEffect(.degrees(rotation))
+                .offset(y: radius)
+        }
+    }
+
+    private func selectionMarker(radius: CGFloat, lineWidth: CGFloat) -> some View {
+        ColorSample(sample: selection.current)
+            .overlay(Circle().strokeBorder(.white, lineWidth: min(3, thickness * 0.08)))
+            .frame(width: lineWidth + 4, height: lineWidth + 4)
+            .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+            .offset(x: radius)
+            .rotationEffect(.degrees(ActionHubColorRingGeometry.selectionFanMarkerAngle(
+                channel: selection.channel, fraction: selection.fraction
+            )))
+            .transaction { $0.animation = nil }
+    }
+
+    private func fixedMarker(radius: CGFloat, lineWidth: CGFloat) -> some View {
+        Capsule()
+            .fill(.white)
+            .overlay(Capsule().stroke(.black.opacity(0.42), lineWidth: 1))
+            .frame(width: min(6, max(4, lineWidth * 0.14)), height: min(20, max(13, lineWidth * 0.48)))
+            .shadow(color: .black.opacity(0.65), radius: 2, y: 1)
+            .offset(y: -radius)
     }
 
     private static let spectrum = (0 ... 6).map { Color(hue: Double($0) / 6, saturation: 1, brightness: 1) }
@@ -143,5 +224,25 @@ struct ActionHubColorRing: View {
             let value = range.lowerBound + Double(index) / Double(count) * (range.upperBound - range.lowerBound)
             return selection.current.changing(channel, to: value).color
         }
+    }
+
+    private func capExtension(radius: CGFloat, lineWidth: CGFloat, span: Double) -> Double {
+        guard span < 360, radius > 0 else { return 0 }
+        return asin(min(1, lineWidth / (2 * radius))) * 180 / .pi
+    }
+
+    private func gradient(reversed: Bool, capExtension: Double, span: Double) -> Gradient {
+        let colors = reversed ? Array(ramp.reversed()) : ramp
+        guard colors.count > 1, capExtension > 0 else { return Gradient(colors: colors) }
+        let total = span + capExtension * 2
+        var stops = [Gradient.Stop(color: colors[0], location: 0)]
+        stops += colors.enumerated().map { index, color in
+            Gradient.Stop(
+                color: color,
+                location: (capExtension + span * Double(index) / Double(colors.count - 1)) / total
+            )
+        }
+        stops.append(.init(color: colors[colors.count - 1], location: 1))
+        return Gradient(stops: stops)
     }
 }

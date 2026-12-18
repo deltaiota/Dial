@@ -27,6 +27,8 @@ Hold the dial still until the circular menu appears. Turn to highlight an action
 
 If a single click feels delayed, check the double-click interval. Actions with mutually exclusive single and double clicks wait to see whether you click again.
 
+Enable up to 24 actions. With more than eight, the ring shows seven neighboring actions and a moving ellipsis. Keep turning to advance; the ellipsis never takes a step. The rotation setting applies to the menu, adapter selectors and color wheels. When the ring rotates, turn clockwise to bring the next item or a higher channel value to twelve o’clock.
+
 ## Krita
 
 Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → Scripts → Import Python Plugin** in Krita. Enable **Dial Bridge** and restart Krita. If needed, enable it in **Preferences → Python Plugin Manager**. Open a document and use **Test Connection** in the adapter app. In Dial, enable the extension under **Adapters → Manage Adapters** and add its actions under **Actions**.

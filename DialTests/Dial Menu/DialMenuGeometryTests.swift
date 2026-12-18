@@ -20,7 +20,7 @@ struct DialMenuGeometryTests {
         }
     }
 
-    @Test(arguments: [2, 3, 4, 5, 12])
+    @Test(arguments: [2, 3, 4, 5, 6, 7, 8])
     func multipleChoicesDivideTheFullCircle(_ count: Int) {
         let sweep = DialMenuGeometry.selectionSweep(count: count)
         #expect(sweep * Double(count) == 360)

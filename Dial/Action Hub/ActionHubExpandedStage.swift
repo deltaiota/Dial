@@ -6,6 +6,7 @@ struct ActionHubExpandedStage<MenuRing: View>: View {
     let thickness: CGFloat
     let hud: ActionHUD?
     let isPresented: Bool
+    let rotationMode: DialMenuRotationMode
     @ViewBuilder var menuRing: () -> MenuRing
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -16,7 +17,9 @@ struct ActionHubExpandedStage<MenuRing: View>: View {
         ZStack {
             DialGlassPlate(layer: .base)
             if case let .color(selection) = hud {
-                ActionHubColorRing(selection: selection, thickness: thickness, diameter: diameter)
+                ActionHubColorRing(
+                    selection: selection, thickness: thickness, diameter: diameter, rotationMode: rotationMode
+                )
             } else if hud?.usesOuterPlate ?? true {
                 menuRing()
             }

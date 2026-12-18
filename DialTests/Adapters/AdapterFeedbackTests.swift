@@ -56,7 +56,7 @@ struct AdapterFeedbackTests {
         let codec = DialAdapterCodec()
         let action = try #require(SystemActionCatalog.defaults.first)
         let brush = DialAdapterChoice(name: "Brush", symbol: .paintbrushFill)
-        for count in [1, 2, 3, 12] {
+        for count in [1, 2, 3, 8, 9, 12, 16, 24] {
             let choices = Array(repeating: brush, count: count)
             let result = DialAdapterResponse.handled(.init(feedback: .selector(items: choices, selectedIndex: count - 1)))
             guard case let .handled(output) = try codec.decodeResponse(codec.encode(result)),
@@ -66,7 +66,7 @@ struct AdapterFeedbackTests {
             }
             #expect(hud.usesOuterPlate && index == count - 1 && items == choices)
         }
-        for (count, index) in [(0, 0), (1, -1), (2, 2), (13, 0)] {
+        for (count, index) in [(0, 0), (1, -1), (2, 2), (25, 0)] {
             let output = DialAdapterOutput(feedback: .selector(items: Array(repeating: brush, count: count), selectedIndex: index))
             #expect(ActionHUD.adapter(output, action: action) == nil)
         }

@@ -3,7 +3,7 @@ import Foundation
 
 nonisolated enum DialMenuGeometry {
     static func stepAngle(actionCount: Int) -> Double {
-        360 / Double(max(actionCount, 1))
+        360 / Double(min(max(actionCount, 1), DialRingLayout.maxSlots))
     }
 
     static func selectionSweep(count: Int) -> Double {
@@ -42,7 +42,7 @@ nonisolated enum DialMenuGeometry {
     ) -> Double {
         guard actionCount > 0 else { return -90 }
         let direction = mode == .dialPan ? -1.0 : 1.0
-        return -90 + direction * Double(index) * stepAngle(actionCount: actionCount)
+        return -90 + direction * Double(index) * 360 / Double(actionCount)
     }
 
     static func iconOffset(

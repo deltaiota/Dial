@@ -53,13 +53,13 @@ Typed ``DialAdapterFeedback`` has validation rules in the host:
 | `gauge(progress:value:)` | `progress` must be in `0...1` and `value` must be nonempty. |
 | `bipolar(progress:value:)` | Use `-1...1` and a nonempty readout. Negative values extend left from the top tick; positive values extend right. |
 | `steps(position:count:)` | `count` must be in `1...36`; `position` wraps modulo `count`, including negative positions. |
-| `selector(items:selectedIndex:)` | Supply 1–12 ``DialAdapterChoice`` values with nonempty localized names and symbols, and a valid zero-based index. The single choice spans 240° around twelve o'clock; multiple choices divide the ring equally, clockwise. |
+| `selector(items:selectedIndex:)` | Supply 1–24 ``DialAdapterChoice`` values with nonempty localized names and symbols, and a valid zero-based index. Send the complete list in logical order; Dial handles rotation direction and paging. |
 | `timeline(progress:timecode:markers:)` | Supply a nonempty timecode, confirmed playhead progress and up to 96 optional marker positions. Normalize all positions to `0...1`. |
 | `symbol` | Dial shows the action's symbol and localized action name. |
 
 Typed feedback takes precedence over `displayValue` for HUD selection. Invalid typed feedback produces no HUD, so normalize data before returning it. For operations without a suitable visualization, a localized readout is preferable to forcing a feedback type.
 
-Use a selector for a short list of recognizable choices, such as tools or modes. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Build both sides against the same version of DialAdapterKit.
+One item spans 240°. Two to eight share the ring equally. Longer lists show seven consecutive items and a nonselectable overflow symbol. Increasing the index always advances one slot, even when the ring itself rotates. Do not reverse or paginate the list yourself. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Build both sides against the same version of DialAdapterKit.
 
 ```swift
 let tools = [

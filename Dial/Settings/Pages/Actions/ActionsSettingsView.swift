@@ -41,7 +41,9 @@ struct ActionsSettingsView: View {
             }
 
             LuminareSection(
-                footerKey: "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection."
+                footerKey: activeActionIDs.count >= DialRingLayout.capacity
+                    ? "You can enable up to 24 actions. Turn one off to enable another."
+                    : "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection."
             ) {
                 LuminareButtonRow {
                     Button {
@@ -53,7 +55,7 @@ struct ActionsSettingsView: View {
                                 .font(.caption)
                         }
                     }
-                    .disabled(availableProviders.isEmpty)
+                    .disabled(availableProviders.isEmpty || activeActionIDs.count >= DialRingLayout.capacity)
                     .luminarePopover(
                         isPresented: $isActionPickerPresented,
                         arrowEdge: .top,
@@ -83,6 +85,7 @@ struct ActionsSettingsView: View {
                             get: { activeActionIDs.contains(action.wrappedValue.id) },
                             set: { setAction(action.wrappedValue.id, isEnabled: $0) }
                         ),
+                        canEnable: activeActionIDs.count < DialRingLayout.capacity,
                         moveUp: { moveAction(action.wrappedValue, down: false) },
                         moveDown: { moveAction(action.wrappedValue, down: true) },
                         onActionChange: updateAction
@@ -120,7 +123,7 @@ struct ActionsSettingsView: View {
     }
 
     private func addAction(_ action: DialAction) {
-        guard action.kind != .none,
+        guard activeActionIDs.count < DialRingLayout.capacity, action.kind != .none,
               !actions.contains(where: { $0.id == action.id })
         else { return }
 
@@ -188,6 +191,7 @@ private struct ActionSettingsRow: View {
 
     @Binding var action: DialAction
     let isEnabled: Binding<Bool>
+    let canEnable: Bool
     let moveUp: () -> Void
     let moveDown: () -> Void
     let onActionChange: (DialAction) -> Void
@@ -198,6 +202,7 @@ private struct ActionSettingsRow: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
+                .disabled(!canEnable && !isEnabled.wrappedValue)
 
             actionButton
 

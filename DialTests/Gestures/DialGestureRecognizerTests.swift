@@ -246,6 +246,28 @@ struct DialGestureRecognizerTests {
         ])
     }
 
+    @Test(arguments: [8, 9, 16, 24])
+    func largeMenuUsesOnePhysicalStepPerSlot(_ count: Int) async {
+        let recognizer = makeRecognizer(pressDelay: .milliseconds(2), menuDelay: .milliseconds(5))
+        recognizer.menuActionCountProvider = { count }
+        recognizer.menuSensitivityProvider = { 1 }
+        var changes: [Int] = []
+        var started = false
+        recognizer.handler = { event in
+            if event == .menuBegan { started = true }
+            if case let .menuChanged(delta) = event { changes.append(delta) }
+        }
+        recognizer.process(report(button: .pressed))
+        let deadline = ContinuousClock.now + .seconds(1)
+        while !started, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(2)) }
+        recognizer.process(report(button: .pressed, delta: 44))
+        #expect(changes.isEmpty)
+        recognizer.process(report(button: .pressed, delta: 1))
+        recognizer.process(report(button: .pressed, delta: -90))
+        recognizer.process(report(button: .released))
+        #expect(changes == [1, -2])
+    }
+
     @Test func menuSensitivityIsClampedToSupportedMaximum() async {
         let recognizer = makeRecognizer(pressDelay: .milliseconds(2), menuDelay: .milliseconds(5))
         recognizer.menuActionCountProvider = { 4 }

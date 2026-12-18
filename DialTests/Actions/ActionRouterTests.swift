@@ -74,6 +74,30 @@ struct ActionRouterTests {
         #expect(!router.menuIsPresented)
     }
 
+    @Test func longMenuSkipsThePortalAndCommitsOnlyRealActions() {
+        let catalog = (1 ... 25).map { number in
+            DialAction(id: UUID(), name: String(number), symbol: .pencil, kind: .volume, inputDescriptions: [
+                .init(input: .generic, title: "Test", description: "Test rotation")
+            ])
+        }
+        Defaults[.systemActions] = catalog
+        Defaults[.activeActionIDs] = catalog.map(\.id)
+        Defaults[.currentActionID] = catalog[0].id
+        Defaults[.globalHapticsEnabled] = false
+        defer { Defaults.removeAll() }
+        let router = ActionRouter()
+        #expect(router.actions.map(\.id) == catalog.prefix(24).map(\.id))
+        router.handle(.menuBegan)
+        for position in 1 ... 25 {
+            router.handle(.menuChanged(delta: 1))
+            #expect(router.currentAction?.id == catalog[position % 24].id)
+            #expect(router.selectionPosition == position)
+        }
+        router.handle(.menuChanged(delta: -2))
+        router.handle(.menuCommitted)
+        #expect(Defaults[.currentActionID] == catalog[23].id)
+    }
+
     @Test func fullMenuRotationKeepsIncreasingPosition() {
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID]

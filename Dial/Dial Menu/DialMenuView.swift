@@ -21,7 +21,17 @@ nonisolated enum DialMenuLayout {
 @Observable
 final class DialMenuVisibilityState {
     var isPresented = false
-    var hud: ActionHUD?
+    private(set) var selectorPosition = 0
+    var hud: ActionHUD? {
+        didSet {
+            guard case let .selector(items, index) = hud else { return }
+            if case let .selector(previous, _) = oldValue, previous == items {
+                selectorPosition = DialRingLayout.nearestPosition(index: index, count: items.count, relativeTo: selectorPosition)
+            } else {
+                selectorPosition = index
+            }
+        }
+    }
 }
 
 struct DialMenuView: View {
@@ -42,6 +52,7 @@ struct DialMenuView: View {
             actions: router.actions,
             selectedIndex: router.selectedIndex,
             selectionPosition: router.selectionPosition,
+            selectorPosition: visibility.selectorPosition,
             rotationMode: rotationMode,
             adapterReadout: router.adapterReadout,
             isPresented: visibility.isPresented,
@@ -54,6 +65,7 @@ struct DialMenuContentView: View {
     let actions: [DialAction]
     let selectedIndex: Int
     let selectionPosition: Int
+    let selectorPosition: Int?
     let rotationMode: DialMenuRotationMode
     let adapterReadout: ActionHUD?
     var previewFanAngle: Double?
@@ -76,6 +88,7 @@ struct DialMenuContentView: View {
         actions: [DialAction],
         selectedIndex: Int,
         selectionPosition: Int,
+        selectorPosition: Int? = nil,
         rotationMode: DialMenuRotationMode,
         adapterReadout: ActionHUD? = nil,
         previewFanAngle: Double? = nil,
@@ -88,6 +101,7 @@ struct DialMenuContentView: View {
         self.actions = actions
         self.selectedIndex = selectedIndex
         self.selectionPosition = selectionPosition
+        self.selectorPosition = selectorPosition
         self.rotationMode = rotationMode
         self.adapterReadout = adapterReadout
         self.previewFanAngle = previewFanAngle
@@ -100,7 +114,7 @@ struct DialMenuContentView: View {
 
     var body: some View {
         ZStack {
-            ActionHubExpandedStage(size: stageSize, thickness: thickness, hud: hud, isPresented: isPresented) {
+            ActionHubExpandedStage(size: stageSize, thickness: thickness, hud: hud, isPresented: isPresented, rotationMode: rotationMode) {
                 outerRing
             }
 
@@ -123,14 +137,13 @@ struct DialMenuContentView: View {
     @ViewBuilder private var outerRing: some View {
         if case let .selector(items, index) = hud {
             DialSelectionRing(
-                items: items, selectedIndex: index, thickness: thickness, diameter: diameter,
-                fanAngle: DialMenuGeometry.angle(selectionPosition: index, actionCount: items.count),
-                panAngle: 0, mode: .selectionFan, accent: effectiveThemeStyle
+                items: items, layout: DialRingLayout(count: items.count, selectedIndex: index, position: ringPosition, mode: rotationMode),
+                thickness: thickness, diameter: diameter, fanAngle: fanAngle, panAngle: panAngle, accent: effectiveThemeStyle
             )
         } else {
             DialSelectionRing(
-                items: actions, selectedIndex: normalizedSelectedIndex, thickness: thickness, diameter: diameter,
-                fanAngle: fanAngle, panAngle: panAngle, mode: rotationMode, accent: effectiveThemeStyle
+                items: actions, layout: DialRingLayout(count: actions.count, selectedIndex: normalizedSelectedIndex, position: selectionPosition, mode: rotationMode),
+                thickness: thickness, diameter: diameter, fanAngle: fanAngle, panAngle: panAngle, accent: effectiveThemeStyle
             )
         }
     }
@@ -173,18 +186,28 @@ struct DialMenuContentView: View {
         return (selectedIndex % actions.count + actions.count) % actions.count
     }
 
+    private var ringCount: Int {
+        if case let .selector(items, _) = hud { return items.count }
+        return actions.count
+    }
+
+    private var ringPosition: Int {
+        if case let .selector(_, index) = hud { return selectorPosition ?? index }
+        return selectionPosition
+    }
+
     private var fanAngle: Double {
         previewFanAngle ?? DialMenuGeometry.fanAngle(
-            selectionPosition: selectionPosition,
-            actionCount: actions.count,
+            selectionPosition: ringPosition,
+            actionCount: ringCount,
             mode: rotationMode
         )
     }
 
     private var panAngle: Double {
         previewPanAngle ?? DialMenuGeometry.panAngle(
-            selectionPosition: selectionPosition,
-            actionCount: actions.count,
+            selectionPosition: ringPosition,
+            actionCount: ringCount,
             mode: rotationMode
         )
     }
@@ -200,17 +223,17 @@ extension DialAdapterChoice: DialRingItem {}
 
 private struct DialSelectionRing<Item: DialRingItem>: View {
     let items: [Item]
-    let selectedIndex: Int
+    let layout: DialRingLayout
     let thickness: CGFloat
     let diameter: CGFloat
     let fanAngle: Double
     let panAngle: Double
-    let mode: DialMenuRotationMode
     let accent: AnyShapeStyle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let count = items.count
+        let count = layout.slots
+        let radius = (diameter - thickness) / 2
         ZStack {
             if count > 0 {
                 DialMenuSegment(
@@ -222,23 +245,36 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                 .fill(accent)
             }
             ZStack {
-                ForEach(items.indices, id: \.self) { slot in
-                    let index = mode == .selectionFan ? slot : (count - slot) % count
-                    let item = items[index]
-                    let selected = index == selectedIndex
-                    Image(systemSymbol: item.symbol)
-                        .font(.system(size: selected ? 14 : 12, weight: .semibold))
-                        .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
-                        .shadow(color: selected ? .black.opacity(0.55) : .clear, radius: selected ? 1 : 0)
-                        .frame(width: 24, height: 24)
-                        .rotationEffect(.degrees(-panAngle))
-                        .offset(DialMenuGeometry.iconOffset(index: slot, actionCount: count, radius: (diameter - thickness) / 2))
-                        .contentTransition(.symbolEffect(.replace))
-                        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: item.symbol)
-                        .accessibilityLabel(Text(verbatim: item.name))
+                ForEach(0 ..< count, id: \.self) { slot in
+                    if let index = layout.item(at: slot) {
+                        let item = items[index]
+                        let selected = index == layout.selectedIndex
+                        Image(systemSymbol: item.symbol)
+                            .font(.system(size: selected ? 14 : 12, weight: .semibold))
+                            .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
+                            .frame(width: 24, height: 24)
+                            .rotationEffect(.degrees(-panAngle))
+                            .contentTransition(.symbolEffect(.replace))
+                            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: item.symbol)
+                            .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
+                            .offset(DialMenuGeometry.iconOffset(index: slot, actionCount: count, radius: radius))
+                            .accessibilityLabel(Text(verbatim: item.name))
+                    }
                 }
             }
             .rotationEffect(.degrees(panAngle))
+            if layout.hasPortal {
+                let angle = fanAngle + layout.portalOffset
+                Image(systemSymbol: .ellipsisCircle)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(-angle))
+                    .offset(x: radius)
+                    .rotationEffect(.degrees(angle))
+                    .id(layout.position - layout.selectedIndex)
+                    .transition(.opacity)
+                    .accessibilityHidden(true)
+            }
         }
         .frame(width: diameter, height: diameter)
     }

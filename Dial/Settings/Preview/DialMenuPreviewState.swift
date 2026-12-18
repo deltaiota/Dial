@@ -70,8 +70,7 @@ struct DialMenuPreviewState: Equatable {
         }
 
         let normalizedIndex = (index % actionCount + actionCount) % actionCount
-        let cycle = (Double(selectionPosition - normalizedIndex) / Double(actionCount)).rounded()
-        selectionPosition = normalizedIndex + Int(cycle) * actionCount
+        selectionPosition = DialRingLayout.nearestPosition(index: normalizedIndex, count: actionCount, relativeTo: selectionPosition)
         selectedIndex = normalizedIndex
 
         let fanTarget = DialMenuGeometry.fanAngle(

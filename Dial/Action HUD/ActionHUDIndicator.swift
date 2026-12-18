@@ -17,15 +17,25 @@ struct ActionTrack: View {
     @ViewBuilder private var indicator: some View {
         switch hud {
         case let .gauge(gauge):
-            if gauge.bipolar {
-                BipolarArc(progress: Double(gauge.value), track: track, fill: accent)
-            } else {
+            let progress = Double(gauge.value)
+            switch gauge.style {
+            case .bipolar:
+                BipolarArc(progress: progress, track: track, fill: accent)
+            case .position:
+                PositionArc(progress: progress, track: track, fill: accent)
+            case .progress, .remaining:
+                let remaining = gauge.style == .remaining
                 ActionHUDArc(
-                    progress: Double(gauge.value),
+                    progress: remaining ? 1 - progress : progress,
                     track: track,
                     fill: gauge.muted ? AnyShapeStyle(Color.secondary) : accent
                 )
+                .scaleEffect(x: remaining ? -1 : 1, y: 1)
             }
+        case let .rotation(_, degrees, _):
+            RotationDial(track: track, fill: accent)
+                .rotationEffect(.degrees(degrees.truncatingRemainder(dividingBy: 360)))
+                .transaction { $0.animation = nil }
         case let .timeline(progress, _, markers, _):
             TimelineArc(progress: progress, markers: markers, track: track, fill: accent)
         case let .playback(state):
@@ -89,6 +99,11 @@ struct ActionHUDArcGeometry {
     static let gap = 0.026
     static let zeroInset = 0.02
     static let end = 0.75
+
+    static func degreesFromTop(at progress: Double) -> Double {
+        (progress - 0.5) * end * 360
+    }
+
     let start: Double
     let filledEnd: Double
     let remainingStart: Double
@@ -105,6 +120,64 @@ struct ActionHUDArcGeometry {
             self.remainingStart = start
         } else {
             self.remainingStart = full ? Self.end : filledEnd + Self.gap
+        }
+    }
+}
+
+private struct PositionArc: View {
+    let progress: Double
+    let track: Color
+    let fill: AnyShapeStyle
+
+    var body: some View {
+        GeometryReader { proxy in
+            let diameter = proxy.size.width
+            Circle()
+                .trim(from: 0, to: ActionHUDArcGeometry.end)
+                .stroke(track, style: .init(lineWidth: diameter * 0.04, lineCap: .round))
+                .rotationEffect(.degrees(135))
+                .overlay {
+                    Circle()
+                        .fill(fill)
+                        .frame(width: diameter * 0.11, height: diameter * 0.11)
+                        .offset(y: -diameter / 2)
+                        .rotationEffect(.degrees(ActionHUDArcGeometry.degreesFromTop(at: progress)))
+                        .transaction { $0.animation = nil }
+                }
+        }
+    }
+}
+
+private struct RotationDial: View {
+    let track: Color
+    let fill: AnyShapeStyle
+
+    var body: some View {
+        GeometryReader { proxy in
+            let diameter = proxy.size.width
+            Ticks()
+                .stroke(track, style: .init(lineWidth: diameter * 0.026, lineCap: .round))
+                .overlay(alignment: .top) {
+                    Capsule()
+                        .fill(fill)
+                        .frame(width: diameter * 0.055, height: diameter * 0.16)
+                }
+        }
+    }
+
+    private struct Ticks: Shape {
+        func path(in rect: CGRect) -> Path {
+            let center = CGPoint(x: rect.midX, y: rect.midY)
+            var ticks = Path()
+            for index in 1 ..< 36 {
+                let angle = Double(index) * .pi / 18
+                let x = sin(angle) * rect.width
+                let y = -cos(angle) * rect.width
+                let inner = index.isMultiple(of: 3) ? 0.39 : 0.44
+                ticks.move(to: CGPoint(x: center.x + x * inner, y: center.y + y * inner))
+                ticks.addLine(to: CGPoint(x: center.x + x * 0.49, y: center.y + y * 0.49))
+            }
+            return ticks
         }
     }
 }
@@ -183,6 +256,13 @@ private struct ActionHUDArc: View {
     }
 }
 
+extension ActionDetents {
+    func degreesFromTop(at index: Int) -> Double {
+        if wraps { return Double(index) * 360 / Double(count) }
+        return ActionHUDArcGeometry.degreesFromTop(at: count == 1 ? 0.5 : Double(index) / Double(count - 1))
+    }
+}
+
 private struct ActionHUDSteps: View {
     let detents: ActionDetents
     let track: Color
@@ -191,7 +271,8 @@ private struct ActionHUDSteps: View {
     var body: some View {
         GeometryReader { geometry in
             let diameter = geometry.size.width
-            let dot = diameter * min(0.072, .pi * 0.56 / CGFloat(detents.count))
+            let sweep = detents.wraps ? 1 : ActionHUDArcGeometry.end
+            let dot = diameter * min(0.072, .pi * 0.56 * sweep / CGFloat(detents.count))
             let radius = diameter / 2
             ZStack {
                 ForEach(0 ..< detents.count, id: \.self) { index in
@@ -200,7 +281,8 @@ private struct ActionHUDSteps: View {
                     Circle()
                         .fill(selected ? fill : AnyShapeStyle(track))
                         .frame(width: side, height: side)
-                        .offset(DialMenuGeometry.iconOffset(index: index, actionCount: detents.count, radius: radius))
+                        .offset(y: -radius)
+                        .rotationEffect(.degrees(detents.degreesFromTop(at: index)))
                 }
             }
             .frame(width: diameter, height: diameter)

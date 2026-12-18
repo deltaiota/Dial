@@ -3,6 +3,19 @@ import Foundation
 import Testing
 
 struct ActionHUDIndicatorGeometryTests {
+    @Test func boundedPointsIncludeBothEndsWithoutClosingTheRing() {
+        #expect(ActionHUDArcGeometry.degreesFromTop(at: 0.5) == 0)
+        #expect(ActionDetents(position: 0, count: 1, wraps: false).degreesFromTop(at: 0) == 0)
+        for count in 2 ... 36 {
+            let bounded = ActionDetents(position: 0, count: count, wraps: false)
+            #expect(bounded.degreesFromTop(at: 0) == -135)
+            #expect(bounded.degreesFromTop(at: count - 1) == 135)
+            let ring = ActionDetents(position: 0, count: count)
+            #expect(ring.degreesFromTop(at: 0) == 0)
+            #expect(abs(360 - ring.degreesFromTop(at: count - 1) - 360 / Double(count)) < 1e-10)
+        }
+    }
+
     @Test func markerClustersKeepTheClosestOnEachSideWithoutCoveringTheGap() {
         var before: [Double] = []
         var after: [Double] = []

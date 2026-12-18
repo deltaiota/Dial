@@ -5,6 +5,7 @@ import SFSafeSymbols
 enum ActionHUD {
     case gauge(ActionGauge)
     case steps(symbol: SFSymbol, detents: ActionDetents)
+    case rotation(symbol: SFSymbol, degrees: Double, label: String)
     case color(HUDColorSelection)
     case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol(SFSymbol, label: String)
@@ -14,6 +15,12 @@ enum ActionHUD {
     case mediaNotice(MediaNotice)
 
     static func adapter(_ output: DialAdapterOutput, action: DialAction) -> Self? {
+        func gauge(_ style: ActionGauge.Style, _ progress: Double, _ value: String) -> Self? {
+            let minimum = style == .bipolar ? -1.0 : 0.0
+            guard (minimum ... 1).contains(progress), !value.isEmpty else { return nil }
+            return .gauge(.init(value: Float(progress), icon: .symbol(action.symbol), readout: value, label: output.displaySubtitle, style: style))
+        }
+
         switch output.feedback {
         case let .color(current, original, channel):
             var selection = HUDColorSelection(current, original: original, allowsAlpha: channel == .alpha)
@@ -24,12 +31,13 @@ enum ActionHUD {
             guard items.indices.contains(index), items.count <= DialRingLayout.capacity,
                   items.allSatisfy({ !$0.name.isEmpty }) else { return nil }
             return .selector(items: items, selectedIndex: index)
-        case let .gauge(progress, value):
-            guard (0 ... 1).contains(progress), !value.isEmpty else { return nil }
-            return .gauge(.init(value: Float(progress), icon: .symbol(action.symbol), readout: value, label: output.displaySubtitle))
-        case let .bipolar(progress, value):
-            guard (-1 ... 1).contains(progress), !value.isEmpty else { return nil }
-            return .gauge(.init(value: Float(progress), icon: .symbol(action.symbol), readout: value, label: output.displaySubtitle, bipolar: true))
+        case let .gauge(progress, value): return gauge(.progress, progress, value)
+        case let .remaining(progress, value): return gauge(.remaining, progress, value)
+        case let .position(progress, value): return gauge(.position, progress, value)
+        case let .bipolar(progress, value): return gauge(.bipolar, progress, value)
+        case let .rotation(degrees):
+            guard degrees.isFinite else { return nil }
+            return .rotation(symbol: action.symbol, degrees: degrees, label: action.name)
         case let .timeline(progress, timecode, markers):
             guard (0 ... 1).contains(progress), !timecode.isEmpty, markers.count <= 96,
                   markers.allSatisfy({ (0 ... 1).contains($0) }) else { return nil }
@@ -38,6 +46,9 @@ enum ActionHUD {
         case let .steps(position, count):
             guard (1 ... 36).contains(count) else { return nil }
             return .steps(symbol: action.symbol, detents: .init(position: position, count: count))
+        case let .boundedSteps(position, count):
+            guard (1 ... 36).contains(count) else { return nil }
+            return .steps(symbol: action.symbol, detents: .init(position: position, count: count, wraps: false))
         case .symbol: return .symbol(action.symbol, label: action.name)
         case nil:
             guard let value = output.displayValue, !value.isEmpty else { return nil }
@@ -68,7 +79,8 @@ struct ActionGauge {
 
     var readout: String?
     var label: String?
-    var bipolar = false
+    enum Style { case progress, remaining, position, bipolar }
+    var style: Style = .progress
 
     @MainActor
     static func volume(_ output: any VolumeOutput) -> Self? {
@@ -85,10 +97,17 @@ struct ActionDetents {
     let position: Int
     let count: Int
 
-    init(position: Int, count: Int) {
+    let wraps: Bool
+
+    init(position: Int, count: Int, wraps: Bool = true) {
         precondition(count > 0)
         self.count = count
-        let remainder = position % count
-        self.position = remainder < 0 ? remainder + count : remainder
+        self.wraps = wraps
+        if wraps {
+            let remainder = position % count
+            self.position = remainder < 0 ? remainder + count : remainder
+        } else {
+            self.position = min(max(0, position), count - 1)
+        }
     }
 }

@@ -135,8 +135,11 @@ final class ActionRouter {
             )
             #if DEBUG
                 if let hudTestAdapter {
-                    if let hud = hudTestAdapter.perform(transformedGesture, for: currentAction) {
-                        presentation?.showHUD(hud)
+                    if let output = hudTestAdapter.performOutput(transformedGesture, for: currentAction) {
+                        presentation?.showHUD(output.hud)
+                        if hapticsEnabled, case .detent = output.haptic {
+                            device.playSteppedHaptic()
+                        }
                     }
                     return
                 }

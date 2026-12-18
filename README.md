@@ -39,7 +39,7 @@ Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → 
 - **Brush Parameters**: start with size, then click to cycle through opacity, flow and size. Turn to adjust the selected parameter, or hold and turn for one-tenth speed. Switching parameters only reads their current values.
 - **Canvas Rotation**: rotate the view without editing the image. Hold and turn for tenths of a degree. Click to return to zero.
 
-Rebuild Dial and its adapters together for protocol 9. Reimport the latest ZIP and restart Krita for the new actions. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
+Rebuild Dial and its adapters together for protocol 10. Reimport the latest ZIP and restart Krita for the new actions. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
 
 ## DaVinci Resolve Studio
 
@@ -65,7 +65,7 @@ For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleC
 
 ### Virtual Dial
 
-1. In Debug Dial, turn on **About → Use Dial Simulator** or launch with `--dial-simulator`. This replaces physical input for this session. Open Input Inspector first if you only want to observe gestures: otherwise simulator input runs real actions.
+1. In Debug Dial, turn on **About → Use Dial Simulator** or launch with `--dial-simulator`. This replaces physical input for this session. Simulator input runs real actions by default. Turn on **Use Debug Actions** to try the HUD with simulated or physical input without running commands. Open Input Inspector to observe gestures only.
 2. Run `cd Tools/DialSimulator && xcodegen generate`, then run the **DialSimulator** scheme. No Virtual HID approval is needed. Drag around the rim or scroll to rotate. Click or hold the center; drag sideways while pressing to turn. Select a preset or open a recording and press **Play**. The haptic indicator shows the reports Dial sends back, not a physical vibration.
 3. For automation, disconnect the panel first. Run `DialSimulator.app/Contents/MacOS/DialSimulator ipc pressTurn` with any preset or recording path. `inspect` prints packets offline. Switch off **Use Dial Simulator** to return to hardware.
 

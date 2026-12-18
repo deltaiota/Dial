@@ -97,7 +97,13 @@
     "steps" : {
 
     },
+    "Temporarily replaces your actions. No commands are sent." : {
+
+    },
     "This action supports the following Dial inputs." : {
+
+    },
+    "Use Debug Actions" : {
 
     },
     "Δ %@°" : {

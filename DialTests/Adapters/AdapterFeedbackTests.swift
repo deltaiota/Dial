@@ -38,7 +38,7 @@ struct AdapterFeedbackTests {
                 Issue.record("Missing signed gauge")
                 return
             }
-            #expect(gauge.bipolar && gauge.value == Float(progress))
+            #expect(gauge.style == .bipolar && gauge.value == Float(progress))
             #expect(gauge.label == "Pan")
         }
         for invalid in [-1.1, 1.1, .nan, .infinity] {
@@ -49,7 +49,46 @@ struct AdapterFeedbackTests {
             Issue.record("Missing opacity")
             return
         }
-        #expect(!opacity.bipolar && opacity.label == "Opacity")
+        #expect(opacity.style == .progress && opacity.label == "Opacity")
+    }
+
+    @Test func newIndicatorsPreserveTheReportedPositionAcrossXPC() throws {
+        let action = try #require(SystemActionCatalog.defaults.first)
+        let codec = DialAdapterCodec()
+        func decode(_ feedback: DialAdapterFeedback) throws -> ActionHUD? {
+            let packet = try codec.encode(DialAdapterResponse.handled(.init(displaySubtitle: "Angle", feedback: feedback)))
+            guard case let .handled(output) = try codec.decodeResponse(packet) else { return nil }
+            return ActionHUD.adapter(output, action: action)
+        }
+
+        for level in [0.0, 0.25, 1] {
+            let text = level.formatted(.percent)
+            guard case let .gauge(position) = try decode(.position(progress: level, value: text)),
+                  case let .gauge(remaining) = try decode(.remaining(progress: level, value: text)) else {
+                Issue.record("Expected both bounded indicators")
+                return
+            }
+            #expect(position.style == .position && remaining.style == .remaining)
+            for gauge in [position, remaining] {
+                #expect(gauge.value == Float(level) && gauge.readout == text && gauge.label == "Angle")
+            }
+        }
+        for angle in [-721.5, 0, 360, 1090] {
+            guard case let .rotation(symbol, actual, name) = try decode(.rotation(degrees: angle)) else {
+                Issue.record("Lost unbounded rotation")
+                return
+            }
+            #expect(symbol == action.symbol && actual == angle && name == action.name)
+        }
+        for index in [Int.min, -1, 0, 2, 3, Int.max] {
+            guard case let .steps(_, bounded) = try decode(.boundedSteps(position: index, count: 3)),
+                  case let .steps(_, cyclic) = try decode(.steps(position: index, count: 3)) else {
+                Issue.record("Missing discrete indicator")
+                return
+            }
+            #expect(!bounded.wraps && bounded.position == min(2, max(0, index)))
+            #expect(cyclic.wraps && cyclic.position == (index % 3 + 3) % 3)
+        }
     }
 
     @Test func selectorValidatesWireDataBeforeDrawingTheRing() throws {
@@ -95,7 +134,14 @@ struct AdapterFeedbackTests {
 
     @Test func invalidFeedbackCannotCrashOrOverflowTheStage() throws {
         let action = try #require(SystemActionCatalog.defaults.first)
-        let invalid: [DialAdapterFeedback] = [.color(current: .init(turns: 0), original: nil, channel: .red), .gauge(progress: .nan, value: "0"), .steps(position: 0, count: 0), .steps(position: 0, count: Int.max)]
+        let invalid: [DialAdapterFeedback] = [
+            .color(current: .init(turns: 0), original: nil, channel: .red), .gauge(progress: .nan, value: "0"),
+            .steps(position: 0, count: 0), .steps(position: 0, count: Int.max),
+            .boundedSteps(position: 0, count: -1), .boundedSteps(position: 0, count: 37),
+            .rotation(degrees: .nan), .rotation(degrees: .infinity),
+            .position(progress: -0.01, value: "0"), .remaining(progress: 1.01, value: "1"),
+            .position(progress: 1, value: ""), .remaining(progress: 0, value: "")
+        ]
         for feedback in invalid { #expect(ActionHUD.adapter(.init(feedback: feedback), action: action) == nil) }
         let codec = DialAdapterCodec()
         let corrupt = HUDColor(space: .rgb, components: .init(.nan, 0, 0))

@@ -11,7 +11,7 @@
             let first = HUDTestAdapter()
             let second = HUDTestAdapter()
 
-            #expect(first.actions.count == 14)
+            #expect(first.actions.count == 18)
             #expect(Set(first.actions.map(\.id)).count == first.actions.count)
             #expect(Set(first.actions.map(\.id)).isDisjoint(with: Set(second.actions.map(\.id))))
 
@@ -23,8 +23,16 @@
             #expect(firstConfigurations.allSatisfy { $0.adapterIdentifier == "dial.debug.hud-test" })
             #expect(firstConfigurations.allSatisfy { $0.configuration.isEmpty })
             #expect(first.actions.allSatisfy { !$0.inputDescriptions.isEmpty })
+            #expect(firstConfigurations.map(\.actionID) == [
+                "volume", "brightness", "pan", "steps",
+                "bounded-steps", "position", "remaining", "rotation",
+                "color", "selector-tools", "selector-palette", "selector-portal",
+                "timeline", "playback", "notices", "transport", "readout", "brush"
+            ])
 
-            let stepped = Set(["steps", "selector-tools", "selector-palette", "selector-portal", "notices", "transport"])
+            let stepped = Set([
+                "steps", "bounded-steps", "selector-tools", "selector-palette", "selector-portal", "notices", "transport"
+            ])
             for configuration in firstConfigurations {
                 #expect(configuration.rotationMode == (stepped.contains(configuration.actionID) ? .stepped : .continuous))
             }
@@ -63,7 +71,7 @@
                 Issue.record("Expected the bipolar pan gauge")
                 return
             }
-            #expect(right.bipolar)
+            #expect(right.style == .bipolar)
             #expect(right.value == 0.5)
             guard case let .gauge(center)? = adapter.perform(.click, for: pan) else {
                 Issue.record("Expected the centered pan gauge")
@@ -110,6 +118,76 @@
             }
             #expect(items[0].symbol != items[1].symbol)
             #expect(items.last?.name == "Slot 24")
+        }
+
+        @Test func newAdapterFeedbackDemosPreserveBoundariesAndUnboundedRotation() throws {
+            let adapter = HUDTestAdapter()
+            let bounded = try action("bounded-steps", in: adapter)
+            let position = try action("position", in: adapter)
+            let remaining = try action("remaining", in: adapter)
+            let rotation = try action("rotation", in: adapter)
+
+            guard case let .steps(_, lowerBound)? = adapter.perform(.rotation(delta: -100, velocity: 0), for: bounded) else {
+                Issue.record("Expected bounded detents")
+                return
+            }
+            #expect(lowerBound.position == 0)
+            #expect(lowerBound.count == 12)
+            #expect(!lowerBound.wraps)
+            guard case let .steps(_, upperBound)? = adapter.perform(.rotation(delta: 100, velocity: 0), for: bounded) else {
+                Issue.record("Expected the upper bounded detent")
+                return
+            }
+            #expect(upperBound.position == 11)
+            #expect(!upperBound.wraps)
+
+            guard case let .gauge(point)? = adapter.perform(.rotation(delta: 10000, velocity: 0), for: position) else {
+                Issue.record("Expected the position gauge")
+                return
+            }
+            #expect(point.style == .position)
+            #expect(point.value == 1)
+            #expect(point.readout == "100%")
+
+            guard case let .gauge(remainder)? = adapter.perform(.rotation(delta: 10000, velocity: 0), for: remaining) else {
+                Issue.record("Expected the remaining gauge")
+                return
+            }
+            #expect(remainder.style == .remaining)
+            #expect(remainder.value == 1)
+            #expect(remainder.readout == "100%")
+
+            guard case let .rotation(symbol, clockwiseDegrees, label)? = adapter.perform(.rotation(delta: 450, velocity: 0), for: rotation) else {
+                Issue.record("Expected unbounded clockwise rotation")
+                return
+            }
+            #expect(symbol == .rotateRight)
+            #expect(clockwiseDegrees == 450)
+            #expect(label == "HUD: Infinite Rotation")
+            guard case let .rotation(_, counterclockwiseDegrees, _)? = adapter.perform(.rotation(delta: -900, velocity: 0), for: rotation) else {
+                Issue.record("Expected unbounded counterclockwise rotation")
+                return
+            }
+            #expect(counterclockwiseDegrees == -450)
+        }
+
+        @Test func debugHapticsTrackDiscreteRotationTransitionsWithoutStacking() throws {
+            let adapter = HUDTestAdapter()
+            let bounded = try action("bounded-steps", in: adapter)
+            let tools = try action("selector-tools", in: adapter)
+            let transport = try action("transport", in: adapter)
+            let position = try action("position", in: adapter)
+
+            #expect(isDetent(adapter.performOutput(.rotation(delta: -100, velocity: 0), for: bounded)))
+            #expect(!isDetent(adapter.performOutput(.rotation(delta: -1, velocity: 0), for: bounded)))
+            #expect(!isDetent(adapter.performOutput(.rotation(delta: 3, velocity: 0), for: tools)))
+            #expect(isDetent(adapter.performOutput(.rotation(delta: 1, velocity: 0), for: tools)))
+            #expect(!isDetent(adapter.performOutput(.click, for: tools)))
+            #expect(isDetent(adapter.performOutput(.rotation(delta: 1, velocity: 0), for: transport)))
+            #expect(!isDetent(adapter.performOutput(.rotation(delta: 1, velocity: 0), for: transport)))
+            #expect(isDetent(adapter.performOutput(.rotation(delta: -1, velocity: 0), for: transport)))
+            #expect(!isDetent(adapter.performOutput(.rotation(delta: -1, velocity: 0), for: transport)))
+            #expect(!isDetent(adapter.performOutput(.rotation(delta: 90, velocity: 0), for: position)))
         }
 
         @Test func colorSupportsChannelsAlphaAndColorSpaces() throws {
@@ -238,6 +316,12 @@
             let second = HUDTestAdapter()
             let foreign = try action("volume", in: second)
             #expect(first.perform(.click, for: foreign) == nil)
+        }
+
+        private func isDetent(_ output: HUDTestAdapter.Output?) -> Bool {
+            guard let output else { return false }
+            if case .detent = output.haptic { return true }
+            return false
         }
 
         private func action(_ id: String, in adapter: HUDTestAdapter) throws -> DialAction {

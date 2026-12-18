@@ -50,16 +50,20 @@ Typed ``DialAdapterFeedback`` has validation rules in the host:
 | Feedback | Contract |
 | --- | --- |
 | `color(current:original:channel:)` | The selected channel must exist in the current color space. Use `original` for comparison feedback; use the alpha channel only when alpha is meaningful. |
-| `gauge(progress:value:)` | `progress` must be in `0...1` and `value` must be nonempty. |
+| `gauge(progress:value:)` | Highlight from zero to `progress` on a 270° arc. Supply `0...1` and a nonempty readout. |
+| `remaining(progress:value:)` | Highlight from `progress` to the end. Send the same position and readout as `gauge`, not their complements. |
+| `position(progress:value:)` | Show only the current point on the arc. Supply `0...1` and a nonempty readout. |
+| `rotation(degrees:)` | Send a finite, absolute angle, not a delta. Positive is clockwise from twelve o’clock. The ticks rotate around the action symbol without a numeric readout. |
 | `bipolar(progress:value:)` | Use `-1...1` and a nonempty readout. Negative values extend left from the top tick; positive values extend right. |
 | `steps(position:count:)` | `count` must be in `1...36`; `position` wraps modulo `count`, including negative positions. |
+| `boundedSteps(position:count:)` | Distribute 1–36 dots along the same 270° arc. The zero-based position clamps to `0...(count - 1)`. A single dot is centered at the top. |
 | `selector(items:selectedIndex:)` | Supply 1–24 ``DialAdapterChoice`` values with nonempty localized names and symbols, and a valid zero-based index. Send the complete list in logical order; Dial handles rotation direction and paging. |
 | `timeline(progress:timecode:markers:)` | Supply a nonempty timecode, confirmed playhead progress and up to 96 optional marker positions. Normalize all positions to `0...1`. |
 | `symbol` | Dial shows the action's symbol and localized action name. |
 
 Typed feedback takes precedence over `displayValue` for HUD selection. Invalid typed feedback produces no HUD, so normalize data before returning it. For operations without a suitable visualization, a localized readout is preferable to forcing a feedback type.
 
-One item spans 240°. Two to eight share the ring equally. Longer lists show seven consecutive items plus smaller, fading previews of the nearest hidden choices. Increasing the index always advances one slot, even when the ring itself rotates. Do not reverse or paginate the list yourself. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Build both sides against the same version of DialAdapterKit.
+One item spans 240°. Two to eight share the ring equally. Longer lists show the selected item and its three neighbors on each side, wrapping across the ends. Smaller icons opposite the selection preview hidden choices. Do not reverse or paginate the list yourself. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` or `boundedSteps` for unlabeled positions. Request `.detent` only when the confirmed position changes, not when pushing against a limit.
 
 ```swift
 let tools = [

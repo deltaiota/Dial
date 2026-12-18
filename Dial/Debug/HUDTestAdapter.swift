@@ -6,6 +6,11 @@
 
     @MainActor
     final class HUDTestAdapter {
+        struct Output {
+            let hud: ActionHUD
+            let haptic: DialAdapterOutput.Haptic
+        }
+
         let actions: [DialAction]
 
         private static let adapterIdentifier = "dial.debug.hud-test"
@@ -16,6 +21,10 @@
         private var brightness = 0.72
         private var pan = 0.0
         private var stepPosition = 0
+        private var boundedStepPosition = 5
+        private var positionProgress = 0.42
+        private var remainingProgress = 0.28
+        private var rotationDegrees = 0.0
         private var color = HUDColorSelection(
             HUDColor(turns: 0.58, saturation: 0.74, brightness: 0.9),
             original: HUDColor(turns: 0.08, saturation: 0.82, brightness: 0.96),
@@ -62,6 +71,10 @@
         }
 
         func perform(_ gesture: DialGesture, for action: DialAction) -> ActionHUD? {
+            performOutput(gesture, for: action)?.hud
+        }
+
+        func performOutput(_ gesture: DialGesture, for action: DialAction) -> Output? {
             guard case let .adapter(configuration) = action.kind,
                   configuration.extensionBundleIdentifier == extensionIdentifier,
                   configuration.adapterIdentifier == Self.adapterIdentifier,
@@ -69,11 +82,16 @@
                   actions.contains(where: { $0.id == action.id })
             else { return nil }
 
-            return switch demo {
+            let previousDiscreteState = discreteState(for: demo)
+            let hud = switch demo {
             case .volume: volumeHUD(for: gesture)
             case .brightness: brightnessHUD(for: gesture)
             case .pan: panHUD(for: gesture)
             case .steps: stepsHUD(for: gesture)
+            case .boundedSteps: boundedStepsHUD(for: gesture, action: action)
+            case .position: positionHUD(for: gesture, action: action)
+            case .remaining: remainingHUD(for: gesture, action: action)
+            case .rotation: rotationHUD(for: gesture, action: action)
             case .color: colorHUD(for: gesture)
             case .tools, .palette, .portal: selectorHUD(for: gesture, demo: demo)
             case .timeline: timelineHUD(for: gesture)
@@ -83,6 +101,15 @@
             case .readout: readoutHUD(for: gesture)
             case .brush: brushHUD(for: gesture)
             }
+            guard let hud else { return nil }
+
+            let isRotation = switch gesture {
+            case .rotation, .pressRotation: true
+            default: false
+            }
+            let changedDiscretely = isRotation && previousDiscreteState != nil &&
+                previousDiscreteState != discreteState(for: demo)
+            return Output(hud: hud, haptic: changedDiscretely ? .detent : .none)
         }
 
         private func volumeHUD(for gesture: DialGesture) -> ActionHUD? {
@@ -131,7 +158,7 @@
                 icon: .symbol(.rotateRight),
                 readout: pan == 0 ? side : "\(side) \(percent(abs(pan)))",
                 label: #tk("Stereo pan"),
-                bipolar: true
+                style: .bipolar
             ))
         }
 
@@ -146,6 +173,69 @@
                 return nil
             }
             return .steps(symbol: .keyboard, detents: .init(position: stepPosition, count: count))
+        }
+
+        private func boundedStepsHUD(for gesture: DialGesture, action: DialAction) -> ActionHUD? {
+            let count = 12
+            switch gesture {
+            case let .rotation(delta, _), let .pressRotation(delta, _):
+                boundedStepPosition = min(count - 1, max(0, boundedStepPosition + delta))
+            case .click:
+                boundedStepPosition = 0
+            default:
+                return nil
+            }
+            return adapterHUD(.boundedSteps(position: boundedStepPosition, count: count), for: action)
+        }
+
+        private func positionHUD(for gesture: DialGesture, action: DialAction) -> ActionHUD? {
+            switch gesture {
+            case let .rotation(delta, _):
+                positionProgress = bounded(positionProgress + Double(delta) / 360)
+            case let .pressRotation(delta, _):
+                positionProgress = bounded(positionProgress + Double(delta) / 1800)
+            case .click:
+                positionProgress = 0.5
+            default:
+                return nil
+            }
+            return adapterHUD(
+                .position(progress: positionProgress, value: percent(positionProgress)),
+                subtitle: #tk("Position"),
+                for: action
+            )
+        }
+
+        private func remainingHUD(for gesture: DialGesture, action: DialAction) -> ActionHUD? {
+            switch gesture {
+            case let .rotation(delta, _):
+                remainingProgress = bounded(remainingProgress + Double(delta) / 360)
+            case let .pressRotation(delta, _):
+                remainingProgress = bounded(remainingProgress + Double(delta) / 1800)
+            case .click:
+                remainingProgress = 0
+            default:
+                return nil
+            }
+            return adapterHUD(
+                .remaining(progress: remainingProgress, value: percent(remainingProgress)),
+                subtitle: #tk("Remaining"),
+                for: action
+            )
+        }
+
+        private func rotationHUD(for gesture: DialGesture, action: DialAction) -> ActionHUD? {
+            switch gesture {
+            case let .rotation(delta, _):
+                rotationDegrees += Double(delta)
+            case let .pressRotation(delta, _):
+                rotationDegrees += Double(delta) / 4
+            case .click:
+                rotationDegrees = 0
+            default:
+                return nil
+            }
+            return adapterHUD(.rotation(degrees: rotationDegrees), for: action)
         }
 
         private func colorHUD(for gesture: DialGesture) -> ActionHUD? {
@@ -327,6 +417,30 @@
             }
         }
 
+        private func adapterHUD(
+            _ feedback: DialAdapterFeedback,
+            subtitle: String? = nil,
+            for action: DialAction
+        ) -> ActionHUD? {
+            ActionHUD.adapter(.init(displaySubtitle: subtitle, feedback: feedback), action: action)
+        }
+
+        private func discreteState(for demo: DemoAction) -> DiscreteState? {
+            switch demo {
+            case .steps: .position(stepPosition)
+            case .boundedSteps: .position(boundedStepPosition)
+            case .tools, .palette, .portal: .position(selectorPositions[demo, default: 0])
+            case .notices: .position(noticeIndex)
+            case .transport: .symbol(transportSymbol.rawValue)
+            default: nil
+            }
+        }
+
+        private enum DiscreteState: Equatable {
+            case position(Int)
+            case symbol(String)
+        }
+
         private func bounded(_ value: Double) -> Double {
             min(1, max(0, value))
         }
@@ -363,6 +477,10 @@
         case brightness
         case pan
         case steps
+        case boundedSteps = "bounded-steps"
+        case position
+        case remaining
+        case rotation
         case color
         case tools = "selector-tools"
         case palette = "selector-palette"
@@ -428,6 +546,58 @@
                     ),
                     description: #tk("Exercises a wrapping 12-step indicator."),
                     rotationMode: .stepped
+                )
+            case .boundedSteps:
+                .init(
+                    id: rawValue,
+                    name: #tk("HUD: Bounded Detents"),
+                    symbol: .keyboard,
+                    inputDescriptions: Self.steppedDescriptions(
+                        clockwise: #tk("Move toward the last of 12 bounded detents."),
+                        counterclockwise: #tk("Move toward the first of 12 bounded detents."),
+                        click: #tk("Return to the first detent.")
+                    ),
+                    description: #tk("Exercises a non-wrapping 12-step indicator."),
+                    rotationMode: .stepped
+                )
+            case .position:
+                .init(
+                    id: rawValue,
+                    name: #tk("HUD: Position"),
+                    symbol: .dialMedium,
+                    inputDescriptions: Self.continuousDescriptions(
+                        clockwise: #tk("Move the simulated position forward."),
+                        counterclockwise: #tk("Move the simulated position backward."),
+                        click: #tk("Center the simulated position."),
+                        pressed: #tk("Adjust the simulated position more precisely.")
+                    ),
+                    description: #tk("Exercises a bounded gauge that highlights only its current position.")
+                )
+            case .remaining:
+                .init(
+                    id: rawValue,
+                    name: #tk("HUD: Remaining"),
+                    symbol: .clockArrowTriangleheadCounterclockwiseRotate90,
+                    inputDescriptions: Self.continuousDescriptions(
+                        clockwise: #tk("Raise the simulated value."),
+                        counterclockwise: #tk("Lower the simulated value."),
+                        click: #tk("Reset the simulated value."),
+                        pressed: #tk("Adjust the simulated value more precisely.")
+                    ),
+                    description: #tk("Exercises a gauge that highlights from its value to the maximum.")
+                )
+            case .rotation:
+                .init(
+                    id: rawValue,
+                    name: #tk("HUD: Infinite Rotation"),
+                    symbol: .rotateRight,
+                    inputDescriptions: Self.continuousDescriptions(
+                        clockwise: #tk("Rotate the simulated object clockwise without a limit."),
+                        counterclockwise: #tk("Rotate the simulated object counterclockwise without a limit."),
+                        click: #tk("Return the simulated rotation to its origin."),
+                        pressed: #tk("Rotate the simulated object more precisely.")
+                    ),
+                    description: #tk("Exercises unbounded rotation without a numerical readout.")
                 )
             case .color:
                 .init(

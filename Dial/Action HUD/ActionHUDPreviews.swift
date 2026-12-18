@@ -40,7 +40,7 @@
                         ))
                     } else {
                         let angle = Int(model.previewRotation.rounded()) - 180
-                        stage(.gauge(.init(value: Float(angle) / 180, icon: .symbol(.rotateRight), readout: "\(angle)°", label: #tk("Rotation"), bipolar: true)))
+                        stage(.gauge(.init(value: Float(angle) / 180, icon: .symbol(.rotateRight), readout: "\(angle)°", label: #tk("Rotation"), style: .bipolar)))
                     }
                 }
                 HStack(spacing: 16) {
@@ -113,6 +113,25 @@
                 model.previewRotation = 225
                 model.previewColor.setFraction(225 / 360)
             }
+    }
+
+    #Preview("Dial indicators") {
+        @Previewable @State var progress = 0.35
+        let indicators: [ActionHUD] = [
+            .steps(symbol: .keyboard, detents: .init(position: Int((progress * 8).rounded()), count: 9, wraps: false)),
+            .gauge(.init(value: Float(progress), icon: .symbol(.sunMaxFill), style: .position)),
+            .gauge(.init(value: Float(progress), icon: .symbol(.hourglass), style: .remaining)),
+            .rotation(symbol: .rotateRight, degrees: 720 * progress, label: #tk("Rotation"))
+        ]
+        VStack {
+            HStack {
+                ForEach(indicators.indices, id: \.self) { index in
+                    ActionHUDStage(size: 112, hud: indicators[index], accent: AnyShapeStyle(Color.accentColor)) {}
+                }
+            }
+            Slider(value: $progress) { Text("Position") }
+        }
+        .padding(24)
     }
 
     #Preview("Selector") {

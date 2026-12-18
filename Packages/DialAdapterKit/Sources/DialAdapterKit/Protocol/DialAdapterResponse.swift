@@ -24,11 +24,20 @@ public struct DialAdapterChoice: Codable, Equatable, Sendable {
 public enum DialAdapterFeedback: Codable, Equatable, Sendable {
     case color(current: HUDColor, original: HUDColor?, channel: HUDColor.Channel)
     case gauge(progress: Double, value: String)
+    /// Highlight from the current position to the maximum, without reversing the readout.
+    case remaining(progress: Double, value: String)
+    /// Mark a single position on the bounded arc. Progress runs clockwise from 0 to 1.
+    case position(progress: Double, value: String)
+    /// Absolute clockwise angle from twelve o’clock. Negative angles and multiple turns are valid.
+    case rotation(degrees: Double)
     /// Signed progress from −1 to 1. Zero is at twelve o’clock; positive values extend clockwise.
     case bipolar(progress: Double, value: String)
     /// A confirmed playhead and up to 96 marker positions, each normalized to 0...1.
     case timeline(progress: Double, timecode: String, markers: [Double] = [])
+    /// Zero-based cyclic detents on a full ring.
     case steps(position: Int, count: Int)
+    /// Zero-based detents on a bounded arc, including both endpoints.
+    case boundedSteps(position: Int, count: Int)
     case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol
 }

@@ -39,7 +39,7 @@ struct ActionHUDReadout: View {
                     .accessibilityLabel("Step \(detents.position + 1) of \(detents.count)")
             }
             .accessibilityElement(children: .combine)
-        case let .symbol(symbol, label):
+        case let .symbol(symbol, label), let .rotation(symbol, _, label):
             ActionHUDSymbol(symbol: symbol, size: size * 0.34)
                 .accessibilityLabel(Text(verbatim: label))
         case let .timeline(_, value, _, subtitle), let .readout(value, subtitle):

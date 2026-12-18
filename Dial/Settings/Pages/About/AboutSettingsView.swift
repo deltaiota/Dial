@@ -111,10 +111,18 @@ struct AboutSettingsView: View {
             return LuminareSection("Debug") {
                 DialToggle("Use Dial Simulator", isOn: $device.useSimulator)
                     .luminareRoundingBehavior(top: true)
-                DialToggle("Use HUD Test Adapter", isOn: Binding(
+                DialToggle(isOn: Binding(
                     get: { ActionRouter.shared.isTestingHUD },
                     set: { DialController.shared.setHUDTesting($0) }
-                ))
+                )) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Use Debug Actions")
+                        Text("Temporarily replaces your actions. No commands are sent.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 LuminareButtonRow {
                     Button("Open Dial Input Inspector") {
                         DialInputInspectorController.shared.show()

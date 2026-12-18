@@ -226,6 +226,22 @@ struct HIDDeviceManagerLifecycleTests {
         #expect(observed == ["press", "still held", "timeout"])
     }
 
+    @Test(arguments: [-1, 1]) func repeatedFullTurnStallsRecoverWithinOneTenthOfASecond(sign: Int) {
+        var health = RotationStreamHealth()
+        var now = ContinuousClock.now
+        var refreshes: [Int] = []
+        for _ in 0 ..< 6 {
+            for frame in 1 ... 400 {
+                now += .milliseconds(5)
+                let ticks = frame <= 360 && frame.isMultiple(of: 2) ? sign * 20 : 0
+                let report = SurfaceDialReport(buttonState: .pressed, rotationDelta: ticks, timestamp: 0, bytes: Data(), resolution: .tenths)
+                if health.shouldReconfigure(report, at: now, delayed: false, canWrite: true) { refreshes.append(frame) }
+            }
+        }
+        #expect(refreshes.count == 6)
+        #expect(refreshes.allSatisfy { (361 ... 380).contains($0) })
+    }
+
     @Test func shortGapsDuringFastRotationDoNotWriteFeatureReports() {
         var health = RotationStreamHealth()
         let moving = SurfaceDialReport(buttonState: .pressed, rotationDelta: 20, timestamp: 0, bytes: Data(), resolution: .tenths)

@@ -442,6 +442,7 @@ final class PressedReportWatchdog: @unchecked Sendable {
 struct RotationStreamHealth {
     private var armed = false
     private var sweepTenths = 0
+    private var displacementTenths = 0
     private var lastRotation: ContinuousClock.Instant?
     private var zeroes = 0
     private var fastZeroBurst = false
@@ -451,6 +452,7 @@ struct RotationStreamHealth {
         _ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool, canWrite: Bool
     ) -> Bool {
         if report.buttonState == .released {
+            displacementTenths = 0
             if report.rotationDelta != 0 || !armed {
                 armed = false
                 sweepTenths = 0
@@ -465,9 +467,11 @@ struct RotationStreamHealth {
             // Rate can drop markedly before the last nonzero report. Don't split a turn at a wall-clock boundary.
             if let lastRotation, now - lastRotation > .milliseconds(250) {
                 sweepTenths = 0
+                displacementTenths = 0
                 armed = delayed
             }
             sweepTenths += abs(report.rotationTenths)
+            displacementTenths += report.rotationTenths
             if sweepTenths >= 1800 { armed = true }
             lastRotation = now
             fastZeroBurst = false
@@ -480,9 +484,11 @@ struct RotationStreamHealth {
         // A stationary press produces four reports in 200 ms, not a burst of rotation-rate zeroes.
         let elapsed = now - lastRotation
         if elapsed <= .milliseconds(200) { fastZeroBurst = true }
-        // Fast pressed turns can interleave hundreds of milliseconds of zeroes with valid motion.
-        guard canWrite, elapsed >= .milliseconds(fastZeroBurst ? 500 : 1000), fastZeroBurst || armed else { return false }
-        if let lastRefresh, now - lastRefresh < .seconds(2) { return false }
+        guard canWrite, fastZeroBurst || armed else { return false }
+        // Near a full pressed turn, the encoder can abruptly go silent while reports continue at ~180 Hz.
+        let stalledSweep = fastZeroBurst && abs(displacementTenths) >= 3000
+        if !stalledSweep, elapsed < .milliseconds(fastZeroBurst ? 500 : 1000) { return false }
+        if let lastRefresh, now - lastRefresh < .milliseconds(stalledSweep ? 1000 : 2000) { return false }
         self = Self()
         lastRefresh = now
         return true

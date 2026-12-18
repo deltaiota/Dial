@@ -181,17 +181,24 @@ struct HIDDeviceManagerLifecycleTests {
         #expect(refreshes == 1)
     }
 
-    @Test func zeroesAtRotationRateCatchAStallEvenWhenVeryLittleAngleSurvives() {
+    @Test(arguments: [0, 48]) func rotationRateZeroesRecoverPromptlyWithoutInterruptingNormalHolds(busyFrames: Int) {
         var health = RotationStreamHealth()
         let start = ContinuousClock.now
         let movement = SurfaceDialReport(buttonState: .pressed, rotationDelta: -2, timestamp: 0, bytes: Data(), resolution: .tenths)
         let held = SurfaceDialReport(buttonState: .pressed, rotationDelta: 0, timestamp: 0, bytes: Data(), resolution: .tenths)
         _ = health.shouldReconfigure(movement, at: start, delayed: false, canWrite: true)
-        var refreshes = 0
+        var refreshes: [Int] = []
         for frame in 1 ... 200 {
-            if health.shouldReconfigure(held, at: start + .milliseconds(frame * 5), delayed: false, canWrite: true) { refreshes += 1 }
+            if health.shouldReconfigure(held, at: start + .milliseconds(frame * 5), delayed: false, canWrite: frame > busyFrames) {
+                refreshes.append(frame)
+            }
         }
-        #expect(refreshes == 1)
+        #expect(refreshes == [max(12, busyFrames + 1)])
+        _ = health.shouldReconfigure(movement, at: start + .seconds(2), delayed: false, canWrite: true)
+        for frame in 1 ... 40 {
+            let now = start + .seconds(2) + .milliseconds(frame * 50)
+            if health.shouldReconfigure(held, at: now, delayed: false, canWrite: true) { Issue.record("Reconfigured a stationary press") }
+        }
     }
 
     @Test func outputTimeoutDoesNotDisconnectHealthyInput() {

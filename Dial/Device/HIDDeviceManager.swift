@@ -397,12 +397,14 @@ struct RotationStreamHealth {
     private var sweepTenths = 0
     private var lastRotation: ContinuousClock.Instant?
     private var zeroes = 0
+    private var fastZeroBurst = false
 
     mutating func shouldReconfigure(
         _ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool, canWrite: Bool
     ) -> Bool {
         if report.buttonState == .released {
             if report.rotationDelta != 0 || !armed { self = Self() }
+            fastZeroBurst = false
             zeroes = 0
             return false
         }
@@ -416,6 +418,7 @@ struct RotationStreamHealth {
             sweepTenths += abs(report.rotationTenths)
             if sweepTenths >= 1800 { armed = true }
             lastRotation = now
+            fastZeroBurst = false
             zeroes = 0
             return false
         }
@@ -424,8 +427,8 @@ struct RotationStreamHealth {
         guard zeroes >= 12 else { return false }
         // A stationary press produces four reports in 200 ms, not a burst of rotation-rate zeroes.
         let elapsed = now - lastRotation
-        if elapsed <= .milliseconds(200) { armed = true }
-        guard armed, elapsed >= .milliseconds(600), canWrite else { return false }
+        if elapsed <= .milliseconds(200) { fastZeroBurst = true }
+        guard canWrite, fastZeroBurst || (armed && elapsed >= .milliseconds(600)) else { return false }
         self = Self()
         return true
     }

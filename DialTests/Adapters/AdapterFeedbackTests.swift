@@ -6,6 +6,23 @@ import Testing
 
 @MainActor
 struct AdapterFeedbackTests {
+    @Test func symbolFeedbackCanDistinguishTheTwoDirectionsOfOneAction() throws {
+        let action = try #require(SystemActionCatalog.defaults.first)
+        for choice in [DialAdapterChoice(name: "Redo", symbol: .arrowUturnForward), .init(name: "Undo", symbol: .arrowUturnBackward)] {
+            let output = DialAdapterOutput(feedback: .symbol, symbolOverride: choice)
+            guard case let .symbol(symbol, name) = ActionHUD.adapter(output, action: action) else {
+                Issue.record("Missing direction feedback")
+                return
+            }
+            #expect(symbol == choice.symbol && name == choice.name)
+        }
+        guard case let .symbol(symbol, name) = ActionHUD.adapter(.init(feedback: .symbol), action: action) else {
+            Issue.record("Missing default symbol")
+            return
+        }
+        #expect(symbol == action.symbol && name == action.name)
+    }
+
     @Test func timelinePreservesFrameTextAndChecksEveryPosition() throws {
         let action = try #require(SystemActionCatalog.defaults.first)
         let codec = DialAdapterCodec()

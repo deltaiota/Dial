@@ -55,6 +55,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     private let submissionQueue = DispatchQueue(label: "d.iota.Dial.hid.writes", qos: .userInitiated)
     private var recovery = HIDRecovery()
     private var rotationStream = RotationStreamHealth()
+    private var rotationCheck: DispatchWorkItem?
     private var pressWatchdog: PressedReportWatchdog?
     #if DEBUG
         private var pressedSweep = PressedSweepSample()
@@ -227,6 +228,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         guard isRunning, let manager else { return }
 
         pressWatchdog = nil
+        cancelRotationCheck()
         stopFeedback()
         isRunning = false
         IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
@@ -262,6 +264,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         device = nil
         pendingWrite = nil
         feedback = HapticPlayback()
+        cancelRotationCheck()
         rotationStream = RotationStreamHealth()
         parser.resolution = .tenths
         #if DEBUG
@@ -295,14 +298,41 @@ final class HIDDeviceManager: @unchecked Sendable {
         #if DEBUG
             pressedSweep.record(parsed, at: now)
         #endif
-        if rotationStream.shouldReconfigure(parsed, at: now, delayed: parsed.isDelayed(at: mach_absolute_time()), canWrite: pendingWrite == nil) {
-            #if DEBUG
-                logger.notice("Pressed sweep: \(self.pressedSweep.summary(at: now), privacy: .public)")
-                pressedSweep = PressedSweepSample()
-            #endif
-            logger.notice("Cycling Dial resolution after a stalled rotation stream")
-            submit(.resetResolution, to: device)
+        rotationStream.record(parsed, at: now, delayed: parsed.isDelayed(at: mach_absolute_time()))
+        checkRotation(at: now)
+    }
+
+    private func cancelRotationCheck() {
+        rotationCheck?.cancel()
+        rotationCheck = nil
+    }
+
+    private func checkRotation(at now: ContinuousClock.Instant) {
+        guard let deadline = rotationStream.deadline else {
+            if rotationCheck != nil { cancelRotationCheck() }
+            return
         }
+        guard isRunning, let device else { return }
+        if deadline > now {
+            // A released Dial may never send another frame. Don't depend on one to finish recovery.
+            guard rotationCheck == nil else { return }
+            let check = DispatchWorkItem { [weak self] in
+                self?.rotationCheck = nil
+                self?.checkRotation(at: .now)
+            }
+            rotationCheck = check
+            let remaining = (deadline - now).components
+            queue.asyncAfter(deadline: .now() + Double(remaining.seconds) + Double(remaining.attoseconds) / 1e18, execute: check)
+            return
+        }
+        guard pendingWrite == nil, let reason = rotationStream.takeRecovery(at: now) else { return }
+        cancelRotationCheck()
+        #if DEBUG
+            logger.notice("Pressed sweep: \(self.pressedSweep.summary(at: now), privacy: .public)")
+            pressedSweep = PressedSweepSample()
+        #endif
+        logger.notice("Cycling Dial resolution: \(reason.rawValue, privacy: .public)")
+        submit(.resetResolution, to: device)
     }
 
     private func deliver(_ report: SurfaceDialReport) {
@@ -400,7 +430,10 @@ final class HIDDeviceManager: @unchecked Sendable {
             logger.notice("Surface Dial configured: 3600 units/turn")
             if case .configure = write.request { eventHandler?(.connected(identity(for: device))) }
         }
-        if isRunning { flushFeedback() }
+        if isRunning {
+            checkRotation(at: .now)
+            flushFeedback()
+        }
     }
 
     private func handleFailure(_ operation: HIDFailure.Operation, _ code: IOReturn) {
@@ -479,60 +512,99 @@ final class PressedReportWatchdog: @unchecked Sendable {
     }
 #endif
 
-/// A stationary press sends zeroes at 20 Hz. Only rearm after a stall or a sustained pressed sweep.
 struct RotationStreamHealth {
-    private var armed = false
+    enum Reason: String {
+        case stoppedSweep, rapidZeroes, repeatedEmptyHolds, releasedAfterStall
+    }
+
+    private var lastRotation: ContinuousClock.Instant?
+    private var lastRefresh: ContinuousClock.Instant?
     private var sweepTenths = 0
     private var displacementTenths = 0
-    private var lastRotation: ContinuousClock.Instant?
+    private var armed = false
+    private var zeroStart: ContinuousClock.Instant?
     private var zeroes = 0
-    private var fastZeroBurst = false
-    private var lastRefresh: ContinuousClock.Instant?
+    private var holdStart: ContinuousClock.Instant?
+    private var previousEmptyHold: ContinuousClock.Instant?
+    private var recoveredWithoutMotion = false
+    private var stalledDuringPress = false
+    private var pressed = false
+    private var pending: (reason: Reason, deadline: ContinuousClock.Instant)?
 
-    mutating func shouldReconfigure(
-        _ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool, canWrite: Bool
-    ) -> Bool {
-        if report.buttonState == .released {
-            displacementTenths = 0
-            if report.rotationDelta != 0 || !armed {
-                armed = false
-                sweepTenths = 0
-                lastRotation = nil
-            }
-            fastZeroBurst = false
-            zeroes = 0
-            return false
-        }
-        if delayed { armed = true }
+    var deadline: ContinuousClock.Instant? { pending?.deadline }
+
+    mutating func record(_ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool) {
+        pressed = report.buttonState == .pressed
         if report.rotationDelta != 0 {
-            // Rate can drop markedly before the last nonzero report. Don't split a turn at a wall-clock boundary.
-            if let lastRotation, now - lastRotation > .milliseconds(250) {
+            if !pressed { stalledDuringPress = false }
+            if !pressed || lastRotation.map({ now - $0 > .milliseconds(250) }) ?? true {
                 sweepTenths = 0
                 displacementTenths = 0
-                armed = delayed
+                armed = false
             }
-            sweepTenths += abs(report.rotationTenths)
-            displacementTenths += report.rotationTenths
-            if sweepTenths >= 1800 { armed = true }
+            if report.buttonState == .pressed {
+                sweepTenths += abs(report.rotationTenths)
+                displacementTenths += report.rotationTenths
+                if delayed || sweepTenths >= 1800 { armed = true }
+            }
             lastRotation = now
-            fastZeroBurst = false
+            holdStart = nil
+            previousEmptyHold = nil
+            recoveredWithoutMotion = false
+            zeroStart = nil
             zeroes = 0
-            return false
+            pending = nil
+            return
         }
-        guard let lastRotation, !delayed else { return false }
+
+        guard !delayed else { return }
+        // After a recovered sweep, release can be the last packet before the encoder stops.
+        // Give a free turn time to cancel this one-shot check without ever polling an idle Dial.
+        if stalledDuringPress, !pressed {
+            stalledDuringPress = false
+            if !recoveredWithoutMotion, pending == nil, let lastRefresh {
+                pending = (.releasedAfterStall, max(now + .seconds(1), lastRefresh + .seconds(2)))
+            }
+        }
+        guard !recoveredWithoutMotion, pending == nil else { return }
+        // A held button alone is ambiguous. Two distinct holds without even a fractional turn
+        // provide a recovery gesture when the only remaining input is the button.
+        if pressed {
+            if holdStart == nil { holdStart = now }
+            if let holdStart, let previousEmptyHold, now - previousEmptyHold <= .seconds(60), now - holdStart >= .seconds(1) {
+                pending = (.repeatedEmptyHolds, now)
+                return
+            }
+        } else {
+            if let holdStart, now - holdStart >= .seconds(1) { previousEmptyHold = now }
+            holdStart = nil
+        }
+
+        if zeroStart == nil { zeroStart = now }
         zeroes += 1
-        guard zeroes >= 12 else { return false }
-        // A stationary press produces four reports in 200 ms, not a burst of rotation-rate zeroes.
-        let elapsed = now - lastRotation
-        if elapsed <= .milliseconds(200) { fastZeroBurst = true }
-        guard canWrite, fastZeroBurst || armed else { return false }
-        // Near a full pressed turn, the encoder can abruptly go silent while reports continue at ~180 Hz.
-        let stalledSweep = fastZeroBurst && abs(displacementTenths) >= 3000
-        if !stalledSweep, elapsed < .milliseconds(fastZeroBurst ? 500 : 1000) { return false }
-        if let lastRefresh, now - lastRefresh < .milliseconds(stalledSweep ? 1000 : 2000) { return false }
+        guard zeroes >= 12, let zeroStart else { return }
+        // A held button idles at 20 Hz. Rotation-rate zeroes can arrive with either button state.
+        let rapid = now - zeroStart <= .milliseconds(200)
+        guard rapid || armed else {
+            self.zeroStart = nil
+            zeroes = 0
+            return
+        }
+        let fullSweep = rapid && abs(displacementTenths) >= 3000
+        let grace: Duration = fullSweep ? .zero : .milliseconds(rapid ? 500 : 1000)
+        let cooldown: Duration = fullSweep ? .seconds(1) : .seconds(2)
+        let earliest = lastRefresh.map { $0 + cooldown } ?? now
+        pending = (rapid ? .rapidZeroes : .stoppedSweep, max((lastRotation ?? zeroStart) + grace, earliest))
+    }
+
+    mutating func takeRecovery(at now: ContinuousClock.Instant) -> Reason? {
+        guard let pending, now >= pending.deadline else { return nil }
+        let armRelease = pressed && pending.reason == .rapidZeroes
         self = Self()
+        stalledDuringPress = armRelease
         lastRefresh = now
-        return true
+        recoveredWithoutMotion = true
+        return pending.reason
     }
 }
 

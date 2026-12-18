@@ -12,7 +12,9 @@ A second interactive launch must wait for the previous instance to quit before c
 
 The Surface Dial’s [continuous waveform](https://www.usb.org/sites/default/files/hutrr63b_-_haptics_page_redline_0.pdf) has a five-second cutoff. Renew it only on fresh rotation while scrolling, not from an independent timer. Stop on momentum end or cancellation. Discrete clicks never accumulate behind a write.
 
-The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. Backlogged reports update the physical meter but do not replay old gestures. A stationary BLE press sends zeroes at 20 Hz. If those reports disappear for half a second, cancel the gesture without committing it and reopen the input stream. A burst of rotation-rate zeroes after nearly a full pressed turn can trigger an early resolution reset. Shorter movements and reversals retain the longer grace period. Fast sweeps keep the ring moving but skip closely spaced haptic pulses.
+The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. Backlogged reports update the physical meter but do not replay old gestures. A stationary BLE press sends zeroes at 20 Hz. If those reports disappear for half a second, cancel the gesture without committing it and reopen the input stream. Fast sweeps keep the ring moving but skip closely spaced haptic pulses.
+
+A rotation-rate burst of zeroes can outlast a turn or end in silence. Schedule a single resolution reset even if no more reports arrive, and cancel it on fresh motion. If a pressed sweep has already stalled and resumed, guard its release the same way. If only button reports remain, two separate one-second holds within a minute without any angle can rearm the encoder once. Silence alone never triggers a write. A successful write is not proof of motion; only a nonzero delta enables another recovery.
 
 Use the Dial’s [native smooth mode](https://github.com/torvalds/linux/blob/master/samples/hid/hid_surface_dial.c) at 3600 units per turn. The physical meter and menu keep tenths of a degree. Adapter gestures accumulate whole degrees without rounding individual reports. Stepped actions request feedback only when a software detent fires; disabling haptics never changes the step size.
 
@@ -63,6 +65,8 @@ Each adapter is a sandboxed, non-UI ExtensionKit extension in its own containing
 Adapters can request continuous input, explicitly opt into coalescing adjacent same-direction turns, or use host detents. A click, press change or reversal separates turns. Connection loss ends the session rather than retrying a possibly applied edit. New sessions negotiate again. Per-action settings override the shared defaults after validation against the installed schema.
 
 Third-party adapters display **Dial for <Product>**. Keep the `Dial<Product>Adapter` scheme and module, the registered bundle IDs and the short metadata name independent of that label. **The Phonebook** (`DialCommonAdapter`) groups optional general actions. The standalone Counter template remains an SDK example, not a dependency of the official extension.
+
+An adapter shortcut belongs to the foreground process that began its session. If focus changes before a reply, discard the shortcut. Send modifier changes and the key pair to that process, not to the global keyboard stream. The HUD can show a separate symbol for each direction without renaming the selected action.
 
 ### Krita Bridge
 

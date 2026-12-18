@@ -52,7 +52,9 @@ enum ActionHUD {
         case let .boundedSteps(position, count):
             guard (1 ... 36).contains(count) else { return nil }
             return .steps(symbol: action.symbol, detents: .init(position: position, count: count, wraps: false))
-        case .symbol: return .symbol(action.symbol, label: action.name)
+        case .symbol:
+            if let item = output.symbolOverride { return .symbol(item.symbol, label: item.name) }
+            return .symbol(action.symbol, label: action.name)
         case nil:
             guard let value = output.displayValue, !value.isEmpty else { return nil }
             return .readout(value: value, subtitle: output.displaySubtitle, samples: output.readoutSamples)

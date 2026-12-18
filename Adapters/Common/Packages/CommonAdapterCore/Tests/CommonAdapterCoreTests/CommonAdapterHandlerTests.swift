@@ -49,6 +49,22 @@ struct CommonAdapterHandlerTests {
         }
     }
 
+    @Test func historyDirectionMatchesShortcutAndFeedbackAfterTransport() async throws {
+        let handler = CommonAdapterHandler()
+        _ = await handler.handle(session("edit.history"))
+        let codec = DialAdapterCodec()
+        for delta in [-1, 1, -1] {
+            let response = await handler.handle(turn(delta))
+            let output = try #require(codec.decodeResponse(codec.encode(response)).output)
+            let expected: DialAdapterChoice = delta > 0
+                ? .init(name: "Redo", symbol: .arrowUturnForward)
+                : .init(name: "Undo", symbol: .arrowUturnBackward)
+            #expect(output.symbolOverride == expected)
+            #expect(output.feedback == .symbol)
+            #expect(output.hostAction == .keyChord(keyCode: UInt16(kVK_ANSI_Z), modifiers: delta > 0 ? 9 : 1))
+        }
+    }
+
     @Test func shortcutsFollowDirectionAndIgnoreRelease() async {
         let handler = CommonAdapterHandler()
         func chord(_ key: Int, _ flags: UInt64) -> DialAdapterHostAction {

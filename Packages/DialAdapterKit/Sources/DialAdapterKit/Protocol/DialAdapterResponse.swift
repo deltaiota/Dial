@@ -67,6 +67,7 @@ public struct DialAdapterOutput: Codable, Equatable, Sendable {
     public let haptic: Haptic
     public let hostAction: DialAdapterHostAction?
     public let feedback: DialAdapterFeedback?
+    public let symbolOverride: DialAdapterChoice?
 
     public init(
         displayValue: String? = nil,
@@ -74,7 +75,8 @@ public struct DialAdapterOutput: Codable, Equatable, Sendable {
         readoutSamples: ReadoutSamples? = nil,
         haptic: Haptic = .none,
         hostAction: DialAdapterHostAction? = nil,
-        feedback: DialAdapterFeedback? = nil
+        feedback: DialAdapterFeedback? = nil,
+        symbolOverride: DialAdapterChoice? = nil
     ) {
         self.displayValue = displayValue
         self.displaySubtitle = displaySubtitle
@@ -82,6 +84,7 @@ public struct DialAdapterOutput: Codable, Equatable, Sendable {
         self.haptic = haptic
         self.hostAction = hostAction
         self.feedback = feedback
+        self.symbolOverride = symbolOverride
     }
 }
 

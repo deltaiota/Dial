@@ -72,7 +72,7 @@ Typed ``DialAdapterFeedback`` has validation rules in the host:
 | `boundedSteps(position:count:)` | Distribute 1–36 dots along the same 270° arc. The zero-based position clamps to `0...(count - 1)`. A single dot is centered at the top. |
 | `selector(items:selectedIndex:)` | Supply 1–24 ``DialAdapterChoice`` values with nonempty localized names and symbols, and a valid zero-based index. Send the complete list in logical order; Dial handles rotation direction and paging. |
 | `timeline(progress:timecode:markers:)` | Supply a nonempty timecode, confirmed playhead progress and up to 96 optional marker positions. Normalize all positions to `0...1`. |
-| `symbol` | Dial shows the action's symbol and localized action name. |
+| `symbol` | Defaults to the action's symbol and name. For direction-specific feedback such as Undo and Redo, pass a localized ``DialAdapterChoice`` as `symbolOverride` on the output. |
 
 Typed feedback takes precedence over `displayValue` for HUD selection. Invalid typed feedback produces no HUD, so normalize data before returning it. For operations without a suitable visualization, a localized readout is preferable to forcing a feedback type.
 

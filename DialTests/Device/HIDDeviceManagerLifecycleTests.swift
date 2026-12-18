@@ -3,6 +3,15 @@ import Foundation
 import IOKit.hid
 import Testing
 
+private extension RotationStreamHealth {
+    mutating func shouldReconfigure(
+        _ report: SurfaceDialReport, at now: ContinuousClock.Instant, delayed: Bool, canWrite: Bool
+    ) -> Bool {
+        record(report, at: now, delayed: delayed)
+        return canWrite && takeRecovery(at: now) != nil
+    }
+}
+
 @MainActor
 struct HIDDeviceManagerLifecycleTests {
     @Test func repeatedReconnectsDoNotOverlapManagers() async {
@@ -280,6 +289,84 @@ struct HIDDeviceManagerLifecycleTests {
             if health.shouldReconfigure(report, at: start + .milliseconds(frame * 5), delayed: false, canWrite: true) { refreshes.append(frame) }
         }
         #expect(refreshes.isEmpty)
+    }
+
+    @Test(arguments: [false, true]) func silentEncoderRecoversOnceAcrossEmptyHolds(afterTurn: Bool) {
+        var health = RotationStreamHealth()
+        let start = ContinuousClock.now
+        let press = SurfaceDialReport(buttonState: .pressed, rotationDelta: 0, timestamp: 0, bytes: Data())
+        let release = SurfaceDialReport(buttonState: .released, rotationDelta: 0, timestamp: 0, bytes: Data())
+        if afterTurn {
+            health.record(.init(buttonState: .released, rotationDelta: 3, timestamp: 0, bytes: Data()), at: start, delayed: false)
+        }
+        #expect(health.takeRecovery(at: start + .seconds(30)) == nil)
+        var attempts: [Int] = []
+        for hold in 1 ... 4 {
+            let down = start + .seconds(hold * 40)
+            for tick in 0 ..< 80 {
+                let now = down + .milliseconds(50 * tick)
+                health.record(press, at: now, delayed: false)
+                if health.takeRecovery(at: now) == .repeatedEmptyHolds { attempts.append(hold) }
+            }
+            health.record(release, at: down + .seconds(4), delayed: false)
+        }
+        #expect(attempts == [2])
+    }
+
+    @Test(arguments: [false, true]) func releaseAfterRecoveryDoesNotDependOnASecondPress(resumes: Bool) {
+        var health = RotationStreamHealth()
+        let start = ContinuousClock.now
+        func record(_ ms: Int, _ ticks: Int, pressed: Bool) {
+            let report = SurfaceDialReport(
+                buttonState: pressed ? .pressed : .released,
+                rotationDelta: ticks,
+                timestamp: 0,
+                bytes: Data(),
+                resolution: .tenths
+            )
+            health.record(report, at: start + .milliseconds(ms), delayed: false)
+        }
+        record(0, 200, pressed: true)
+        for frame in 1 ... 96 { record(frame * 5, 0, pressed: true) }
+        #expect(health.takeRecovery(at: start + .milliseconds(510)) == .rapidZeroes)
+        record(700, 800, pressed: true)
+        record(820, 869, pressed: true)
+        record(850, 0, pressed: false)
+        #expect(health.takeRecovery(at: start + .seconds(2)) == nil)
+        if resumes { record(2100, -1, pressed: false) }
+        #expect(health.takeRecovery(at: start + .seconds(3)) == (resumes ? nil : .releasedAfterStall))
+        #expect(health.takeRecovery(at: start + .seconds(60)) == nil)
+    }
+
+    @Test func ordinaryClicksAndStationaryHoldsWithMotionBetweenThemNeverResetTheDial() {
+        var health = RotationStreamHealth()
+        var now = ContinuousClock.now
+        func input(_ pressed: Bool, _ delta: Int = 0) {
+            now += .milliseconds(50)
+            health.record(.init(buttonState: pressed ? .pressed : .released, rotationDelta: delta, timestamp: 0, bytes: Data()), at: now, delayed: false)
+            #expect(health.deadline == nil)
+        }
+        for _ in 0 ..< 10 { input(true); input(false) }
+        for _ in 0 ..< 2 {
+            for _ in 0 ..< 100 { input(true) }
+            input(false)
+            input(false, 1)
+        }
+    }
+
+    @Test(arguments: [false, true]) func zeroBurstCanEndInSilenceWithoutAnotherReport(cancelWithMotion: Bool) {
+        var health = RotationStreamHealth()
+        let start = ContinuousClock.now
+        let zero = SurfaceDialReport(buttonState: .released, rotationDelta: 0, timestamp: 0, bytes: Data())
+        for frame in 1 ... 16 {
+            health.record(zero, at: start + .milliseconds(frame * 6), delayed: false)
+        }
+        #expect(health.takeRecovery(at: start + .milliseconds(200)) == nil)
+        if cancelWithMotion {
+            health.record(.init(buttonState: .released, rotationDelta: -1, timestamp: 0, bytes: Data()), at: start + .milliseconds(300), delayed: false)
+        }
+        #expect(health.takeRecovery(at: start + .seconds(1)) == (cancelWithMotion ? nil : .rapidZeroes))
+        #expect(health.takeRecovery(at: start + .seconds(5)) == nil)
     }
 
     @Test func outputTimeoutDoesNotDisconnectHealthyInput() {

@@ -1,3 +1,5 @@
+import Carbon.HIToolbox
+import CoreGraphics
 @testable import Dial
 import DialAdapterKit
 import Foundation
@@ -6,6 +8,19 @@ import Testing
 
 @MainActor
 struct AdapterOperationLifecycleTests {
+    @Test(arguments: [false, true]) func historyShortcutHoldsAndReleasesOnlyItsOwnModifiers(redo: Bool) throws {
+        var events: [CGEvent] = []
+        let modifiers: DialKeyModifiers = redo ? [.command, .shift] : .command
+        let expected: CGEventFlags = redo ? [.maskCommand, .maskShift] : .maskCommand
+        try #require(SystemKeyController.sendChord(CGKeyCode(kVK_ANSI_Z), modifiers: modifiers) { events.append($0) })
+        let strokes = events.filter { $0.type == .keyDown || $0.type == .keyUp }
+        #expect(strokes.map(\.type) == [.keyDown, .keyUp])
+        #expect(strokes.allSatisfy { $0.flags == expected && $0.getIntegerValueField(.keyboardEventKeycode) == kVK_ANSI_Z })
+        let flags = events.filter { $0.type == .flagsChanged }.map(\.flags)
+        #expect(flags == (redo ? [.maskCommand, expected, .maskCommand, []] : [.maskCommand, []]))
+        #expect(events.last?.flags == [])
+    }
+
     @Test func staleInstallationDoesNotMaskItsLiveReplacement() async throws {
         var attempted = [String]()
         let live = try await XPCAdapterTransport.launch(["trashed", "installed", "older"]) { identity in

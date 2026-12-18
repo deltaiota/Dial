@@ -94,5 +94,7 @@ final class SystemActionExecutor {
         applications.cancel()
     }
 
-    func perform(_ hostAction: DialAdapterHostAction) { SystemKeyController.perform(hostAction) }
+    func perform(_ hostAction: DialAdapterHostAction, targeting pid: pid_t) -> Bool {
+        SystemKeyController.perform(hostAction, targeting: pid)
+    }
 }

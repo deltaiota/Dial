@@ -1,18 +1,41 @@
 import AppKit
+import Carbon.HIToolbox
 import DialAdapterKit
 
 @MainActor
 enum SystemKeyController {
-    static func perform(_ hostAction: DialAdapterHostAction) {
+    static func perform(_ hostAction: DialAdapterHostAction, targeting pid: pid_t) -> Bool {
+        guard CGPreflightPostEventAccess() else { return false }
         switch hostAction {
         case let .keyChord(keyCode, modifiers):
-            postKey(
-                CGKeyCode(keyCode),
-                flags: DialKeyModifiers(rawValue: modifiers).cgEventFlags
-            )
+            return sendChord(keyCode, modifiers: .init(rawValue: modifiers)) { $0.postToPid(pid) }
         case let .auxiliaryKey(key):
             postAuxiliaryKey(key)
+            return true
         }
+    }
+
+    /// Some editors track flagsChanged separately from keyDown. Keep the chord private to one process.
+    static func sendChord(_ key: CGKeyCode, modifiers: DialKeyModifiers, post: (CGEvent) -> Void) -> Bool {
+        guard let source = CGEventSource(stateID: .privateState) else { return false }
+        var flags: CGEventFlags = []
+        func send(_ code: CGKeyCode, down: Bool) -> Bool {
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down) else { return false }
+            event.flags = flags
+            post(event)
+            return true
+        }
+        defer {
+            for (_, code, flag) in DialKeyModifiers.keys.reversed() where flags.contains(flag) {
+                flags.remove(flag)
+                _ = send(CGKeyCode(code), down: false)
+            }
+        }
+        for (modifier, code, flag) in DialKeyModifiers.keys where modifiers.contains(modifier) {
+            flags.insert(flag)
+            guard send(CGKeyCode(code), down: true) else { return false }
+        }
+        return send(key, down: true) && send(key, down: false)
     }
 
     /// System keys are a compatibility fallback. One key per incoming gesture avoids
@@ -125,13 +148,15 @@ enum SystemKeyController {
 }
 
 private extension DialKeyModifiers {
+    static let keys: [(DialKeyModifiers, Int, CGEventFlags)] = [
+        (.command, kVK_Command, .maskCommand), (.shift, kVK_Shift, .maskShift),
+        (.control, kVK_Control, .maskControl), (.option, kVK_Option, .maskAlternate),
+        (.function, kVK_Function, .maskSecondaryFn)
+    ]
+
     var cgEventFlags: CGEventFlags {
         var flags: CGEventFlags = []
-        if contains(.command) { flags.insert(.maskCommand) }
-        if contains(.control) { flags.insert(.maskControl) }
-        if contains(.option) { flags.insert(.maskAlternate) }
-        if contains(.shift) { flags.insert(.maskShift) }
-        if contains(.function) { flags.insert(.maskSecondaryFn) }
+        for (modifier, _, flag) in Self.keys where contains(modifier) { flags.insert(flag) }
         return flags
     }
 }

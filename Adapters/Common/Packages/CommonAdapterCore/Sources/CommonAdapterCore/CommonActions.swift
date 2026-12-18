@@ -9,12 +9,12 @@ extension CommonAdapterHandler {
 
     struct Shortcut: Sendable {
         let action: DialAdapterAction
-        let forward: DialAdapterHostAction
-        let backward: DialAdapterHostAction
-        var click: DialAdapterHostAction?
+        let forward: DialAdapterOutput
+        let backward: DialAdapterOutput
+        var click: DialAdapterOutput?
 
         func handle(_ event: DialAdapterEvent) -> DialAdapterResponse {
-            let command: DialAdapterHostAction
+            let command: DialAdapterOutput
             switch event {
             case let .rotation(delta, _, _, _) where delta != 0:
                 command = delta > 0 ? forward : backward
@@ -23,12 +23,17 @@ extension CommonAdapterHandler {
                 command = click
             default: return .acknowledged
             }
-            return .handled(.init(haptic: .detent, hostAction: command, feedback: .symbol))
+            return .handled(command)
         }
     }
 
-    private static func chord(_ keyCode: Int, _ modifiers: DialKeyModifiers = []) -> DialAdapterHostAction {
-        .keyChord(keyCode: UInt16(keyCode), modifiers: modifiers.rawValue)
+    private static func chord(_ keyCode: Int, _ modifiers: DialKeyModifiers = [], symbol: DialAdapterChoice? = nil) -> DialAdapterOutput {
+        .init(
+            haptic: .detent,
+            hostAction: .keyChord(keyCode: UInt16(keyCode), modifiers: modifiers.rawValue),
+            feedback: .symbol,
+            symbolOverride: symbol
+        )
     }
 
     private static func action(
@@ -89,7 +94,12 @@ extension CommonAdapterHandler {
                 forward: "Redo the last change.",
                 backward: "Undo the last change."
             ),
-            forward: chord(kVK_ANSI_Z, [.shift, .command]), backward: chord(kVK_ANSI_Z, .command)
+            forward: chord(kVK_ANSI_Z, [.shift, .command], symbol: .init(
+                name: String(localized: "Redo", bundle: .module), symbol: .arrowUturnForward
+            )),
+            backward: chord(kVK_ANSI_Z, .command, symbol: .init(
+                name: String(localized: "Undo", bundle: .module), symbol: .arrowUturnBackward
+            ))
         ),
         .init(
             action: action(

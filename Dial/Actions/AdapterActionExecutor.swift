@@ -12,6 +12,7 @@ final class AdapterActionExecutor {
     private let device: SurfaceDialDevice
     private var activeAdapter: AdapterClient?
     private var activeAction: DialAction.AdapterConfiguration?
+    private var targetPID: pid_t?
     private var operationTask: Task<Void, Never>?
     private var generation = 0
     private var feedbackGeneration = 0
@@ -92,6 +93,7 @@ final class AdapterActionExecutor {
         await activeAdapter?.end()
         activeAdapter = nil
         activeAction = nil
+        targetPID = nil
     }
 
     #if DEBUG
@@ -109,6 +111,15 @@ final class AdapterActionExecutor {
             let adapter = try await prepareAdapter(configuration)
             guard generation == self.generation else { return }
             if let output = try await adapter.handle(event), generation == self.generation {
+                if let command = output.hostAction {
+                    guard let targetPID, NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else { return }
+                    guard systemExecutor.perform(command, targeting: targetPID) else {
+                        if feedback == feedbackGeneration {
+                            outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: #tk("Accessibility access")), false)
+                        }
+                        return
+                    }
+                }
                 if feedback == feedbackGeneration {
                     let allowsGaugePulse: Bool = if case .rotation = event, case .none = output.haptic {
                         hapticsEnabled
@@ -117,7 +128,7 @@ final class AdapterActionExecutor {
                     }
                     outputHandler?(output, allowsGaugePulse)
                 }
-                apply(output, hapticsEnabled: hapticsEnabled && feedback == feedbackGeneration)
+                if hapticsEnabled, feedback == feedbackGeneration { play(output.haptic) }
             }
         } catch {
             guard generation == self.generation else { return }
@@ -167,6 +178,7 @@ final class AdapterActionExecutor {
         )
         activeAdapter = adapter
         activeAction = configuration
+        targetPID = application.processIdentifier
         return adapter
     }
 
@@ -196,13 +208,8 @@ final class AdapterActionExecutor {
         }
     }
 
-    private func apply(_ output: DialAdapterOutput, hapticsEnabled: Bool) {
-        if let hostAction = output.hostAction {
-            systemExecutor.perform(hostAction)
-        }
-
-        guard hapticsEnabled else { return }
-        switch output.haptic {
+    private func play(_ haptic: DialAdapterOutput.Haptic) {
+        switch haptic {
         case .none:
             break
         case .detent, .confirmation:

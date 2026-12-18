@@ -12,6 +12,7 @@ public struct KritaBridge: Sendable {
         let op: Operation
         var pid: Int32?
         var rgba: [Double]?
+        var expected: [Double]?
         var delta: Int?
         var fine: Bool?
     }
@@ -22,6 +23,8 @@ public struct KritaBridge: Sendable {
         var hasView: Bool?
         var error: String?
         var rgba: [Double]?
+        var conditional: Bool?
+        var applied: Bool?
         var value: Double?
         var unit: String?
 

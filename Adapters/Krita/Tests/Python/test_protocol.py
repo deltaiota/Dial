@@ -94,7 +94,7 @@ class RequestHandlerTests(unittest.TestCase):
     def test_color_operations_return_read_back_values(self):
         self.assertEqual(
             self.send({"version": 1, "pid": 123, "op": "color"}),
-            {"ok": True, "pid": 123, "rgba": [0.1, 0.2, 0.3, 0.4]},
+            {"ok": True, "pid": 123, "rgba": [0.1, 0.2, 0.3, 0.4], "conditional": True},
         )
         self.assertEqual(
             self.send(
@@ -105,11 +105,31 @@ class RequestHandlerTests(unittest.TestCase):
                     "rgba": [0.5, 0.6, 0.7, 0.8],
                 }
             ),
-            {"ok": True, "pid": 123, "rgba": [0.11, 0.22, 0.33, 0.44]},
+            {"ok": True, "pid": 123, "rgba": [0.11, 0.22, 0.33, 0.44], "applied": True},
         )
         self.assertEqual(
             self.facade.calls[-1],
             ("setColor", [0.5, 0.6, 0.7, 0.8]),
+        )
+
+    def test_conditional_edit_never_overwrites_an_eyedropper_pick(self):
+        edit = {"version": 1, "pid": 123, "op": "setColor",
+                "rgba": [0, 1, 0, 1], "expected": [1, 0, 0, 1]}
+        conflict = self.send(edit)
+        self.assertFalse(conflict["applied"])
+        self.assertEqual(conflict["rgba"], self.facade.rgba)
+        self.assertEqual(self.facade.calls, [("color",)])
+        edit["expected"] = conflict["rgba"]
+        self.assertTrue(self.send(edit)["applied"])
+        self.assertEqual(self.facade.calls[-1], ("setColor", edit["rgba"]))
+        edit["expected"] = None
+        self.assertFalse(self.send(edit)["ok"])
+
+    def test_step_reports_a_measured_brush_change(self):
+        self.facade.step_current_tool = lambda delta: 23.5
+        self.assertEqual(
+            self.send({"version": 1, "pid": 123, "op": "stepTool", "delta": 1}),
+            {"ok": True, "pid": 123, "value": 23.5, "unit": "px"},
         )
 
     def test_adjust_tool_returns_native_read_back(self):

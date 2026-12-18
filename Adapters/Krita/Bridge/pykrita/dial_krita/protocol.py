@@ -17,7 +17,7 @@ class RequestHandler:
     FIELDS = {
         "status": {"version", "pid", "op"},
         "color": {"version", "pid", "op"},
-        "setColor": {"version", "pid", "op", "rgba"},
+        "setColor": {"version", "pid", "op", "rgba", "expected"},
         "adjustTool": {"version", "pid", "op", "delta", "fine"},
         "stepTool": {"version", "pid", "op", "delta"},
     }
@@ -61,10 +61,15 @@ class RequestHandler:
 
         self._require_matching_pid(request)
         if operation == "color":
-            return self._success(rgba=self._facade.foreground_rgba())
+            return self._success(rgba=self._facade.foreground_rgba(), conditional=True)
         if operation == "setColor":
             rgba = self._validate_rgba(request.get("rgba"))
-            return self._success(rgba=self._facade.set_foreground_rgba(rgba))
+            if "expected" in request:
+                expected = self._validate_rgba(request["expected"])
+                current = self._facade.foreground_rgba()
+                if current != expected:
+                    return self._success(rgba=current, applied=False)
+            return self._success(rgba=self._facade.set_foreground_rgba(rgba), applied=True)
         if operation == "adjustTool":
             delta = self._require_integer(request, "delta")
             fine = request.get("fine")
@@ -76,8 +81,10 @@ class RequestHandler:
             delta = self._require_integer(request, "delta")
             if delta == 0 or not -32 <= delta <= 32:
                 raise ProtocolError("delta must be between -32 and 32 and nonzero")
-            self._facade.step_current_tool(delta)
-            return self._success()
+            size = self._facade.step_current_tool(delta)
+            if size is None:
+                return self._success()
+            return self._success(value=float(size), unit="px")
         raise ProtocolError("unsupported operation")
 
     def _require_matching_pid(self, request):

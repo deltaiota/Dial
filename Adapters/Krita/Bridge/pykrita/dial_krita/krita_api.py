@@ -85,17 +85,22 @@ class KritaFacade:
         return actual
 
     def step_current_tool(self, delta):
-        self._require_view()
+        view = self._require_view()
         action_name = (
             "increase_brush_size" if delta > 0 else "decrease_brush_size"
         )
         action = self._application.action(action_name)
         if action is None or not action.isEnabled():
             raise KritaOperationError("current tool does not support size steps")
+        before = view.brushSize()
         for _ in range(abs(delta)):
             if not action.isEnabled():
                 raise KritaOperationError("current tool size step became unavailable")
             action.trigger()
+        # Other tools can consume the same actions without changing the brush.
+        after = view.brushSize()
+        if after != before and math.isfinite(after) and after > 0:
+            return after
 
     def _require_view(self):
         view = self._active_view()

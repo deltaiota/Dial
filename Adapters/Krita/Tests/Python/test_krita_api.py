@@ -167,8 +167,8 @@ class KritaFacadeTests(unittest.TestCase):
     def test_steps_only_fixed_native_size_actions(self):
         view = FakeView()
         facade = self.make_facade(view)
-        facade.step_current_tool(3)
-        facade.step_current_tool(-2)
+        self.assertIsNone(facade.step_current_tool(3))
+        self.assertIsNone(facade.step_current_tool(-2))
         self.assertEqual(
             self.application.requested_actions,
             ["increase_brush_size", "decrease_brush_size"],
@@ -181,6 +181,13 @@ class KritaFacadeTests(unittest.TestCase):
             self.application.actions["decrease_brush_size"].trigger_count,
             2,
         )
+
+    def test_steps_read_the_final_brush_size_instead_of_guessing_the_scale(self):
+        view = FakeView()
+        facade = self.make_facade(view)
+        action = self.application.actions["increase_brush_size"]
+        action.trigger = lambda: view.setBrushSize(view.brushSize() * 1.5)
+        self.assertEqual(facade.step_current_tool(2), 22.5)
 
     def test_rejects_disabled_action_and_missing_view(self):
         view = FakeView()

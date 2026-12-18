@@ -13,13 +13,25 @@ class ProtocolError(ValueError):
 
 class RequestHandler:
     VERSION = 1
-    OPERATIONS = {"status", "color", "setColor", "adjustTool", "stepTool"}
+    OPERATIONS = {
+        "status",
+        "color",
+        "setColor",
+        "adjustTool",
+        "stepTool",
+        "brushParameter",
+        "canvasRotation",
+    }
     FIELDS = {
         "status": {"version", "pid", "op"},
         "color": {"version", "pid", "op"},
         "setColor": {"version", "pid", "op", "rgba", "expected"},
         "adjustTool": {"version", "pid", "op", "delta", "fine"},
         "stepTool": {"version", "pid", "op", "delta"},
+        "brushParameter": {
+            "version", "pid", "op", "parameter", "delta", "fine"
+        },
+        "canvasRotation": {"version", "pid", "op", "delta", "fine"},
     }
 
     def __init__(self, facade, process_id=None):
@@ -72,11 +84,25 @@ class RequestHandler:
             return self._success(rgba=self._facade.set_foreground_rgba(rgba), applied=True)
         if operation == "adjustTool":
             delta = self._require_integer(request, "delta")
-            fine = request.get("fine")
-            if not isinstance(fine, bool):
-                raise ProtocolError("fine must be a boolean")
+            fine = self._require_boolean(request, "fine")
             value = self._facade.adjust_brush_size(delta, fine)
             return self._success(value=float(value), unit="px")
+        if operation == "brushParameter":
+            parameter = request.get("parameter")
+            if parameter not in ("size", "opacity", "flow"):
+                raise ProtocolError("unsupported brush parameter")
+            delta = self._require_integer(request, "delta")
+            fine = self._require_boolean(request, "fine")
+            value = self._facade.brush_parameter(parameter, delta, fine)
+            unit = "px" if parameter == "size" else "fraction"
+            return self._success(value=float(value), unit=unit)
+        if operation == "canvasRotation":
+            delta = self._require_integer(request, "delta")
+            fine = self._require_boolean(request, "fine")
+            value, previous = self._facade.canvas_rotation(delta, fine)
+            return self._success(
+                value=float(value), previous=float(previous), unit="degrees"
+            )
         if operation == "stepTool":
             delta = self._require_integer(request, "delta")
             if delta == 0 or not -32 <= delta <= 32:
@@ -105,6 +131,13 @@ class RequestHandler:
         value = request.get(field)
         if not cls._is_integer(value):
             raise ProtocolError("%s must be an integer" % field)
+        return value
+
+    @staticmethod
+    def _require_boolean(request, field):
+        value = request.get(field)
+        if not isinstance(value, bool):
+            raise ProtocolError("%s must be a boolean" % field)
         return value
 
     @staticmethod

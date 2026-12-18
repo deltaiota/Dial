@@ -5,6 +5,7 @@ public actor KritaAdapterHandler: DialAdapterHandler {
     private let send: @Sendable (KritaBridge.Request) async throws -> KritaBridge.Response
     private var session: DialAdapterSession?
     private var color: ColorEdit?
+    private var brushParameter = KritaBridge.BrushParameter.size
 
     public init() { self.send = KritaBridge().send }
 
@@ -36,6 +37,21 @@ public actor KritaAdapterHandler: DialAdapterHandler {
                 case let (.brush, .rotation(delta, _, pressed, _)):
                     let response = try await send(.init(op: .adjustTool, pid: pid, delta: delta, fine: pressed))
                     return try .handled(brushReadout(response, haptic: .none))
+                case (.brushParameters, .click):
+                    let parameter = brushParameter.next
+                    let response = try await send(.init(op: .brushParameter, pid: pid, parameter: parameter, delta: 0, fine: false))
+                    brushParameter = parameter
+                    return try .handled(brushParameterReadout(response, parameter: parameter, haptic: .detent))
+                case let (.brushParameters, .rotation(delta, _, pressed, _)):
+                    let response = try await send(.init(op: .brushParameter, pid: pid, parameter: brushParameter, delta: delta, fine: pressed))
+                    return try .handled(brushParameterReadout(response, parameter: brushParameter, haptic: .none))
+                case (.canvasRotation, .click):
+                    let response = try await send(.init(op: .canvasRotation, pid: pid, delta: 0, fine: false))
+                    return try .handled(canvasRotationReadout(response))
+                case let (.canvasRotation, .rotation(delta, _, pressed, _)):
+                    let response = try await send(.init(op: .canvasRotation, pid: pid, delta: delta, fine: pressed))
+                    let rotationDelta = Double(delta) * (pressed ? 0.1 : 1)
+                    return try .handled(canvasRotationReadout(response, rotationDelta: rotationDelta))
                 case let (.tool, .rotation(delta, _, _, _)) where delta != 0:
                     var remaining = delta
                     while remaining != 0 {
@@ -61,6 +77,7 @@ public actor KritaAdapterHandler: DialAdapterHandler {
     private func reset() {
         session = nil
         color = nil
+        brushParameter = .size
     }
 
     private func brushReadout(_ response: KritaBridge.Response, haptic: DialAdapterOutput.Haptic) throws -> DialAdapterOutput {
@@ -68,6 +85,52 @@ public actor KritaAdapterHandler: DialAdapterHandler {
         return .init(
             displayValue: String(localized: "\(size.formatted(.number.precision(.fractionLength(0 ... 2)))) px"),
             displaySubtitle: String(localized: "Brush Size"), haptic: haptic
+        )
+    }
+
+    private func brushParameterReadout(
+        _ response: KritaBridge.Response,
+        parameter: KritaBridge.BrushParameter,
+        haptic: DialAdapterOutput.Haptic
+    ) throws -> DialAdapterOutput {
+        switch parameter {
+        case .size:
+            return try brushReadout(response, haptic: haptic)
+        case .opacity, .flow:
+            guard let value = response.value, (0 ... 1).contains(value), response.unit == "fraction" else { throw KritaBridge.Failure.invalidReply }
+            let name = parameter.localizedName
+            return .init(
+                displaySubtitle: name,
+                haptic: haptic,
+                feedback: .gauge(
+                    progress: value,
+                    value: value.formatted(.percent.precision(.fractionLength(0 ... 1)))
+                )
+            )
+        }
+    }
+
+    private func canvasRotationReadout(_ response: KritaBridge.Response, rotationDelta: Double? = nil) throws -> DialAdapterOutput {
+        guard let value = response.value, let previous = response.previous,
+              value.isFinite, previous.isFinite,
+              (-180 ... 180).contains(value), (-180 ... 180).contains(previous),
+              response.unit == "degrees" else { throw KritaBridge.Failure.invalidReply }
+        let displayedValue = value == 0 ? 0 : value
+        let returnedToZero = displayedValue == 0 && previous != 0
+        let crossedZero = if let rotationDelta, rotationDelta > 0 {
+            floor((previous + rotationDelta) / 360) > floor(previous / 360)
+        } else if let rotationDelta, rotationDelta < 0 {
+            ceil((previous + rotationDelta) / 360) < ceil(previous / 360)
+        } else {
+            false
+        }
+        return .init(
+            displaySubtitle: String(localized: "Rotation"),
+            haptic: returnedToZero || crossedZero ? .detent : .none,
+            feedback: .bipolar(
+                progress: displayedValue / 180,
+                value: String(localized: "\(displayedValue.formatted(.number.precision(.fractionLength(0 ... 1))))°")
+            )
         )
     }
 
@@ -108,6 +171,24 @@ public actor KritaAdapterHandler: DialAdapterHandler {
             color = edit
             return edit.output(haptic: .none)
         default: return .init()
+        }
+    }
+}
+
+private extension KritaBridge.BrushParameter {
+    var next: Self {
+        switch self {
+        case .size: .opacity
+        case .opacity: .flow
+        case .flow: .size
+        }
+    }
+
+    var localizedName: String {
+        switch self {
+        case .size: String(localized: "Brush Size")
+        case .opacity: String(localized: "Opacity")
+        case .flow: String(localized: "Flow")
         }
     }
 }

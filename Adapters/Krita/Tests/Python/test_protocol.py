@@ -40,6 +40,14 @@ class FakeFacade:
     def step_current_tool(self, delta):
         self.calls.append(("stepTool", delta))
 
+    def brush_parameter(self, parameter, delta, fine):
+        self.calls.append(("brushParameter", parameter, delta, fine))
+        return {"size": 12.25, "opacity": 0.75, "flow": 0.5}[parameter]
+
+    def canvas_rotation(self, delta, fine):
+        self.calls.append(("canvasRotation", delta, fine))
+        return -175.5, 179.5
+
 
 class RequestHandlerTests(unittest.TestCase):
     def setUp(self):
@@ -54,12 +62,17 @@ class RequestHandlerTests(unittest.TestCase):
             self.send({"version": 1, "op": "status"}),
             {"ok": True, "pid": 123, "hasView": True},
         )
-        for operation in ("color", "setColor", "adjustTool", "stepTool"):
+        for operation in (
+            "color", "setColor", "adjustTool", "stepTool",
+            "brushParameter", "canvasRotation",
+        ):
             request = {"version": 1, "op": operation}
             if operation == "setColor":
                 request["rgba"] = [0, 0, 0, 1]
-            elif operation == "adjustTool":
+            elif operation in ("adjustTool", "canvasRotation"):
                 request.update(delta=1, fine=False)
+            elif operation == "brushParameter":
+                request.update(parameter="opacity", delta=0, fine=False)
             elif operation == "stepTool":
                 request["delta"] = 1
             response = self.send(request)
@@ -83,6 +96,14 @@ class RequestHandlerTests(unittest.TestCase):
                 "fine": False,
             },
             {"version": 1, "pid": 999, "op": "stepTool", "delta": 1},
+            {
+                "version": 1, "pid": 999, "op": "brushParameter",
+                "parameter": "flow", "delta": 0, "fine": False,
+            },
+            {
+                "version": 1, "pid": 999, "op": "canvasRotation",
+                "delta": 0, "fine": False,
+            },
         ]
         for request in requests:
             self.assertEqual(
@@ -146,6 +167,64 @@ class RequestHandlerTests(unittest.TestCase):
             {"ok": True, "pid": 123, "value": 12.25, "unit": "px"},
         )
         self.assertEqual(self.facade.calls, [("adjustTool", -3, True)])
+
+    def test_brush_parameter_returns_typed_units_and_forwards_read_click(self):
+        requests = (
+            ("size", 0, False, 12.25, "px"),
+            ("opacity", 4, False, 0.75, "fraction"),
+            ("flow", -3, True, 0.5, "fraction"),
+        )
+        for parameter, delta, fine, value, unit in requests:
+            self.assertEqual(
+                self.send({
+                    "version": 1, "pid": 123, "op": "brushParameter",
+                    "parameter": parameter, "delta": delta, "fine": fine,
+                }),
+                {"ok": True, "pid": 123, "value": value, "unit": unit},
+            )
+        self.assertEqual(self.facade.calls[0],
+                         ("brushParameter", "size", 0, False))
+
+    def test_canvas_rotation_returns_actual_and_previous_angles(self):
+        self.assertEqual(
+            self.send({
+                "version": 1, "pid": 123, "op": "canvasRotation",
+                "delta": 5, "fine": True,
+            }),
+            {
+                "ok": True, "pid": 123, "value": -175.5,
+                "previous": 179.5, "unit": "degrees",
+            },
+        )
+        self.assertEqual(self.facade.calls,
+                         [("canvasRotation", 5, True)])
+
+    def test_parameter_operations_reject_invalid_fields_without_host_calls(self):
+        invalid = (
+            {
+                "version": 1, "pid": 123, "op": "brushParameter",
+                "parameter": "spacing", "delta": 1, "fine": False,
+            },
+            {
+                "version": 1, "pid": 123, "op": "brushParameter",
+                "parameter": "opacity", "delta": 1.0, "fine": False,
+            },
+            {
+                "version": 1, "pid": 123, "op": "brushParameter",
+                "parameter": "flow", "delta": 1, "fine": 0,
+            },
+            {
+                "version": 1, "pid": 123, "op": "canvasRotation",
+                "delta": True, "fine": False,
+            },
+            {
+                "version": 1, "pid": 123, "op": "canvasRotation",
+                "delta": 0, "fine": "false",
+            },
+        )
+        for request in invalid:
+            self.assertFalse(self.send(request)["ok"])
+        self.assertEqual(self.facade.calls, [])
 
     def test_step_tool_uses_signed_bounded_steps_without_a_fake_value(self):
         self.assertEqual(

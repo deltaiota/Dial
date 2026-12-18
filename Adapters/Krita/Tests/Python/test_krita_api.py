@@ -86,11 +86,34 @@ class FakeAction:
         self.trigger_count += 1
 
 
+class FakeCanvas:
+    def __init__(self):
+        self.angle = 0.0
+        self.set_values = []
+        self.reset_count = 0
+
+    def rotation(self):
+        return self.angle
+
+    def setRotation(self, value):
+        self.set_values.append(value)
+        self.angle = round(value, 2)
+
+    def resetRotation(self):
+        self.reset_count += 1
+        self.angle = 0.0
+
+
 class FakeView:
     def __init__(self):
-        self.canvas_object = object()
+        self.canvas_object = FakeCanvas()
         self.foreground = FakeManagedColor(FakeQColor(0.1, 0.2, 0.3, 0.4))
         self.brush_size = 10.0
+        self.opacity = 0.6
+        self.flow = 0.4
+        self.size_writes = []
+        self.opacity_writes = []
+        self.flow_writes = []
 
     def canvas(self):
         return self.canvas_object
@@ -105,7 +128,22 @@ class FakeView:
         return self.brush_size
 
     def setBrushSize(self, value):
+        self.size_writes.append(value)
         self.brush_size = round(value, 2)
+
+    def paintingOpacity(self):
+        return self.opacity
+
+    def setPaintingOpacity(self, value):
+        self.opacity_writes.append(value)
+        self.opacity = round(value, 2)
+
+    def paintingFlow(self):
+        return self.flow
+
+    def setPaintingFlow(self, value):
+        self.flow_writes.append(value)
+        self.flow = round(value, 3)
 
 
 class FakeWindow:
@@ -164,6 +202,57 @@ class KritaFacadeTests(unittest.TestCase):
         self.assertEqual(facade.adjust_brush_size(-7, True), 12.3)
         self.assertEqual(facade.adjust_brush_size(-1000, False), 0.01)
 
+    def test_brush_parameters_use_native_units_limits_and_actual_readback(self):
+        view = FakeView()
+        facade = self.make_facade(view)
+
+        self.assertEqual(facade.brush_parameter("size", 3, False), 13.0)
+        self.assertEqual(facade.brush_parameter("opacity", 7, True), 0.61)
+        self.assertEqual(view.flow, 0.4)
+        self.assertEqual(facade.brush_parameter("flow", 80, False), 1.0)
+        self.assertEqual(facade.brush_parameter("flow", -200, False), 0.0)
+        self.assertEqual(view.opacity, 0.61)
+        self.assertEqual(view.brush_size, 13.0)
+        self.assertEqual(view.size_writes, [13.0])
+        self.assertEqual(view.opacity_writes, [0.607])
+
+    def test_zero_delta_reads_brush_parameter_without_writing(self):
+        view = FakeView()
+        facade = self.make_facade(view)
+
+        self.assertEqual(facade.brush_parameter("size", 0, False), 10.0)
+        self.assertEqual(facade.brush_parameter("opacity", 0, False), 0.6)
+        self.assertEqual(facade.brush_parameter("flow", 0, True), 0.4)
+        self.assertEqual(view.size_writes, [])
+        self.assertEqual(view.opacity_writes, [])
+        self.assertEqual(view.flow_writes, [])
+
+    def test_canvas_rotation_uses_actual_readback_and_signed_angles(self):
+        view = FakeView()
+        view.canvas_object.angle = 179.0
+        facade = self.make_facade(view)
+
+        self.assertEqual(facade.canvas_rotation(3, False), (-178.0, 179.0))
+        self.assertEqual(view.canvas_object.set_values, [182.0])
+        self.assertEqual(facade.canvas_rotation(-5, True), (-178.5, -178.0))
+
+        self.assertEqual(facade.canvas_rotation(0, False), (0.0, -178.5))
+        self.assertEqual(view.canvas_object.reset_count, 1)
+
+    def test_parameter_operations_reject_unavailable_values(self):
+        view = FakeView()
+        facade = self.make_facade(view)
+        with self.assertRaisesRegex(KritaOperationError, "unsupported"):
+            facade.brush_parameter("spacing", 1, False)
+
+        view.opacity = float("nan")
+        with self.assertRaisesRegex(KritaOperationError, "opacity"):
+            facade.brush_parameter("opacity", 0, False)
+
+        view.canvas_object.angle = float("inf")
+        with self.assertRaisesRegex(KritaOperationError, "rotation"):
+            facade.canvas_rotation(1, False)
+
     def test_steps_only_fixed_native_size_actions(self):
         view = FakeView()
         facade = self.make_facade(view)
@@ -202,6 +291,10 @@ class KritaFacadeTests(unittest.TestCase):
             facade.foreground_rgba()
         with self.assertRaisesRegex(KritaOperationError, "no active view"):
             facade.adjust_brush_size(1, False)
+        with self.assertRaisesRegex(KritaOperationError, "no active view"):
+            facade.brush_parameter("opacity", 1, False)
+        with self.assertRaisesRegex(KritaOperationError, "no active view"):
+            facade.canvas_rotation(1, False)
         with self.assertRaisesRegex(KritaOperationError, "no active view"):
             facade.step_current_tool(1)
 

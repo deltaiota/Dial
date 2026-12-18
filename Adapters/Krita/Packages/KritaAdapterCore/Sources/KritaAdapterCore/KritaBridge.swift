@@ -5,7 +5,11 @@ import Network
 public struct KritaBridge: Sendable {
     public init() {}
 
-    enum Operation: String, Encodable { case status, color, setColor, adjustTool, stepTool }
+    enum Operation: String, Encodable { case status, color, setColor, adjustTool, stepTool, brushParameter, canvasRotation }
+
+    enum BrushParameter: String, CaseIterable, Encodable, Equatable, Sendable {
+        case size, opacity, flow
+    }
 
     struct Request: Encodable, Sendable {
         let version = 1
@@ -13,6 +17,7 @@ public struct KritaBridge: Sendable {
         var pid: Int32?
         var rgba: [Double]?
         var expected: [Double]?
+        var parameter: BrushParameter?
         var delta: Int?
         var fine: Bool?
     }
@@ -26,6 +31,7 @@ public struct KritaBridge: Sendable {
         var conditional: Bool?
         var applied: Bool?
         var value: Double?
+        var previous: Double?
         var unit: String?
 
         func foreground() throws -> HubColor {

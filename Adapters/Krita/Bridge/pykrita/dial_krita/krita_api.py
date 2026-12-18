@@ -12,6 +12,10 @@ class KritaFacade:
 
     COARSE_PIXELS_PER_DEGREE = 1.0
     FINE_PIXELS_PER_DEGREE = 0.1
+    COARSE_FRACTION_PER_DEGREE = 0.01
+    FINE_FRACTION_PER_DEGREE = 0.001
+    COARSE_ROTATION_DEGREES_PER_DEGREE = 1.0
+    FINE_ROTATION_DEGREES_PER_DEGREE = 0.1
     MINIMUM_BRUSH_SIZE = 0.01
 
     def __init__(self, application, managed_color_type, qcolor_type):
@@ -68,21 +72,56 @@ class KritaFacade:
         return self.foreground_rgba()
 
     def adjust_brush_size(self, delta, fine):
+        return self.brush_parameter("size", delta, fine)
+
+    def brush_parameter(self, parameter, delta, fine):
         view = self._require_view()
-        current = float(view.brushSize())
+        if parameter == "size":
+            getter, setter = view.brushSize, view.setBrushSize
+        elif parameter == "opacity":
+            getter, setter = view.paintingOpacity, view.setPaintingOpacity
+        elif parameter == "flow":
+            getter, setter = view.paintingFlow, view.setPaintingFlow
+        else:
+            raise KritaOperationError("unsupported brush parameter")
+
+        size = parameter == "size"
+        value = float(getter())
+        if delta and math.isfinite(value):
+            if size:
+                scale = self.FINE_PIXELS_PER_DEGREE if fine else self.COARSE_PIXELS_PER_DEGREE
+                setter(max(self.MINIMUM_BRUSH_SIZE, value + delta * scale))
+            else:
+                scale = self.FINE_FRACTION_PER_DEGREE if fine else self.COARSE_FRACTION_PER_DEGREE
+                setter(min(1.0, max(0.0, value + delta * scale)))
+            value = float(getter())
+        if not math.isfinite(value) or not (value > 0 if size else 0 <= value <= 1):
+            raise KritaOperationError(f"brush {parameter} is unavailable")
+        return value
+
+    def canvas_rotation(self, delta, fine):
+        canvas = self._require_view().canvas()
+        current = float(canvas.rotation())
         if not math.isfinite(current):
-            raise KritaOperationError("brush size is unavailable")
-        scale = (
-            self.FINE_PIXELS_PER_DEGREE
-            if fine
-            else self.COARSE_PIXELS_PER_DEGREE
-        )
-        requested = max(self.MINIMUM_BRUSH_SIZE, current + delta * scale)
-        view.setBrushSize(requested)
-        actual = float(view.brushSize())
-        if not math.isfinite(actual) or actual <= 0:
-            raise KritaOperationError("brush size is unavailable")
-        return actual
+            raise KritaOperationError("canvas rotation is unavailable")
+        previous = self._signed_angle(current)
+        if delta == 0:
+            canvas.resetRotation()
+        else:
+            scale = (
+                self.FINE_ROTATION_DEGREES_PER_DEGREE
+                if fine
+                else self.COARSE_ROTATION_DEGREES_PER_DEGREE
+            )
+            canvas.setRotation(current + delta * scale)
+        actual = float(canvas.rotation())
+        if not math.isfinite(actual):
+            raise KritaOperationError("canvas rotation is unavailable")
+        return self._signed_angle(actual), previous
+
+    @staticmethod
+    def _signed_angle(angle):
+        return (angle + 180.0) % 360.0 - 180.0
 
     def step_current_tool(self, delta):
         view = self._require_view()

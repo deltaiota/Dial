@@ -34,8 +34,10 @@ Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → 
 - **Foreground Color**: turn to edit, click to cycle channels, hold and turn for fine control. In the action’s **Settings**, choose HSB, sRGB, CIE L*a*b* or XYZ, original-color comparison and optional alpha. The bridge exchanges canvas RGBA; the working space does not change the document profile.
 - **Current Tool Size**: use Krita’s native increase/decrease actions per detent. The Hub shows pixels only when the brush size actually changes.
 - **Brush Size**: change the brush continuously, or hold and turn for tenths of a pixel. The Hub shows the value Krita reports.
+- **Brush Parameters**: start with size, then click to cycle through opacity, flow and size. Turn to adjust the selected parameter, or hold and turn for one-tenth speed. Switching parameters only reads their current values.
+- **Canvas Rotation**: rotate the view without editing the image. Hold and turn for tenths of a degree. Click to return to zero.
 
-Reimport the latest ZIP and restart Krita to enable stepped size readouts and protect eyedropper picks during a turn. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
+Rebuild Dial and its adapters together for protocol 8. Reimport the latest ZIP and restart Krita for the new actions. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
 
 ## Development
 

@@ -6,7 +6,15 @@ import Testing
 private actor Canvas {
     var color = [1.0, 0, 0, 1]
     var size = 10.0
+    var opacity = 0.75
+    var flow = 0.5
+    var rotation = 0.0
     var steps: [Int] = []
+    var parameters: [KritaBridge.BrushParameter] = []
+    var parameterDeltas: [Int] = []
+    var parameterFine: [Bool] = []
+    var rotationDeltas: [Int] = []
+    var rotationFine: [Bool] = []
     var writes = 0
     var reads = 0
     var conflicts = 0
@@ -41,6 +49,44 @@ private actor Canvas {
             result.value = size
             result.unit = "px"
         case .stepTool: try steps.append(#require(request.delta))
+        case .brushParameter:
+            let parameter = try #require(request.parameter)
+            let delta = try #require(request.delta)
+            let fine = try #require(request.fine)
+            parameters.append(parameter)
+            parameterDeltas.append(delta)
+            parameterFine.append(fine)
+            let scale = fine ? 0.1 : 1
+            switch parameter {
+            case .size:
+                size += Double(delta) * scale
+                result.value = size
+                result.unit = "px"
+            case .opacity:
+                opacity = min(1, max(0, opacity + Double(delta) * scale / 100))
+                result.value = opacity
+                result.unit = "fraction"
+            case .flow:
+                flow = min(1, max(0, flow + Double(delta) * scale / 100))
+                result.value = flow
+                result.unit = "fraction"
+            }
+        case .canvasRotation:
+            let delta = try #require(request.delta)
+            let fine = try #require(request.fine)
+            rotationDeltas.append(delta)
+            rotationFine.append(fine)
+            result.previous = rotation
+            if delta == 0 {
+                rotation = 0
+            } else {
+                rotation += Double(delta) * (fine ? 0.1 : 1)
+                rotation.formTruncatingRemainder(dividingBy: 360)
+                if rotation > 180 { rotation -= 360 }
+                if rotation < -180 { rotation += 360 }
+            }
+            result.value = rotation
+            result.unit = "degrees"
         case .status: result.hasView = true
         }
         return result
@@ -180,6 +226,115 @@ struct KritaAdapterTests {
         guard case let .handled(output) = readout else { Issue.record("No brush readback"); return }
         #expect(output.displayValue?.contains(16.5.formatted()) == true)
         #expect(output.displayValue?.contains("px") == true)
+    }
+
+    @Test func brushParametersCycleWithoutChangingTheNewSelection() async {
+        let canvas = Canvas()
+        let adapter = KritaAdapterHandler { try await canvas.send($0) }
+        _ = await adapter.handle(session("brush.parameters"))
+
+        guard case let .handled(size) = await adapter.handle(turn(5)) else {
+            Issue.record("Missing brush size readout")
+            return
+        }
+        #expect(size.displaySubtitle == String(localized: "Brush Size"))
+        #expect(size.displayValue?.contains(15.formatted()) == true)
+        #expect(size.feedback == nil)
+
+        guard case let .handled(opacity) = await adapter.handle(.handle(.click(timestamp: 0))),
+              case let .gauge(opacityProgress, opacityValue) = opacity.feedback else {
+            Issue.record("Missing brush opacity gauge")
+            return
+        }
+        #expect(opacityProgress == 0.75)
+        #expect(opacityValue == 0.75.formatted(.percent.precision(.fractionLength(0 ... 1))))
+        #expect(opacity.displaySubtitle == String(localized: "Opacity"))
+        #expect(opacity.haptic == .detent)
+
+        guard case let .handled(fineOpacity) = await adapter.handle(turn(-5, fine: true)),
+              case let .gauge(fineProgress, _) = fineOpacity.feedback else {
+            Issue.record("Missing fine brush opacity gauge")
+            return
+        }
+        #expect(abs(fineProgress - 0.745) < 0.000_001)
+        #expect(fineOpacity.haptic == .none)
+
+        guard case let .handled(flow) = await adapter.handle(.handle(.click(timestamp: 0))),
+              case let .gauge(flowProgress, _) = flow.feedback else {
+            Issue.record("Missing brush flow gauge")
+            return
+        }
+        #expect(flowProgress == 0.5)
+        #expect(flow.displaySubtitle == String(localized: "Flow"))
+        #expect(flow.haptic == .detent)
+
+        guard case let .handled(cycledSize) = await adapter.handle(.handle(.click(timestamp: 0))) else {
+            Issue.record("Missing cycled brush size readout")
+            return
+        }
+        #expect(cycledSize.displayValue?.contains(15.formatted()) == true)
+        #expect(cycledSize.haptic == .detent)
+        #expect(await canvas.parameters == [.size, .opacity, .opacity, .flow, .size])
+        #expect(await canvas.parameterDeltas == [5, 0, -5, 0, 0])
+        #expect(await canvas.parameterFine == [false, false, true, false, false])
+        let finalOpacity = await canvas.opacity
+        #expect(abs(finalOpacity - 0.745) < 0.000_001)
+        #expect(await canvas.flow == 0.5)
+    }
+
+    @Test func canvasRotationHapticsMarkZeroButNotTheWrapBoundary() async {
+        let canvas = Canvas()
+        let adapter = KritaAdapterHandler { try await canvas.send($0) }
+        _ = await adapter.handle(session("canvas.rotation"))
+
+        guard case let .handled(first) = await adapter.handle(turn(170)),
+              case let .bipolar(firstProgress, _) = first.feedback else {
+            Issue.record("Missing canvas rotation feedback")
+            return
+        }
+        #expect(abs(firstProgress - 170.0 / 180) < 0.000_001)
+        #expect(first.displaySubtitle == String(localized: "Rotation"))
+        #expect(first.haptic == .none)
+
+        guard case let .handled(wrapped) = await adapter.handle(turn(20)),
+              case let .bipolar(wrappedProgress, _) = wrapped.feedback else {
+            Issue.record("Missing wrapped canvas rotation feedback")
+            return
+        }
+        #expect(abs(wrappedProgress + 170.0 / 180) < 0.000_001)
+        #expect(wrapped.haptic == .none)
+
+        guard case let .handled(crossed) = await adapter.handle(turn(175)) else {
+            Issue.record("Missing zero-crossing canvas feedback")
+            return
+        }
+        #expect(crossed.haptic == .detent)
+
+        guard case let .handled(returned) = await adapter.handle(turn(-5)),
+              case let .bipolar(returnedProgress, returnedValue) = returned.feedback else {
+            Issue.record("Missing centered canvas feedback")
+            return
+        }
+        #expect(returnedProgress == 0)
+        #expect(returnedValue == String(localized: "\(0.0.formatted(.number.precision(.fractionLength(0 ... 1))))°"))
+        #expect(returned.haptic == .detent)
+
+        guard case let .handled(fine) = await adapter.handle(turn(1, fine: true)),
+              case let .bipolar(fineProgress, _) = fine.feedback else {
+            Issue.record("Missing fine canvas rotation feedback")
+            return
+        }
+        #expect(abs(fineProgress - 0.1 / 180) < 0.000_001)
+        #expect(fine.haptic == .none)
+
+        guard case let .handled(reset) = await adapter.handle(.handle(.click(timestamp: 0))) else {
+            Issue.record("Missing reset canvas feedback")
+            return
+        }
+        #expect(reset.haptic == .detent)
+        #expect(await canvas.rotation == 0)
+        #expect(await canvas.rotationDeltas == [170, 20, 175, -5, 1, 0])
+        #expect(await canvas.rotationFine == [false, false, false, false, true, false])
     }
 
     @Test func serviceRejectsIncompatibleHostAndWrongTarget() async throws {

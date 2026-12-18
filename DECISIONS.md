@@ -50,9 +50,11 @@ Adapters can request continuous input, explicitly opt into coalescing adjacent s
 
 ### Krita Bridge
 
+Brush parameter selection belongs to the action session, not to saved settings. Switching parameters is read-only. A bipolar gauge shows a signed value relative to neutral. The adapter requests the neutral detent because it knows whether a sign change crossed zero or wrapped around the back of the dial.
+
 Continuous color edits use the last canvas RGBA as a write precondition. Krita checks it on the UI thread before changing the color. If an eyedropper pick intervenes, rebase the turn once on the returned sample. A second conflict leaves the external pick untouched. Keep the unquantized edit separate so fine turns accumulate even on an 8-bit canvas.
 
-The sandboxed extension uses a local-only connection to a Krita Python plugin. The plugin accepts only foreground color, brush size, fixed tool-size actions and status. The target PID guards against sending input to the wrong instance; it is not authentication. Color conversion and channel adjustment live in DialAdapterKit. Dial draws the feedback, not the extension. A tool action without a reliable value returns a symbol rather than an invented size.
+The sandboxed extension uses a local-only connection to a Krita Python plugin. The plugin accepts only foreground color, brush parameters, canvas rotation, fixed tool-size actions and status. The target PID guards against sending input to the wrong instance; it is not authentication. Color conversion and channel adjustment live in DialAdapterKit. Dial draws the feedback, not the extension. A tool action without a reliable value returns a symbol rather than an invented size.
 
 ## Windows, Settings and Localization
 

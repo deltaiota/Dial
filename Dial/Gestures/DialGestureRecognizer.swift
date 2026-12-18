@@ -1,3 +1,4 @@
+import CoreAudio
 import DialAdapterKit
 import Foundation
 
@@ -46,7 +47,7 @@ final class DialGestureRecognizer {
     private var pendingPressedRotation = 0
     private var pendingReleasedRotation = 0
     private var pendingReleasedRotationVelocity = 0.0
-    private var previousRotationTime: ContinuousClock.Instant?
+    private var speed = RotationSpeed()
     private var residualTenths = 0
     private var menuRotationTenths = 0
     private var menuSteps = 0
@@ -67,6 +68,7 @@ final class DialGestureRecognizer {
         }
         if report.buttonState != buttonState {
             residualTenths = 0
+            speed = RotationSpeed()
             buttonState = report.buttonState
             buttonChanged?(isPressed)
             handleButtonState(report.buttonState)
@@ -82,14 +84,17 @@ final class DialGestureRecognizer {
         residualTenths += report.rotationTenths
         let degrees = residualTenths / 10
         residualTenths %= 10
-        if degrees != 0 { handleRotation(degrees) }
+        if degrees != 0 {
+            let timestamp = report.timestamp == 0 ? mach_absolute_time() : report.timestamp
+            handleRotation(degrees, timestamp: timestamp)
+        }
     }
 
     func discardPendingInput() {
         residualTenths = 0
         clearPendingClick()
         clearPendingReleasedRotation()
-        previousRotationTime = nil
+        speed = RotationSpeed()
         guard isPressed else { return }
         cancel()
         waitingForRelease = true
@@ -112,7 +117,7 @@ final class DialGestureRecognizer {
         pressFollowsClick = false
         pendingPressedRotation = 0
         residualTenths = 0
-        previousRotationTime = nil
+        speed = RotationSpeed()
         handler?(.cancelled)
     }
 
@@ -191,8 +196,8 @@ final class DialGestureRecognizer {
         pendingPressedRotation = 0
     }
 
-    private func handleRotation(_ delta: Int) {
-        let velocity = rotationVelocity(delta: delta)
+    private func handleRotation(_ delta: Int, timestamp: UInt64) {
+        let velocity = speed.sample(delta, at: timestamp, resetAfter: baseConfiguration.velocityResetDelay)
 
         guard buttonState == .pressed else {
             bufferReleasedRotation(delta: delta, velocity: velocity)
@@ -360,7 +365,8 @@ final class DialGestureRecognizer {
         pendingReleasedRotation += delta
         pendingReleasedRotationVelocity = velocity
 
-        if abs(pendingReleasedRotation) > max(0, configuration.clickRotationTolerance) {
+        // Only the onset can be button-down jitter. Don't group an established turn into 24 ms bursts.
+        if (speed.isContinuous && pendingReleasedRotationTask == nil) || abs(pendingReleasedRotation) > max(0, configuration.clickRotationTolerance) {
             emitPendingReleasedRotation()
             return
         }
@@ -411,16 +417,36 @@ final class DialGestureRecognizer {
         pressTask = nil
         menuTask = nil
     }
+}
 
-    private func rotationVelocity(delta: Int) -> Double {
-        let now = clock.now
-        defer { previousRotationTime = now }
-        guard let previousRotationTime else { return 0 }
+private struct RotationSpeed {
+    private var previous: UInt64?
+    private var accumulated = 0
+    private var estimate = 0.0
+    private var direction = 0
+    private(set) var isContinuous = false
 
-        let interval = previousRotationTime.duration(to: now)
-        guard interval <= configuration.velocityResetDelay else { return 0 }
-        let components = interval.components
-        let seconds = Double(components.seconds) + Double(components.attoseconds) / 1e18
-        return Double(delta) / max(seconds, 0.001)
+    mutating func sample(_ delta: Int, at timestamp: UInt64, resetAfter: Duration) -> Double {
+        guard let previous, timestamp >= previous else {
+            self = RotationSpeed(previous: timestamp, direction: delta.signum())
+            return 0
+        }
+        let nanos = AudioConvertHostTimeToNanos(timestamp - previous)
+        isContinuous = nanos <= 80_000_000
+        if .nanoseconds(nanos) > resetAfter || direction != delta.signum() {
+            self = RotationSpeed(previous: timestamp, direction: delta.signum(), isContinuous: isContinuous)
+            return 0
+        }
+
+        // A BLE connection event can deliver several reports with one timestamp.
+        accumulated += delta
+        guard nanos >= 8_000_000 else { return estimate }
+        let seconds = Double(nanos) / 1e9
+        let sample = Double(accumulated) / seconds
+        let blend = estimate == 0 ? 1 : 1 - exp(-seconds / 0.024)
+        estimate += (sample - estimate) * blend
+        self.previous = timestamp
+        accumulated = 0
+        return estimate
     }
 }

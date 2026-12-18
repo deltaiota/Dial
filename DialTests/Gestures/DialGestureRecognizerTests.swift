@@ -1,3 +1,4 @@
+import CoreAudio
 @testable import Dial
 import DialAdapterKit
 import Foundation
@@ -23,6 +24,29 @@ struct DialGestureRecognizerTests {
         }
         #expect(delta == 2)
         #expect(velocity > 0)
+    }
+
+    @Test func batchedDeliveryUsesHardwareTimeAndDoesNotAccelerateOnReversal() {
+        let recognizer = makeRecognizer()
+        var output: [DialGesture] = []
+        recognizer.handler = { output.append($0) }
+        func turn(_ degrees: Int, at milliseconds: UInt64) {
+            let timestamp = AudioConvertNanosToHostTime(milliseconds * 1_000_000)
+            recognizer.process(.init(buttonState: .released, rotationDelta: degrees, timestamp: timestamp, bytes: Data()))
+        }
+        turn(6, at: 100)
+        turn(1, at: 120)
+        turn(1, at: 120)
+        turn(1, at: 160)
+        turn(-1, at: 165)
+        turn(-1, at: 185)
+        #expect(output.count == 6)
+        let velocities = output.compactMap { $0.rotation?.velocity }
+        for (value, expected) in zip(velocities, [0.0, 50, 50, 50, 0, -50]) {
+            #expect(abs(value - expected) < 0.01)
+        }
+        turn(6, at: 700)
+        #expect(output.last == .rotation(delta: 6, velocity: 0))
     }
 
     @Test func switchingAppsDropsBufferedInputsAndWaitsForPhysicalRelease() async {

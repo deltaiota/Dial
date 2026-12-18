@@ -181,7 +181,7 @@ struct HIDDeviceManagerLifecycleTests {
         #expect(refreshes == 1)
     }
 
-    @Test(arguments: [0, 48]) func rotationRateZeroesRecoverPromptlyWithoutInterruptingNormalHolds(busyFrames: Int) {
+    @Test(arguments: [0, 118]) func rotationRateZeroesRecoverPromptlyWithoutInterruptingNormalHolds(busyFrames: Int) {
         var health = RotationStreamHealth()
         let start = ContinuousClock.now
         let movement = SurfaceDialReport(buttonState: .pressed, rotationDelta: -2, timestamp: 0, bytes: Data(), resolution: .tenths)
@@ -193,7 +193,7 @@ struct HIDDeviceManagerLifecycleTests {
                 refreshes.append(frame)
             }
         }
-        #expect(refreshes == [max(40, busyFrames + 1)])
+        #expect(refreshes == [max(100, busyFrames + 1)])
         _ = health.shouldReconfigure(movement, at: start + .seconds(2), delayed: false, canWrite: true)
         for frame in 1 ... 40 {
             let now = start + .seconds(2) + .milliseconds(frame * 50)
@@ -233,7 +233,7 @@ struct HIDDeviceManagerLifecycleTests {
         let start = ContinuousClock.now
         var refreshes: [Int] = []
         for frame in 0 ..< 1000 {
-            let report = frame % 100 < 80 ? moving : held
+            let report = frame % 200 < 120 ? moving : held
             if health.shouldReconfigure(report, at: start + .milliseconds(frame * 5), delayed: false, canWrite: true) { refreshes.append(frame) }
         }
         #expect(refreshes.isEmpty)

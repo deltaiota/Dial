@@ -35,6 +35,7 @@ nonisolated struct ScrollMomentumState {
 
     private(set) var velocity = 0.0
     private(set) var targetVelocity = 0.0
+    private var pixelRemainder = 0.0
     private let configuration: Configuration
 
     init(configuration: Configuration = .init()) {
@@ -62,6 +63,7 @@ nonisolated struct ScrollMomentumState {
         let clampedCandidate = min(max(candidate, -configuration.maximumVelocity), configuration.maximumVelocity)
 
         if targetVelocity == 0 || targetVelocity.sign != clampedCandidate.sign {
+            pixelRemainder = 0
             velocity = 0
             targetVelocity = clampedCandidate
         } else {
@@ -89,9 +91,17 @@ nonisolated struct ScrollMomentumState {
         return emittedPixels
     }
 
+    mutating func advancePixels(by seconds: Double) -> Double {
+        let distance = advance(by: seconds) + pixelRemainder
+        let whole = distance.rounded()
+        pixelRemainder = distance - whole
+        return whole
+    }
+
     mutating func reset() {
         velocity = 0
         targetVelocity = 0
+        pixelRemainder = 0
     }
 }
 
@@ -127,9 +137,8 @@ final class ScrollMomentumController {
         configuration: DialAction.ScrollConfiguration,
         hapticsEnabled: Bool
     ) {
-        if task != nil, axis != self.axis {
-            state.reset()
-        }
+        guard delta != 0 else { return }
+        if axis != self.axis { state.reset() }
         self.axis = axis
         state.ingest(
             delta: delta,
@@ -166,10 +175,8 @@ final class ScrollMomentumController {
                 let duration = previous.duration(to: now).components
                 previous = now
                 let seconds = Double(duration.seconds) + Double(duration.attoseconds) / 1e18
-                let pixels = state.advance(by: min(seconds, 0.05))
-                if pixels != 0 {
-                    emit(pixels, axis)
-                }
+                let pixels = state.advancePixels(by: min(seconds, 0.05))
+                if pixels != 0 { emit(pixels, axis) }
                 if state.isAtRest {
                     finish(generation: generation)
                     return

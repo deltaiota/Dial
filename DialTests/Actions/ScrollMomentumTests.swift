@@ -52,6 +52,28 @@ struct ScrollMomentumStateTests {
         #expect((fastSamples.max() ?? 0) > (slowSamples.max() ?? 0) * 10)
     }
 
+    @Test(arguments: [60.0, 120, 144]) func pixelRemainderPreservesSlowTurnsWithoutLeakingAcrossReversals(hertz: Double) {
+        var state = ScrollMomentumState()
+        state.ingest(delta: 1, reportedVelocity: 0, pointsPerStep: 24)
+        var precise = state
+        var intended = 0.0
+        var emitted = 0.0
+        for _ in 0 ..< 100 where !state.isAtRest {
+            intended += precise.advance(by: 1 / hertz)
+            emitted += state.advancePixels(by: 1 / hertz)
+            #expect(abs(intended - emitted) <= 0.5)
+        }
+        #expect(emitted > 0)
+        state.ingest(delta: 1, reportedVelocity: 0, pointsPerStep: 24)
+        _ = state.advancePixels(by: 1 / hertz)
+        state.ingest(delta: -1, reportedVelocity: -60, pointsPerStep: 24)
+        var reversed = ScrollMomentumState()
+        reversed.ingest(delta: -1, reportedVelocity: -60, pointsPerStep: 24)
+        for _ in 0 ..< 12 {
+            #expect(state.advancePixels(by: 1 / hertz) == reversed.advancePixels(by: 1 / hertz))
+        }
+    }
+
     @Test func physicalAndPressedRotationMapToIntuitiveAxes() {
         #expect(ScrollAxis.forPressState(false) == .vertical)
         #expect(ScrollAxis.forPressState(true) == .horizontal)
@@ -127,6 +149,7 @@ struct ScrollMomentumControllerTests {
 
         #expect(!controller.isActive)
         #expect(!emitted.isEmpty)
+        #expect(emitted.allSatisfy { $0 > 0 && $0 == $0.rounded() })
         #expect(activity == [true, false])
         #expect(outputCountWhenStopped == emitted.count)
     }

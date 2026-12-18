@@ -22,6 +22,8 @@ Use the Dial’s [native smooth mode](https://github.com/torvalds/linux/blob/mas
 
 Turning while pressed cancels the pending menu. Holding still opens it; releasing commits the selection. Menu sensitivity scales the physical angle before the recognizer compares it with `360° / min(action count, 8)`. Keeping the unused angle makes small successive movements count. The menu keeps an unbounded selection position so the last item can advance to the first without animating backward.
 
+Estimate rotation speed from HID timestamps, not the spacing between callbacks in a Bluetooth batch. Only the start of a free turn waits for a possible click. Continuous scrolling carries fractional pixels between frames and discards them on reversal or axis changes.
+
 ## Replay Input Without a Dial
 
 Debug recordings store framed HID bytes and relative microseconds, not gestures. A replay uses the same parser, direction settings and recognizer on a separate input source so it never changes the physical report. The inspector isolates playback from live input. Only an explicit **Run Actions** sends recognized gestures to the real router; the command line is recognition-only. This tests gesture timing but not device discovery, Bluetooth or the feel of haptics.

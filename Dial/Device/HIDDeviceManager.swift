@@ -480,7 +480,8 @@ struct RotationStreamHealth {
         // A stationary press produces four reports in 200 ms, not a burst of rotation-rate zeroes.
         let elapsed = now - lastRotation
         if elapsed <= .milliseconds(200) { fastZeroBurst = true }
-        guard canWrite, elapsed >= .milliseconds(fastZeroBurst ? 200 : 600), fastZeroBurst || armed else { return false }
+        // Fast pressed turns can interleave hundreds of milliseconds of zeroes with valid motion.
+        guard canWrite, elapsed >= .milliseconds(fastZeroBurst ? 500 : 1000), fastZeroBurst || armed else { return false }
         if let lastRefresh, now - lastRefresh < .seconds(2) { return false }
         self = Self()
         lastRefresh = now

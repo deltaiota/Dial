@@ -55,8 +55,8 @@ final class ScrollActionController {
     private func postPixelScroll(_ value: Double, axis: ScrollAxis) {
         guard value != 0 else { return }
         let deltas = ScrollEventMapping.deltas(for: value, axis: axis)
-        let vertical = Int32(clamping: Int(deltas.vertical.rounded()))
-        let horizontal = Int32(clamping: Int(deltas.horizontal.rounded()))
+        let vertical = Int32(clamping: Int(deltas.vertical))
+        let horizontal = Int32(clamping: Int(deltas.horizontal))
         let event = CGEvent(
             scrollWheelEvent2Source: nil,
             units: .pixel,

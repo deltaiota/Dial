@@ -56,6 +56,12 @@ Continuous color edits use the last canvas RGBA as a write precondition. Krita c
 
 The sandboxed extension uses a local-only connection to a Krita Python plugin. The plugin accepts only foreground color, brush parameters, canvas rotation, fixed tool-size actions and status. The target PID guards against sending input to the wrong instance; it is not authentication. Color conversion and channel adjustment live in DialAdapterKit. Dial draws the feedback, not the extension. A tool action without a reliable value returns a symbol rather than an invented size.
 
+### Resolve Timeline
+
+The standalone adapter starts Resolve Studio’s bundled interpreter on demand. The sandboxed extension never launches Python. One local worker serializes timecode reads and seeks, and exits when its parent closes the input pipe. The extension checks the foreground PID before each command. The bridge exposes no arbitrary scripting commands, but its loopback endpoint does not authenticate local callers.
+
+Use integer frame offsets from the start timecode, not elapsed seconds. Only a confirmed seek triggers a detent. The timeline HUD receives normalized positions and preserves the editor’s timecode string. Marker sampling limits drawing cost, not navigation.
+
 ## Windows, Settings and Localization
 
 - AppKit owns the settings window and the nonactivating, click-through menu panel. The settings preview and the panel share `DialMenuView`, so the preview uses the same selection geometry. Removing the preview column lets Luminare resize the window to its content.

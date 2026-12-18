@@ -1,0 +1,63 @@
+name: DialResolveAdapter
+options:
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "26.3"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+    GENERATE_INFOPLIST_FILE: YES
+packages:
+  DialAdapterKit:
+    path: ../../Packages/DialAdapterKit
+  ResolveAdapterCore:
+    path: Packages/ResolveAdapterCore
+  Luminare:
+    url: https://github.com/MrKai77/Luminare
+    branch: main
+targets:
+  DialResolveAdapter:
+    type: application
+    platform: macOS
+    sources:
+      - ResolveAdapterApp
+      - path: Bridge
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Dial Resolve Adapter
+        PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.ResolveAdapter
+        PRODUCT_NAME: Dial Resolve Adapter
+    dependencies:
+      - package: ResolveAdapterCore
+      - package: Luminare
+      - target: ResolveAdapterExtension
+        embed: true
+  ResolveAdapterExtension:
+    type: com.apple.product-type.extensionkit-extension
+    platform: macOS
+    sources: [ResolveAdapterExtension]
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: ResolveAdapterExtension/ResolveAdapterExtension.entitlements
+        EX_ENABLE_EXTENSION_POINT_GENERATION: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Dial Resolve Adapter
+        PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.ResolveAdapter.Extension
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: DialAdapterKit
+      - package: ResolveAdapterCore
+schemes:
+  DialResolveAdapter:
+    build:
+      targets:
+        DialResolveAdapter: all
+    run:
+      config: Debug

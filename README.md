@@ -2,11 +2,11 @@
 
 [简体中文](Docs/简体中文.md)
 
-Dial is a macOS menu bar app for Microsoft Surface Dial. Turn the dial to scroll, adjust volume or brightness, control playback or switch apps. An optional Krita adapter controls foreground color and tool size.
+Dial is a macOS menu bar app for Microsoft Surface Dial. Turn the dial to scroll, adjust volume or brightness, control playback or switch apps. Optional adapters control Krita brushes and navigate DaVinci Resolve timelines.
 
 ## Run from Source
 
-Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) so that both the host and the optional adapter are available. Choose the **Dial** scheme, select **My Mac** and run. The host works without any adapters.
+Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) for the host and optional adapters. Choose the **Dial** scheme, select **My Mac** and run. The host works without any adapters.
 
 1. Pair the Surface Dial in **System Settings → Bluetooth**. In the menu bar, choose **Connect to Surface Dial** if it hasn’t connected automatically.
 2. Open **Settings → Device**. Press and rotate the dial to check the button state and direction. If neither changes, choose **Reconnect**.
@@ -37,7 +37,17 @@ Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → 
 - **Brush Parameters**: start with size, then click to cycle through opacity, flow and size. Turn to adjust the selected parameter, or hold and turn for one-tenth speed. Switching parameters only reads their current values.
 - **Canvas Rotation**: rotate the view without editing the image. Hold and turn for tenths of a degree. Click to return to zero.
 
-Rebuild Dial and its adapters together for protocol 8. Reimport the latest ZIP and restart Krita for the new actions. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
+Rebuild Dial and its adapters together for protocol 9. Reimport the latest ZIP and restart Krita for the new actions. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
+
+## DaVinci Resolve Studio
+
+1. Use Studio 21.1 or later in `/Applications/DaVinci Resolve`. Set **Preferences → System → General → External scripting** to **Local**, not Network. Open a timeline.
+2. Run **DialResolveAdapter** and click **Start Bridge**. Use **Test Connection** to read the playhead without moving it. Keep the adapter window open. Closing it stops the local service.
+3. In Dial, enable **Dial Resolve Adapter** under **Adapters → Manage Adapters**, then add **Timeline** under **Actions**. Use matching builds of Dial and the extension.
+
+With Resolve in front, turn clockwise to advance or counterclockwise to go back. Set **Frames per step** from 1 to 120. Hold and turn to jump between timeline markers. Click to show the current timecode. The ring shows relative progress and up to 96 ticks; navigation still uses every marker.
+
+While running, the bridge accepts local requests on `127.0.0.1:49383`. Other local processes can also read position and marker information or move the playhead. Stop the bridge when not editing.
 
 ## Development
 
@@ -63,12 +73,14 @@ The separate CoreHID commands (`send`, `verify`, `descriptor`) do not participat
 
 Run the Debug executable with `--dial-adapters` to list enabled extension identifiers, connection states and action IDs without opening the Dial or sending gestures.
 
-Use **Product → Test** with the Dial scheme for host tests. Run the SDK, Krita adapter and bridge tests separately:
+Use **Product → Test** with the Dial scheme for host tests. Run the SDK, adapter and bridge tests separately:
 
 ```sh
 swift test --package-path Packages/DialAdapterKit
 swift test --package-path Adapters/Krita/Packages/KritaAdapterCore
 python3 -B -m unittest discover -s Adapters/Krita/Tests/Python
+swift test --package-path Adapters/Resolve/Packages/ResolveAdapterCore
+python3 -B -m unittest discover -s Adapters/Resolve/Tests/Python
 ```
 
 See [Design decisions](DECISIONS.md) for device ownership, gesture handling and the adapter protocol.

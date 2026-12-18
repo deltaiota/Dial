@@ -76,31 +76,50 @@ private struct TimelineArc: View {
     }
 }
 
+struct ActionHubArcGeometry {
+    // Fractions of a turn. Reserve both round caps plus a visible break.
+    static let gap = 0.026
+    static let zeroInset = 0.02
+    static let end = 0.75
+    let start: Double
+    let filledEnd: Double
+    let remainingStart: Double
+    let empty: Bool
+    let full: Bool
+
+    init(progress: Double, half: Bool = false) {
+        self.start = half ? Self.end / 2 + Self.zeroInset : 0
+        self.empty = progress <= 0
+        self.full = progress >= 1
+        let available = Self.end - start - Self.gap
+        self.filledEnd = start + available * min(1, max(0, progress))
+        if half, empty {
+            self.remainingStart = start
+        } else {
+            self.remainingStart = full ? Self.end : filledEnd + Self.gap
+        }
+    }
+}
+
 private struct BipolarArc: View {
     let progress: Double
     let track: Color
     let fill: AnyShapeStyle
 
     var body: some View {
-        GeometryReader { geometry in
-            let diameter = geometry.size.width
-            let stroke = StrokeStyle(lineWidth: diameter * 0.06, lineCap: .round)
-            let zero = 0.375
-            let end = zero * (1 + progress)
+        GeometryReader { proxy in
+            let diameter = proxy.size.width
             ZStack {
-                Circle().trim(from: 0, to: 0.75).stroke(track, style: stroke)
-                if progress != 0 {
-                    Circle().trim(from: min(zero, end), to: max(zero, end)).stroke(fill, style: stroke)
-                }
+                ActionHubArc(progress: -progress, track: track, fill: fill, half: true)
+                    .scaleEffect(x: -1, y: 1)
+                ActionHubArc(progress: progress, track: track, fill: fill, half: true)
             }
-            .rotationEffect(.degrees(135))
             .overlay(alignment: .top) {
                 Capsule()
-                    .fill(.primary)
-                    .frame(width: max(2, diameter * 0.025), height: diameter * 0.13)
-                    .offset(y: -diameter * 0.065)
+                    .fill(fill)
+                    .frame(width: max(1.5, diameter * 0.018), height: diameter * 0.12)
+                    .offset(y: -diameter * 0.06)
             }
-            .transaction { $0.animation = nil }
         }
     }
 }
@@ -109,23 +128,49 @@ private struct ActionHubArc: View {
     let progress: Double
     let track: Color
     let fill: AnyShapeStyle
+    var half = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GeometryReader { geometry in
-            let diameter = geometry.size.width
-            let stroke = StrokeStyle(lineWidth: diameter * 0.06, lineCap: .round)
-            let end = 0.75 * min(1, max(0, progress))
-            // Leave a clear break between the two round caps, including near the upper bound.
-            let start = end > 0 ? end + 0.028 : 0
-            ZStack {
-                if start < 0.75 {
-                    Circle().trim(from: start, to: 0.75).stroke(track, style: stroke)
-                }
-                if end > 0 {
-                    Circle().trim(from: 0, to: end).stroke(fill, style: stroke)
-                }
+        let arc = ActionHubArcGeometry(progress: progress, half: half)
+        let fade: Animation = reduceMotion ? .linear(duration: 0.1) : .smooth(duration: 0.16)
+        ZStack {
+            ArcSegment(start: arc.remainingStart, end: ActionHubArcGeometry.end)
+                .fill(track)
+            ArcSegment(start: ActionHubArcGeometry.end, end: ActionHubArcGeometry.end)
+                .fill(fill)
+                .opacity(arc.full ? 1 : 0)
+                .animation(arc.full ? fade : nil, value: arc.full)
+            if !half {
+                ArcSegment(start: 0, end: 0)
+                    .fill(track)
+                    .opacity(arc.empty ? 1 : 0)
+                    .animation(arc.empty ? fade : nil, value: arc.empty)
             }
-            .rotationEffect(.degrees(135))
+            ArcSegment(start: arc.start, end: arc.filledEnd)
+                .fill(fill)
+                .opacity(arc.empty ? 0 : 1)
+                .animation(arc.empty && !half ? fade : nil, value: arc.empty)
+        }
+    }
+
+    /// Geometry tracks each report immediately. Only the endpoint color fades.
+    private struct ArcSegment: Shape {
+        let start: Double
+        let end: Double
+
+        func path(in rect: CGRect) -> Path {
+            let center = CGPoint(x: rect.midX, y: rect.midY)
+            let radius = rect.width / 2
+            let width = rect.width * 0.06
+            let angle = Angle.degrees(135 + 360 * start)
+            if start >= end {
+                let point = CGPoint(x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
+                return Path(ellipseIn: CGRect(origin: point, size: .zero).insetBy(dx: -width / 2, dy: -width / 2))
+            }
+            var path = Path()
+            path.addArc(center: center, radius: radius, startAngle: angle, endAngle: .degrees(135 + 360 * end), clockwise: false)
+            return path.strokedPath(.init(lineWidth: width, lineCap: .round))
         }
     }
 }

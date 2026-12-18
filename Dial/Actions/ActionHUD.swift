@@ -25,7 +25,10 @@ enum ActionHUD {
             return .selector(items: items, selectedIndex: index)
         case let .gauge(progress, value):
             guard (0 ... 1).contains(progress), !value.isEmpty else { return nil }
-            return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value))
+            return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value, label: output.displaySubtitle))
+        case let .bipolar(progress, value):
+            guard (-1 ... 1).contains(progress), !value.isEmpty else { return nil }
+            return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value, label: output.displaySubtitle, bipolar: true))
         case let .steps(position, count):
             guard (1 ... 36).contains(count) else { return nil }
             return .steps(symbol: action.symbol, detents: .init(position: position, count: count))
@@ -49,6 +52,8 @@ struct ActionGauge {
     let symbol: SFSymbol
     let muted: Bool
     var readout: String?
+    var label: String?
+    var bipolar = false
 
     @MainActor
     static func volume(_ output: any VolumeOutput) -> Self? {

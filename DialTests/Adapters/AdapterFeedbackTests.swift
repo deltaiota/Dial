@@ -6,6 +6,30 @@ import Testing
 
 @MainActor
 struct AdapterFeedbackTests {
+    @Test func signedGaugeKeepsNeutralDistinctFromAnEmptyGauge() throws {
+        let action = try #require(SystemActionCatalog.defaults.first)
+        let codec = DialAdapterCodec()
+        for progress in [-1.0, -0.5, 0, 0.5, 1] {
+            let output = DialAdapterOutput(displaySubtitle: "Pan", feedback: .bipolar(progress: progress, value: progress.formatted()))
+            guard case let .handled(decoded) = try codec.decodeResponse(codec.encode(DialAdapterResponse.handled(output))),
+                  case let .gauge(gauge) = ActionHUD.adapter(decoded, action: action) else {
+                Issue.record("Missing signed gauge")
+                return
+            }
+            #expect(gauge.bipolar && gauge.value == Float(progress))
+            #expect(gauge.label == "Pan")
+        }
+        for invalid in [-1.1, 1.1, .nan, .infinity] {
+            #expect(ActionHUD.adapter(.init(feedback: .bipolar(progress: invalid, value: "Pan")), action: action) == nil)
+        }
+        #expect(ActionHUD.adapter(.init(feedback: .gauge(progress: -0.5, value: "Pan")), action: action) == nil)
+        guard case let .gauge(opacity) = ActionHUD.adapter(.init(displaySubtitle: "Opacity", feedback: .gauge(progress: 0, value: "0%")), action: action) else {
+            Issue.record("Missing opacity")
+            return
+        }
+        #expect(!opacity.bipolar && opacity.label == "Opacity")
+    }
+
     @Test func selectorValidatesWireDataBeforeDrawingTheRing() throws {
         let codec = DialAdapterCodec()
         let action = try #require(SystemActionCatalog.defaults.first)

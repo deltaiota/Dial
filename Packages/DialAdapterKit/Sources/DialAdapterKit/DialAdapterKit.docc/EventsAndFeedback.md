@@ -51,13 +51,14 @@ Typed ``DialAdapterFeedback`` has validation rules in the host:
 | --- | --- |
 | `color(current:original:channel:)` | The selected channel must exist in the current color space. Use `original` for comparison feedback; use the alpha channel only when alpha is meaningful. |
 | `gauge(progress:value:)` | `progress` must be in `0...1` and `value` must be nonempty. |
+| `bipolar(progress:value:)` | Use `-1...1` and a nonempty readout. Negative values extend left from the top tick; positive values extend right. |
 | `steps(position:count:)` | `count` must be in `1...36`; `position` wraps modulo `count`, including negative positions. |
 | `selector(items:selectedIndex:)` | Supply 1–12 ``DialAdapterChoice`` values with nonempty localized names and symbols, and a valid zero-based index. The single choice spans 240° around twelve o'clock; multiple choices divide the ring equally, clockwise. |
 | `symbol` | Dial shows the action's symbol and localized action name. |
 
 Typed feedback takes precedence over `displayValue` for HUD selection. Invalid typed feedback produces no HUD, so normalize data before returning it. For operations without a suitable visualization, a localized readout is preferable to forcing a feedback type.
 
-Use a selector for a short list of recognizable choices, such as tools or modes. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Selector feedback requires both sides to build against protocol version 7.
+Use a selector for a short list of recognizable choices, such as tools or modes. The adapter owns selection and wraparound. Dial displays the confirmed state without opening the action menu. Use `steps` instead for unlabeled positions. Build both sides against the same version of DialAdapterKit.
 
 ```swift
 let tools = [
@@ -68,6 +69,17 @@ let feedback = DialAdapterFeedback.selector(items: tools, selectedIndex: 1)
 ```
 
 ``DialAdapterOutput/Haptic`` is a request, while the verified value should come from the target operation's result. When integrating with another app, read back its resulting state when possible and display that value rather than echoing the requested delta.
+
+For a group of parameters, keep the active parameter in the handler session. On click, read the next parameter without writing it. Set `displaySubtitle` to its localized name on both `gauge` and `bipolar` outputs. Use `displayValue` with no typed feedback for unbounded values like brush size.
+
+```swift
+let pan = DialAdapterOutput(
+    displaySubtitle: String(localized: "Pan"),
+    feedback: .bipolar(progress: -0.25, value: "−25%")
+)
+```
+
+The handler decides when to request `.detent`: crossing or reaching neutral once is useful, but leaving zero or wrapping at the opposite end is not a second crossing.
 
 ## Report failures
 

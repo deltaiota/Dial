@@ -30,10 +30,15 @@
                         ActionHubExpandedStage(size: size, thickness: thickness, hud: color, isPresented: true) {}
                         stage(color)
                     }
-                    stage(.readout(
-                        value: String(format: "01:%02d:%02d:%02d", frame / 1440, frame / 24 % 60, frame % 24),
-                        subtitle: #tk("Timecode")
-                    ))
+                    if pressed {
+                        stage(.readout(
+                            value: String(format: "01:%02d:%02d:%02d", frame / 1440, frame / 24 % 60, frame % 24),
+                            subtitle: #tk("Timecode")
+                        ))
+                    } else {
+                        let angle = Int(model.previewRotation.rounded()) - 180
+                        stage(.gauge(.init(value: Float(angle) / 180, symbol: .rotateRight, muted: false, readout: "\(angle)°", label: #tk("Rotation"), bipolar: true)))
+                    }
                 }
                 HStack(spacing: 16) {
                     Slider(value: Binding(

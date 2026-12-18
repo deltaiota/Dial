@@ -11,7 +11,14 @@ struct ActionHUDReadout: View {
         case let .gauge(gauge):
             let value = gauge.readout.map { Text(verbatim: $0) } ?? Text(gauge.value, format: .percent.precision(.fractionLength(0)))
             ActionHubReadout(size: size) {
-                ActionHubSymbol(symbol: gauge.symbol, size: size * 0.22)
+                if let label = gauge.label, !label.isEmpty {
+                    Text(verbatim: label)
+                        .font(.system(size: max(10, size * 0.11), weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: size * 0.64)
+                } else {
+                    ActionHubSymbol(symbol: gauge.symbol, size: size * 0.22)
+                }
             } detail: {
                 value
                     .frame(maxWidth: size * 0.65)

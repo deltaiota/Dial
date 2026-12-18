@@ -24,6 +24,8 @@ public struct DialAdapterChoice: Codable, Equatable, Sendable {
 public enum DialAdapterFeedback: Codable, Equatable, Sendable {
     case color(current: HubColor, original: HubColor?, channel: HubColor.Channel)
     case gauge(progress: Double, value: String)
+    /// Signed progress from −1 to 1. Zero is at twelve o’clock; positive values extend clockwise.
+    case bipolar(progress: Double, value: String)
     case steps(position: Int, count: Int)
     case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol

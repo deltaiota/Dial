@@ -17,17 +17,50 @@ struct ActionTrack: View {
     @ViewBuilder private var indicator: some View {
         switch hud {
         case let .gauge(gauge):
-            ActionHubArc(
-                progress: Double(gauge.value),
-                track: track,
-                fill: gauge.muted ? AnyShapeStyle(Color.secondary) : accent
-            )
+            if gauge.bipolar {
+                BipolarArc(progress: Double(gauge.value), track: track, fill: accent)
+            } else {
+                ActionHubArc(
+                    progress: Double(gauge.value),
+                    track: track,
+                    fill: gauge.muted ? AnyShapeStyle(Color.secondary) : accent
+                )
+            }
         case let .playback(state):
             ActionHubArc(progress: state.position / state.duration, track: track, fill: accent)
         case let .steps(_, detents):
             ActionHubSteps(detents: detents, track: track, fill: accent)
         case .color, .selector, .symbol, .readout, .mediaNotice:
             EmptyView()
+        }
+    }
+}
+
+private struct BipolarArc: View {
+    let progress: Double
+    let track: Color
+    let fill: AnyShapeStyle
+
+    var body: some View {
+        GeometryReader { geometry in
+            let diameter = geometry.size.width
+            let stroke = StrokeStyle(lineWidth: diameter * 0.06, lineCap: .round)
+            let zero = 0.375
+            let end = zero * (1 + progress)
+            ZStack {
+                Circle().trim(from: 0, to: 0.75).stroke(track, style: stroke)
+                if progress != 0 {
+                    Circle().trim(from: min(zero, end), to: max(zero, end)).stroke(fill, style: stroke)
+                }
+            }
+            .rotationEffect(.degrees(135))
+            .overlay(alignment: .top) {
+                Capsule()
+                    .fill(.primary)
+                    .frame(width: max(2, diameter * 0.025), height: diameter * 0.13)
+                    .offset(y: -diameter * 0.065)
+            }
+            .transaction { $0.animation = nil }
         }
     }
 }

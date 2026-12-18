@@ -43,9 +43,9 @@
 /* Begin PBXFileReference section */
 		14398EBC469DAFCC10888581 /* KritaAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KritaAdapterApp.swift; sourceTree = "<group>"; };
 		1BDA4ADC35E61650D9C6C85F /* KritaAdapterExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KritaAdapterExtension.entitlements; sourceTree = "<group>"; };
+		25082C4AF20E6D4A03C4A932 /* Dial Krita Adapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dial Krita Adapter.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		37409FEA4148BF3BDDDC7112 /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
 		6513A6D4332B620A348B119C /* KritaAdapterExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = KritaAdapterExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA6F10CF6ACB7683EC4B1C4E /* DialKritaAdapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DialKritaAdapter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F5B31F6D7C721E687A1DC8F6 /* KritaAdapterCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KritaAdapterCore; path = Packages/KritaAdapterCore; sourceTree = SOURCE_ROOT; };
 		FAB42BC5B2B4E129B49BB5D7 /* KritaAdapterExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KritaAdapterExtension.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -111,7 +111,7 @@
 		E7CF1241A51E115839E0E289 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AA6F10CF6ACB7683EC4B1C4E /* DialKritaAdapter.app */,
+				25082C4AF20E6D4A03C4A932 /* Dial Krita Adapter.app */,
 				6513A6D4332B620A348B119C /* KritaAdapterExtension.appex */,
 			);
 			name = Products;
@@ -140,7 +140,7 @@
 				9EEBC45D0CFA5152EF03A206 /* Luminare */,
 			);
 			productName = DialKritaAdapter;
-			productReference = AA6F10CF6ACB7683EC4B1C4E /* DialKritaAdapter.app */;
+			productReference = 25082C4AF20E6D4A03C4A932 /* Dial Krita Adapter.app */;
 			productType = "com.apple.product-type.application";
 		};
 		C470A071444C2057671691F9 /* KritaAdapterExtension */ = {
@@ -325,12 +325,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Krita Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.KritaAdapter;
+				PRODUCT_MODULE_NAME = DialKritaAdapter;
 				PRODUCT_NAME = "Dial Krita Adapter";
 				SDKROOT = macosx;
 			};
@@ -342,7 +343,7 @@
 				CODE_SIGN_ENTITLEMENTS = KritaAdapterExtension/KritaAdapterExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Krita Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -359,7 +360,7 @@
 				CODE_SIGN_ENTITLEMENTS = KritaAdapterExtension/KritaAdapterExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Krita Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -445,12 +446,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Krita Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.KritaAdapter;
+				PRODUCT_MODULE_NAME = DialKritaAdapter;
 				PRODUCT_NAME = "Dial Krita Adapter";
 				SDKROOT = macosx;
 			};

@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 @main
 struct KritaAdapterApp: App {
     var body: some Scene {
-        Window("Dial Krita Adapter", id: "setup") {
+        Window("Dial for Krita", id: "setup") {
             KritaSetupView()
                 .frame(width: 480, height: 340)
         }

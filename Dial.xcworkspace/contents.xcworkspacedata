@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Workspace version="1.0">
    <FileRef location="group:Dial.xcodeproj"></FileRef>
+   <FileRef location="group:Adapters/Common/DialCommonAdapter.xcodeproj"></FileRef>
    <FileRef location="group:Adapters/Krita/DialKritaAdapter.xcodeproj"></FileRef>
    <FileRef location="group:Adapters/Resolve/DialResolveAdapter.xcodeproj"></FileRef>
 </Workspace>

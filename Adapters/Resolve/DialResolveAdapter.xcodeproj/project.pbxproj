@@ -43,9 +43,9 @@
 
 /* Begin PBXFileReference section */
 		245790B090DCF6A84F55C112 /* ResolveAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolveAdapterApp.swift; sourceTree = "<group>"; };
-		31057B8BE21B47EFAC94E0AE /* DialResolveAdapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DialResolveAdapter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4854617F055A6D84E9C6D3CA /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
 		5ADF9F93D909E1D5C5BC20FC /* ResolveAdapterCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ResolveAdapterCore; path = Packages/ResolveAdapterCore; sourceTree = SOURCE_ROOT; };
+		6EFF1AA5B70B18D4282FAACB /* Dial Resolve Adapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dial Resolve Adapter.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		8433D8F805E30366D9D6A70C /* Bridge */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Bridge; sourceTree = SOURCE_ROOT; };
 		86548445E6BC5A78DFC346B5 /* ResolveAdapterExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ResolveAdapterExtension.entitlements; sourceTree = "<group>"; };
 		9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolveAdapterExtension.swift; sourceTree = "<group>"; };
@@ -77,7 +77,7 @@
 		313F9619594A7082A62F471E /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				31057B8BE21B47EFAC94E0AE /* DialResolveAdapter.app */,
+				6EFF1AA5B70B18D4282FAACB /* Dial Resolve Adapter.app */,
 				BBC7F75D4731D727B0BF128F /* ResolveAdapterExtension.appex */,
 			);
 			name = Products;
@@ -143,7 +143,7 @@
 				48FBF4894262FA2A7D04E176 /* Luminare */,
 			);
 			productName = DialResolveAdapter;
-			productReference = 31057B8BE21B47EFAC94E0AE /* DialResolveAdapter.app */;
+			productReference = 6EFF1AA5B70B18D4282FAACB /* Dial Resolve Adapter.app */;
 			productType = "com.apple.product-type.application";
 		};
 		E38E9CF035B3E153773B940B /* ResolveAdapterExtension */ = {
@@ -378,7 +378,7 @@
 				CODE_SIGN_ENTITLEMENTS = ResolveAdapterExtension/ResolveAdapterExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Resolve Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -395,7 +395,7 @@
 				CODE_SIGN_ENTITLEMENTS = ResolveAdapterExtension/ResolveAdapterExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Resolve Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -412,12 +412,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Resolve Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.ResolveAdapter;
+				PRODUCT_MODULE_NAME = DialResolveAdapter;
 				PRODUCT_NAME = "Dial Resolve Adapter";
 				SDKROOT = macosx;
 			};
@@ -429,12 +430,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Dial Resolve Adapter";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.ResolveAdapter;
+				PRODUCT_MODULE_NAME = DialResolveAdapter;
 				PRODUCT_NAME = "Dial Resolve Adapter";
 				SDKROOT = macosx;
 			};

@@ -12,7 +12,7 @@ xcodegen generate
 open DialCounterAdapter.xcodeproj
 ```
 
-Select a development Team for both the `DialCounterAdapter` app target and the `CounterAdapterExtension` extension target, then run the `DialCounterAdapter` scheme. In Dial, open **Settings > Adapters**, choose **Manage Adapters**, and enable **Dial Counter Adapter**. Add **Counter Value** from **Settings > Actions**.
+Select a development Team for both the `DialCounterAdapter` app target and the `CounterAdapterExtension` extension target, then run the `DialCounterAdapter` scheme. In Dial, open **Settings > Adapters**, choose **Manage Adapters**, and enable **Dial for Counter**. Add **Counter Value** from **Settings > Actions**.
 
 The sample has no target-application dependency. Turning the dial changes the counter by the configured increment, clicking resets it, and ``DialAdapterOutput`` supplies a readout. Change **Increment** in the action's adapter settings to verify that ``DialAdapterSession/configuration`` reaches the handler.
 
@@ -58,7 +58,7 @@ Use one product word consistently. The Counter template demonstrates the convent
 | Project and scheme | `DialCounterAdapter` | `Dial<Product>Adapter` |
 | App target | `DialCounterAdapter` | Same as the scheme |
 | Extension target and Swift entry type | `CounterAdapterExtension` | `<Product>AdapterExtension` |
-| App and extension display name | `Dial Counter Adapter` | User-facing name; keep both targets aligned |
+| App and extension display name | `Dial for Counter` | `Dial for <Product>` for third-party adapters |
 | App bundle identifier | `com.example.Dial.CounterAdapter` | Your reverse-DNS prefix plus `Dial.<Product>Adapter` |
 | Metadata identifier | `com.example.Dial.CounterAdapter` | Match the app identifier and keep it stable |
 | Extension bundle identifier | `com.example.Dial.CounterAdapter.Extension` | App identifier plus `.Extension` |
@@ -69,7 +69,7 @@ Use one product word consistently. The Counter template demonstrates the convent
 When renaming:
 
 1. Rename the project, scheme, app target, extension target, shared package, source directories, Swift types, and imports together.
-2. Change `PRODUCT_NAME` on the app and `INFOPLIST_KEY_CFBundleDisplayName` for both targets. Dial gets its provider name from the extension’s localized display name, not the Swift type or metadata name. If you localize the product name, add the appropriate localized Info.plist resource; `Localizable.xcstrings` covers source strings, not this build setting.
+2. Set `INFOPLIST_KEY_CFBundleDisplayName` on both targets to `Dial for <Product>`. Dial gets its provider name from the extension’s localized display name. Keep the project, scheme, app target and `PRODUCT_MODULE_NAME` in the `Dial<Product>Adapter` form. Do not derive registration names or identifiers from the display name. For example, **Dial for DaVinci Resolve** uses `DialResolveAdapter` and `ResolveAdapterExtension`. The official general-purpose collection **The Phonebook** uses `DialCommonAdapter` and `CommonAdapterExtension`.
 3. Replace both `com.example` bundle identifiers before distribution. They must be unique in the signing account.
 4. Set the same signing Team for the containing app and embedded extension. The template intentionally does not commit a `DEVELOPMENT_TEAM`.
 5. Keep the extension embedded by the app target, keep its product type `com.apple.product-type.extensionkit-extension`, and keep `SKIP_INSTALL: YES` on the extension.

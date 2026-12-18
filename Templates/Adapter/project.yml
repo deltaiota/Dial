@@ -1,5 +1,5 @@
 # Copy as Adapters/<Product>. Use Dial<Product>Adapter for the scheme and
-# Dial <Product> Adapter for both display names. Keep the Dial extension point fixed.
+# Dial for <Product> for display names only. Keep the Dial extension point fixed.
 # See DialAdapterKit.docc/CreatingAnAdapter.md for the identifier checklist.
 name: DialCounterAdapter
 options:
@@ -26,15 +26,17 @@ packages:
 targets:
   DialCounterAdapter:
     type: application
+    productName: Dial Counter Adapter
     platform: macOS
     sources: [CounterAdapterApp]
     settings:
       base:
         ENABLE_APP_SANDBOX: YES
         ENABLE_HARDENED_RUNTIME: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Dial Counter Adapter
+        INFOPLIST_KEY_CFBundleDisplayName: Dial for Counter
         PRODUCT_BUNDLE_IDENTIFIER: com.example.Dial.CounterAdapter
         PRODUCT_NAME: Dial Counter Adapter
+        PRODUCT_MODULE_NAME: DialCounterAdapter
     dependencies:
       - package: SFSafeSymbols
       - target: CounterAdapterExtension
@@ -47,7 +49,7 @@ targets:
       base:
         CODE_SIGN_ENTITLEMENTS: CounterAdapterExtension/CounterAdapterExtension.entitlements
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Dial Counter Adapter
+        INFOPLIST_KEY_CFBundleDisplayName: Dial for Counter
         PRODUCT_BUNDLE_IDENTIFIER: com.example.Dial.CounterAdapter.Extension
         SKIP_INSTALL: YES
     dependencies:

@@ -1,0 +1,527 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		33146092972993394599881F /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = 6D6F039CC81FCC06415B0ABB /* SFSafeSymbols */; };
+		36470939348FAA761688C45A /* CommonAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = 834D134735A3061A7CA3A797 /* CommonAdapterCore */; };
+		4331793FBA2D6265535D6805 /* CommonAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = 877D64B112588A7301D2191F /* CommonAdapterCore */; };
+		68CC30F318773FC7EB0B6E21 /* CommonAdapterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9B809B57B55EA864204960B /* CommonAdapterApp.swift */; };
+		6E6CBD1B7A98946E9109EC70 /* CommonAdapterExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BB5C2B0553A901C6F6D7D511 /* CommonAdapterExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8E3C73E49218077DC482AA8A /* CommonAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */; };
+		B38E2CFD7DA16372E69D084A /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 976504191D569BB164070996 /* DialAdapterKit */; };
+		EDC226B084E9B25D9462DEE0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */; };
+		FBC9F1A71C07C8D3D8018764 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8FB6B4B175C6EEB03F1F1A15 /* DialAdapterKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4D98CC9F0A1613AB62D448EA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CDDD50EE0995E904EFA7244A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1F251D4A5A24516108D5647;
+			remoteInfo = CommonAdapterExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7AB387D5704C8A0C5252BA41 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				6E6CBD1B7A98946E9109EC70 /* CommonAdapterExtension.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		165E42C0B5772B2309C34973 /* CommonAdapterCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CommonAdapterCore; path = Packages/CommonAdapterCore; sourceTree = SOURCE_ROOT; };
+		1D5EF4D3A22B94CB44E1AD81 /* The Phonebook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "The Phonebook.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommonAdapterExtension.swift; sourceTree = "<group>"; };
+		65C06BFB6846158D437811BB /* CommonAdapterExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CommonAdapterExtension.entitlements; sourceTree = "<group>"; };
+		BB5C2B0553A901C6F6D7D511 /* CommonAdapterExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = CommonAdapterExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C71621F06999B3377E800441 /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
+		E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		F9B809B57B55EA864204960B /* CommonAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommonAdapterApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CC34D5FF3BCA3DBF5C5898BB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4331793FBA2D6265535D6805 /* CommonAdapterCore in Frameworks */,
+				FBC9F1A71C07C8D3D8018764 /* DialAdapterKit in Frameworks */,
+				33146092972993394599881F /* SFSafeSymbols in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF07BB71DCBBDFFB2C855C83 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B38E2CFD7DA16372E69D084A /* DialAdapterKit in Frameworks */,
+				36470939348FAA761688C45A /* CommonAdapterCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		29FE95D8506350A77A2771C1 = {
+			isa = PBXGroup;
+			children = (
+				C319A83B882BCDC18DF1D1CD /* CommonAdapterApp */,
+				330D7EF1F6BCCA79E8B4D68A /* CommonAdapterExtension */,
+				C5253B1BF5CF768C24107BE0 /* Packages */,
+				DD90CA7BD9436FA0B2998C7C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		330D7EF1F6BCCA79E8B4D68A /* CommonAdapterExtension */ = {
+			isa = PBXGroup;
+			children = (
+				65C06BFB6846158D437811BB /* CommonAdapterExtension.entitlements */,
+				349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */,
+			);
+			path = CommonAdapterExtension;
+			sourceTree = "<group>";
+		};
+		C319A83B882BCDC18DF1D1CD /* CommonAdapterApp */ = {
+			isa = PBXGroup;
+			children = (
+				F9B809B57B55EA864204960B /* CommonAdapterApp.swift */,
+				E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */,
+			);
+			path = CommonAdapterApp;
+			sourceTree = "<group>";
+		};
+		C5253B1BF5CF768C24107BE0 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				165E42C0B5772B2309C34973 /* CommonAdapterCore */,
+				C71621F06999B3377E800441 /* DialAdapterKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		DD90CA7BD9436FA0B2998C7C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BB5C2B0553A901C6F6D7D511 /* CommonAdapterExtension.appex */,
+				1D5EF4D3A22B94CB44E1AD81 /* The Phonebook.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F1F251D4A5A24516108D5647 /* CommonAdapterExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9BD19CEF9E0A6C10709A28C3 /* Build configuration list for PBXNativeTarget "CommonAdapterExtension" */;
+			buildPhases = (
+				215B3B80DA136A8DAF061400 /* Sources */,
+				CF07BB71DCBBDFFB2C855C83 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CommonAdapterExtension;
+			packageProductDependencies = (
+				976504191D569BB164070996 /* DialAdapterKit */,
+				834D134735A3061A7CA3A797 /* CommonAdapterCore */,
+			);
+			productName = CommonAdapterExtension;
+			productReference = BB5C2B0553A901C6F6D7D511 /* CommonAdapterExtension.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+		FE597B9680BD81370646AD20 /* DialCommonAdapter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E0003127508A45AEB0B980C /* Build configuration list for PBXNativeTarget "DialCommonAdapter" */;
+			buildPhases = (
+				9F146E272D2BA2E5CB45DB72 /* Sources */,
+				6CA0331572531DA1E18C4F3D /* Resources */,
+				CC34D5FF3BCA3DBF5C5898BB /* Frameworks */,
+				7AB387D5704C8A0C5252BA41 /* Embed ExtensionKit Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2B8A3EBE7A0892E1F9AE4F5D /* PBXTargetDependency */,
+			);
+			name = DialCommonAdapter;
+			packageProductDependencies = (
+				877D64B112588A7301D2191F /* CommonAdapterCore */,
+				8FB6B4B175C6EEB03F1F1A15 /* DialAdapterKit */,
+				6D6F039CC81FCC06415B0ABB /* SFSafeSymbols */,
+			);
+			productName = DialCommonAdapter;
+			productReference = 1D5EF4D3A22B94CB44E1AD81 /* The Phonebook.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CDDD50EE0995E904EFA7244A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 05F9FFF9FD548EFA5DD4DE88 /* Build configuration list for PBXProject "DialCommonAdapter" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 29FE95D8506350A77A2771C1;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				1DB91D881BA3FA1CAD34520F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */,
+				91FD1F5BFB8C3C5BB16D7088 /* XCLocalSwiftPackageReference "Packages/CommonAdapterCore" */,
+				6CCAE28D4FB81E30DBEC43ED /* XCLocalSwiftPackageReference "../../Packages/DialAdapterKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = DD90CA7BD9436FA0B2998C7C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FE597B9680BD81370646AD20 /* DialCommonAdapter */,
+				F1F251D4A5A24516108D5647 /* CommonAdapterExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6CA0331572531DA1E18C4F3D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EDC226B084E9B25D9462DEE0 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		215B3B80DA136A8DAF061400 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8E3C73E49218077DC482AA8A /* CommonAdapterExtension.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9F146E272D2BA2E5CB45DB72 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				68CC30F318773FC7EB0B6E21 /* CommonAdapterApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2B8A3EBE7A0892E1F9AE4F5D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1F251D4A5A24516108D5647 /* CommonAdapterExtension */;
+			targetProxy = 4D98CC9F0A1613AB62D448EA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1895D19676E571DE4FFF1EE9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "The Phonebook";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		30F9455219770B74031B3506 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CommonAdapterExtension/CommonAdapterExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.CommonAdapter.Extension;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		3BB3D9D6A0E03BDD106C4EDF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.CommonAdapter;
+				PRODUCT_MODULE_NAME = DialCommonAdapter;
+				PRODUCT_NAME = "The Phonebook";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		9B637A97DD93E1A26217EA36 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.CommonAdapter;
+				PRODUCT_MODULE_NAME = DialCommonAdapter;
+				PRODUCT_NAME = "The Phonebook";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		AEC94E45B3FE93E021394A6A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CommonAdapterExtension/CommonAdapterExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = d.iota.Dial.CommonAdapter.Extension;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B89CF806C2A5F6B3353C88B5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "The Phonebook";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		05F9FFF9FD548EFA5DD4DE88 /* Build configuration list for PBXProject "DialCommonAdapter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1895D19676E571DE4FFF1EE9 /* Debug */,
+				B89CF806C2A5F6B3353C88B5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7E0003127508A45AEB0B980C /* Build configuration list for PBXNativeTarget "DialCommonAdapter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3BB3D9D6A0E03BDD106C4EDF /* Debug */,
+				9B637A97DD93E1A26217EA36 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9BD19CEF9E0A6C10709A28C3 /* Build configuration list for PBXNativeTarget "CommonAdapterExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AEC94E45B3FE93E021394A6A /* Debug */,
+				30F9455219770B74031B3506 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		6CCAE28D4FB81E30DBEC43ED /* XCLocalSwiftPackageReference "../../Packages/DialAdapterKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/DialAdapterKit;
+		};
+		91FD1F5BFB8C3C5BB16D7088 /* XCLocalSwiftPackageReference "Packages/CommonAdapterCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/CommonAdapterCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1DB91D881BA3FA1CAD34520F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SFSafeSymbols/SFSafeSymbols";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6D6F039CC81FCC06415B0ABB /* SFSafeSymbols */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DB91D881BA3FA1CAD34520F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */;
+			productName = SFSafeSymbols;
+		};
+		834D134735A3061A7CA3A797 /* CommonAdapterCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CommonAdapterCore;
+		};
+		877D64B112588A7301D2191F /* CommonAdapterCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CommonAdapterCore;
+		};
+		8FB6B4B175C6EEB03F1F1A15 /* DialAdapterKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DialAdapterKit;
+		};
+		976504191D569BB164070996 /* DialAdapterKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DialAdapterKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = CDDD50EE0995E904EFA7244A /* Project object */;
+}

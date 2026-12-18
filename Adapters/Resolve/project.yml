@@ -23,6 +23,7 @@ packages:
 targets:
   DialResolveAdapter:
     type: application
+    productName: Dial Resolve Adapter
     platform: macOS
     sources:
       - ResolveAdapterApp
@@ -32,9 +33,10 @@ targets:
     settings:
       base:
         ENABLE_HARDENED_RUNTIME: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Dial Resolve Adapter
+        INFOPLIST_KEY_CFBundleDisplayName: Dial for DaVinci Resolve
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.ResolveAdapter
         PRODUCT_NAME: Dial Resolve Adapter
+        PRODUCT_MODULE_NAME: DialResolveAdapter
     dependencies:
       - package: ResolveAdapterCore
       - package: Luminare
@@ -48,7 +50,7 @@ targets:
       base:
         CODE_SIGN_ENTITLEMENTS: ResolveAdapterExtension/ResolveAdapterExtension.entitlements
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Dial Resolve Adapter
+        INFOPLIST_KEY_CFBundleDisplayName: Dial for DaVinci Resolve
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.ResolveAdapter.Extension
         SKIP_INSTALL: YES
     dependencies:

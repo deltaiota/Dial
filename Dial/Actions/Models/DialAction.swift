@@ -275,16 +275,6 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
 }
 
 nonisolated struct KeyChord: Codable, Defaults.Serializable, Hashable {
-    struct Modifiers: OptionSet, Codable, Hashable {
-        let rawValue: UInt64
-
-        static let command = Self(rawValue: 1 << 0)
-        static let control = Self(rawValue: 1 << 1)
-        static let option = Self(rawValue: 1 << 2)
-        static let shift = Self(rawValue: 1 << 3)
-        static let function = Self(rawValue: 1 << 4)
-    }
-
     var keyCode: UInt16
-    var modifiers: Modifiers = []
+    var modifiers: DialKeyModifiers = []
 }

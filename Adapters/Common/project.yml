@@ -1,0 +1,62 @@
+name: DialCommonAdapter
+options:
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "26.3"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: The Phonebook
+packages:
+  DialAdapterKit:
+    path: ../../Packages/DialAdapterKit
+  CommonAdapterCore:
+    path: Packages/CommonAdapterCore
+  SFSafeSymbols:
+    url: https://github.com/SFSafeSymbols/SFSafeSymbols
+    from: 7.0.0
+targets:
+  DialCommonAdapter:
+    type: application
+    productName: The Phonebook
+    platform: macOS
+    sources: [CommonAdapterApp]
+    settings:
+      base:
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.CommonAdapter
+        PRODUCT_NAME: The Phonebook
+        PRODUCT_MODULE_NAME: DialCommonAdapter
+    dependencies:
+      - package: CommonAdapterCore
+      - package: DialAdapterKit
+      - package: SFSafeSymbols
+      - target: CommonAdapterExtension
+        embed: true
+  CommonAdapterExtension:
+    type: com.apple.product-type.extensionkit-extension
+    platform: macOS
+    sources: [CommonAdapterExtension]
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: CommonAdapterExtension/CommonAdapterExtension.entitlements
+        EX_ENABLE_EXTENSION_POINT_GENERATION: YES
+        PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.CommonAdapter.Extension
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: DialAdapterKit
+      - package: CommonAdapterCore
+schemes:
+  DialCommonAdapter:
+    build:
+      targets:
+        DialCommonAdapter: all
+    run:
+      config: Debug

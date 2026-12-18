@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct CounterAdapterApp: App {
     var body: some Scene {
-        Window("Dial Counter Adapter", id: "setup") {
+        Window("Dial for Counter", id: "setup") {
             CounterSetupView()
                 .frame(width: 440, height: 300)
         }
@@ -25,7 +25,7 @@ private struct CounterSetupView: View {
             }
 
             GroupBox("Set up") {
-                Text("In Dial, enable Dial Counter Adapter under Adapters → Manage Adapters. Then add Counter Value under Actions.")
+                Text("In Dial, enable Dial for Counter under Adapters → Manage Adapters. Then add Counter Value under Actions.")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 4)
             }

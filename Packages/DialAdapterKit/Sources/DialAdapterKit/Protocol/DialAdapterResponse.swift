@@ -85,6 +85,19 @@ public struct DialAdapterOutput: Codable, Equatable, Sendable {
     }
 }
 
+/// Modifier bits for a host key chord. These are not CGEventFlags.
+public struct DialKeyModifiers: OptionSet, Codable, Hashable, Sendable {
+    public let rawValue: UInt64
+
+    public init(rawValue: UInt64) { self.rawValue = rawValue }
+
+    public static let command = Self(rawValue: 1 << 0)
+    public static let control = Self(rawValue: 1 << 1)
+    public static let option = Self(rawValue: 1 << 2)
+    public static let shift = Self(rawValue: 1 << 3)
+    public static let function = Self(rawValue: 1 << 4)
+}
+
 public enum DialAdapterHostAction: Codable, Equatable, Sendable {
     case keyChord(keyCode: UInt16, modifiers: UInt64)
     case auxiliaryKey(Int32)

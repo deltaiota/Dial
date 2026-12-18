@@ -24,14 +24,16 @@ packages:
 targets:
   DialKritaAdapter:
     type: application
+    productName: Dial Krita Adapter
     platform: macOS
     sources: [KritaAdapterApp]
     settings:
       base:
         ENABLE_HARDENED_RUNTIME: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Dial Krita Adapter
+        INFOPLIST_KEY_CFBundleDisplayName: Dial for Krita
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.KritaAdapter
         PRODUCT_NAME: Dial Krita Adapter
+        PRODUCT_MODULE_NAME: DialKritaAdapter
     dependencies:
       - package: KritaAdapterCore
       - package: Luminare
@@ -66,7 +68,7 @@ targets:
       base:
         CODE_SIGN_ENTITLEMENTS: KritaAdapterExtension/KritaAdapterExtension.entitlements
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Dial Krita Adapter
+        INFOPLIST_KEY_CFBundleDisplayName: Dial for Krita
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.KritaAdapter.Extension
         SKIP_INSTALL: YES
     dependencies:

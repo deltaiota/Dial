@@ -1,0 +1,9 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "In Dial, enable The Phonebook under Adapters → Manage Adapters, then add the actions you want under Actions." : {},
+    "Shortcuts require Accessibility access for Dial and work in apps that support them." : {},
+    "The Phonebook" : {}
+  },
+  "version" : "1.0"
+}

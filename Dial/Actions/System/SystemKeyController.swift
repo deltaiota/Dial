@@ -8,7 +8,7 @@ enum SystemKeyController {
         case let .keyChord(keyCode, modifiers):
             postKey(
                 CGKeyCode(keyCode),
-                flags: KeyChord.Modifiers(rawValue: modifiers).cgEventFlags
+                flags: DialKeyModifiers(rawValue: modifiers).cgEventFlags
             )
         case let .auxiliaryKey(key):
             postAuxiliaryKey(key)
@@ -124,7 +124,7 @@ enum SystemKeyController {
     }
 }
 
-private extension KeyChord.Modifiers {
+private extension DialKeyModifiers {
     var cgEventFlags: CGEventFlags {
         var flags: CGEventFlags = []
         if contains(.command) { flags.insert(.maskCommand) }

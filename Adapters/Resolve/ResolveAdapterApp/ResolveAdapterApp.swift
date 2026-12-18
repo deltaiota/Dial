@@ -6,7 +6,7 @@ import SwiftUI
 @main
 struct ResolveAdapterApp: App {
     var body: some Scene {
-        Window("Dial Resolve Adapter", id: "setup") {
+        Window("Dial for DaVinci Resolve", id: "setup") {
             ResolveSetup()
                 .frame(width: 468)
                 .fixedSize(horizontal: false, vertical: true)
@@ -52,7 +52,7 @@ private struct ResolveSetup: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text("In Dial, enable Dial Resolve Adapter under Adapters, then add Timeline under Actions.")
+            Text("In Dial, enable Dial for DaVinci Resolve under Adapters, then add Timeline under Actions.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

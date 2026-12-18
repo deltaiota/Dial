@@ -31,9 +31,13 @@ If a single click feels delayed, check the double-click interval. Actions with m
 
 Enable up to 24 actions. With more than eight, the ring shows seven full-size actions. Smaller icons preview the next actions without adding steps. The rotation setting applies to the menu, adapter selectors and color wheels. When the ring rotates, turn clockwise to bring the next item or a higher channel value to twelve o’clock.
 
+## The Phonebook
+
+Run **DialCommonAdapter** in the workspace. Enable **The Phonebook** under **Adapters → Manage Adapters** and add actions under **Actions**. Counter uses a configurable increment and keeps its value while the extension stays connected. Click to reset it. Zoom, Undo / Redo, Switch Tabs and Page Up / Down use the frontmost app’s standard shortcuts and require Accessibility access for Dial. No bridge is needed.
+
 ## Krita
 
-Run the **DialKritaAdapter** scheme, save `DialKrita.zip`, then use **Tools → Scripts → Import Python Plugin** in Krita. Enable **Dial Bridge** and restart Krita. If needed, enable it in **Preferences → Python Plugin Manager**. Open a document and use **Test Connection** in the adapter app. In Dial, enable the extension under **Adapters → Manage Adapters** and add its actions under **Actions**.
+Run the **DialKritaAdapter** scheme for **Dial for Krita**, save `DialKrita.zip`, then use **Tools → Scripts → Import Python Plugin** in Krita. Enable **Dial Bridge** and restart Krita. If needed, enable it in **Preferences → Python Plugin Manager**. Open a document and use **Test Connection** in the adapter app. In Dial, enable the extension under **Adapters → Manage Adapters** and add its actions under **Actions**.
 
 - **Foreground Color**: turn to edit, click to cycle channels, hold and turn for fine control. In the action’s **Settings**, choose HSB, sRGB, CIE L*a*b* or XYZ, original-color comparison and optional alpha. The bridge exchanges canvas RGBA; the working space does not change the document profile.
 - **Current Tool Size**: use Krita’s native increase/decrease actions per detent. The HUD shows pixels only when the brush size actually changes.
@@ -47,7 +51,7 @@ Rebuild Dial and its adapters together for protocol 10. Reimport the latest ZIP 
 
 1. Use Studio 21.1 or later in `/Applications/DaVinci Resolve`. Set **Preferences → System → General → External scripting** to **Local**, not Network. Open a timeline.
 2. Run **DialResolveAdapter** and click **Start Bridge**. Use **Test Connection** to read the playhead without moving it. Keep the adapter window open. Closing it stops the local service.
-3. In Dial, enable **Dial Resolve Adapter** under **Adapters → Manage Adapters**, then add **Timeline** under **Actions**. Use matching builds of Dial and the extension.
+3. In Dial, enable **Dial for DaVinci Resolve** under **Adapters → Manage Adapters**, then add **Timeline** under **Actions**. Use matching builds of Dial and the extension.
 
 With Resolve in front, turn clockwise to advance or counterclockwise to go back. Set **Frames per step** from 1 to 120. Hold and turn to jump between timeline markers. Click to show the current timecode. The ring shows relative progress and up to 96 ticks; navigation still uses every marker.
 
@@ -81,6 +85,7 @@ Use **Product → Test** with the Dial scheme for host tests. Run the SDK, adapt
 
 ```sh
 swift test --package-path Packages/DialAdapterKit
+swift test --package-path Adapters/Common/Packages/CommonAdapterCore
 swift test --package-path Adapters/Krita/Packages/KritaAdapterCore
 python3 -B -m unittest discover -s Adapters/Krita/Tests/Python
 swift test --package-path Adapters/Resolve/Packages/ResolveAdapterCore

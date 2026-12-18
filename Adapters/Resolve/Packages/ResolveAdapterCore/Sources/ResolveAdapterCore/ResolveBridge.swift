@@ -34,7 +34,7 @@ public struct ResolveBridge: Sendable {
 
         public var errorDescription: String? {
             switch self {
-            case .stopped: String(localized: "Start the bridge in Dial Resolve Adapter.", bundle: .module)
+            case .stopped: String(localized: "Start the bridge in Dial for DaVinci Resolve.", bundle: .module)
             case .offline: String(localized: "Open Resolve Studio and allow local scripting.", bundle: .module)
             case .noTimeline: String(localized: "Open a timeline in Resolve.", bundle: .module)
             case .unsupportedRate: String(localized: "Unsupported timeline frame rate.", bundle: .module)

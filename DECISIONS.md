@@ -62,6 +62,8 @@ Each adapter is a sandboxed, non-UI ExtensionKit extension in its own containing
 
 Adapters can request continuous input, explicitly opt into coalescing adjacent same-direction turns, or use host detents. A click, press change or reversal separates turns. Connection loss ends the session rather than retrying a possibly applied edit. New sessions negotiate again. Per-action settings override the shared defaults after validation against the installed schema.
 
+Third-party adapters display **Dial for <Product>**. Keep the `Dial<Product>Adapter` scheme and module, the registered bundle IDs and the short metadata name independent of that label. **The Phonebook** (`DialCommonAdapter`) groups optional general actions. The standalone Counter template remains an SDK example, not a dependency of the official extension.
+
 ### Krita Bridge
 
 Brush parameter selection belongs to the action session, not to saved settings. Switching parameters is read-only. A bipolar gauge shows a signed value relative to neutral. The adapter requests the neutral detent because it knows whether a sign change crossed zero or wrapped around the back of the dial.

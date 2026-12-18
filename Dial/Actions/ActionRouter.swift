@@ -71,6 +71,21 @@ final class ActionRouter {
     }
 
     #if DEBUG
+        private var hudTestAdapter: HUDTestAdapter?
+        var isTestingHUD: Bool { hudTestAdapter != nil }
+
+        func setHUDTesting(_ enabled: Bool) {
+            guard enabled != isTestingHUD else { return }
+            hudTestAdapter = enabled ? HUDTestAdapter() : nil
+            if let hudTestAdapter {
+                actions = hudTestAdapter.actions
+                selectedIndex = 0
+                selectionPosition = 0
+            } else {
+                reloadActions()
+            }
+        }
+
         func finishReplay() async {
             systemExecutor.media.finishTurn()
             await systemExecutor.media.drain()
@@ -118,6 +133,14 @@ final class ActionRouter {
                 globalEnabled: Defaults[.globalHapticsEnabled],
                 actionEnabled: currentAction.hapticsEnabled
             )
+            #if DEBUG
+                if let hudTestAdapter {
+                    if let hud = hudTestAdapter.perform(transformedGesture, for: currentAction) {
+                        presentation?.showHUD(hud)
+                    }
+                    return
+                }
+            #endif
             switch currentAction.kind {
             case let .adapter(configuration):
                 adapterExecutor.perform(
@@ -143,10 +166,20 @@ final class ActionRouter {
         inputTransformer.reset()
         selectionPosition = DialRingLayout.nearestPosition(index: index, count: actions.count, relativeTo: selectionPosition)
         selectedIndex = index
-        Defaults[.currentActionID] = id
+        persistSelection()
+    }
+
+    private func persistSelection() {
+        #if DEBUG
+            guard !isTestingHUD else { return }
+        #endif
+        Defaults[.currentActionID] = currentAction?.id
     }
 
     func reloadActions() {
+        #if DEBUG
+            guard !isTestingHUD else { return }
+        #endif
         let previousAction = currentAction
         presentation?.showHUD(nil)
         systemExecutor.cancelAll()
@@ -201,7 +234,7 @@ final class ActionRouter {
         let steps = delta
         selectionPosition += steps
         selectedIndex = (selectedIndex + steps % actions.count + actions.count) % actions.count
-        Defaults[.currentActionID] = actions[selectedIndex].id
+        persistSelection()
         if Defaults[.globalHapticsEnabled] {
             device.playSteppedHaptic()
         }

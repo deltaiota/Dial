@@ -98,6 +98,32 @@ struct ActionRouterTests {
         #expect(Defaults[.currentActionID] == catalog[23].id)
     }
 
+    #if DEBUG
+        @Test func hudTestingKeepsRealSelectionAcrossMenuAndApplicationChanges() throws {
+            let volume = SystemActionCatalog.volumeID
+            Defaults[.systemActions] = SystemActionCatalog.defaults
+            Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, volume]
+            Defaults[.applicationActionIDs] = ["com.example.Editor": [volume]]
+            Defaults[.currentActionID] = volume
+            Defaults[.globalHapticsEnabled] = false
+            defer { Defaults.removeAll() }
+
+            let router = ActionRouter()
+            router.setHUDTesting(true)
+            let demo = try #require(router.actions.last)
+            router.handle(.menuBegan)
+            router.handle(.menuChanged(delta: -1))
+            router.handle(.menuCommitted)
+            router.applicationDidChange(to: "com.example.Editor")
+            #expect(router.currentAction == demo)
+            router.selectAction(id: router.actions[0].id)
+            #expect(Defaults[.currentActionID] == volume)
+            router.setHUDTesting(false)
+            #expect(router.actions.map(\.id) == [volume])
+            #expect(router.currentAction?.id == volume)
+        }
+    #endif
+
     @Test func fullMenuRotationKeepsIncreasingPosition() {
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID]

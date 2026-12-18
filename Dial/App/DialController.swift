@@ -98,6 +98,11 @@ final class DialController {
     }
 
     #if DEBUG
+        func setHUDTesting(_ enabled: Bool) {
+            recognizer.cancel()
+            router.setHUDTesting(enabled)
+        }
+
         func beginDebugCapture(_ model: DialInputInspectorModel) {
             guard debugCapture == nil else { return }
             recognizer.cancel()

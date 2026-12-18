@@ -236,6 +236,15 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
     let accent: AnyShapeStyle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var portalTransition: AnyTransition {
+        guard !reduceMotion else { return .identity }
+        let fade = Animation.easeOut(duration: 0.1)
+        return .asymmetric(
+            insertion: .opacity.animation(fade.delay(0.12)),
+            removal: .opacity.animation(fade)
+        )
+    }
+
     var body: some View {
         let count = layout.slots
         let radius = (diameter - thickness) / 2
@@ -265,7 +274,7 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                             .rotationEffect(.degrees(-angle))
                             .offset(x: radius)
                             .rotationEffect(.degrees(angle))
-                            .transition(.opacity)
+                            .transition(portalTransition)
                             .accessibilityLabel(Text(verbatim: item.name))
                             .accessibilityHidden(placement.isCompressed)
                     }

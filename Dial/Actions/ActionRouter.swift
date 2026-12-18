@@ -20,6 +20,15 @@ final class ActionRouter {
     }
 
     @ObservationIgnored weak var presentation: DialMenuController?
+    let profiles = ActionProfiles()
+    private var frontmostIdentifier: String?
+    private var needsResolution = false
+    @ObservationIgnored private lazy var applicationTurn = RotationSession<Void> { [weak self] in
+        self?.applyFrontmostApplication()
+    }
+
+    var keepsApplicationContext: Bool { menuIsPresented || applicationTurn.context != nil }
+
     private let systemExecutor: SystemActionExecutor
     private let adapterExecutor: AdapterActionExecutor
     private let device: SurfaceDialDevice
@@ -53,21 +62,39 @@ final class ActionRouter {
     }
 
     func applicationDidChange(to bundleIdentifier: String?) {
-        adapterExecutor.endSession()
-        activeApplicationBundleIdentifier = bundleIdentifier
-        reloadActions()
+        if bundleIdentifier == activeApplicationBundleIdentifier, case .adapter = currentAction?.kind {
+            adapterExecutor.endSession()
+        }
+        frontmostIdentifier = bundleIdentifier
+        applyFrontmostApplication()
+    }
+
+    private func applyFrontmostApplication() {
+        guard !keepsApplicationContext else { return }
+        if activeApplicationBundleIdentifier != frontmostIdentifier {
+            adapterExecutor.endSession()
+            inputTransformer.reset()
+            activeApplicationBundleIdentifier = frontmostIdentifier
+        } else if !needsResolution {
+            return
+        }
+        resolveActions()
     }
 
     func buttonChanged(pressed: Bool) {
+        if pressed { applicationTurn.finish() }
         systemExecutor.media.finishTurn()
         presentation?.buttonChanged(pressed: pressed)
     }
 
-    func mediaDestinationChanged() {
-        guard case .media = currentAction?.kind else { return }
-        systemExecutor.media.cancel()
-        inputTransformer.reset()
-        presentation?.showHUD(nil)
+    func updateProfile(_ profile: ActionProfile, for identifier: String?) {
+        profiles.save(profile, for: identifier)
+        if profiles.profileID(for: activeApplicationBundleIdentifier) == identifier { resolveActions() }
+    }
+
+    func removeProfile(for identifier: String) {
+        profiles.remove(identifier)
+        if activeApplicationBundleIdentifier == identifier { resolveActions() }
     }
 
     #if DEBUG
@@ -94,8 +121,21 @@ final class ActionRouter {
     #endif
 
     func handle(_ gesture: DialGesture) {
+        // A free turn has no release report. Keep Command-Tab on the original profile until idle.
+        if case .missionControl = currentAction?.kind, let rotation = gesture.rotation {
+            applicationTurn.update(pressed: rotation.isPressed) {}
+        }
+        defer {
+            switch gesture {
+            case .interactionEnded: applicationTurn.finish()
+            case .cancelled, .menuCommitted: applyFrontmostApplication()
+            default: break
+            }
+        }
         switch gesture {
         case .menuBegan:
+            applicationTurn.finish()
+            guard !actions.isEmpty else { return }
             inputTransformer.reset()
             adapterExecutor.invalidateFeedback()
             systemExecutor.cancelAll()
@@ -104,6 +144,8 @@ final class ActionRouter {
         case let .menuChanged(delta):
             selectRelative(delta)
         case .menuCommitted:
+            guard menuIsPresented else { return }
+            persistSelection()
             menuIsPresented = false
             presentation?.close()
         case .clickPending:
@@ -115,6 +157,8 @@ final class ActionRouter {
             else { return }
             device.playSteppedHaptic()
         case .cancelled:
+            applicationTurn.cancel()
+            if menuIsPresented { restoreSelection() }
             inputTransformer.reset()
             menuIsPresented = false
             systemExecutor.cancelAll()
@@ -176,17 +220,15 @@ final class ActionRouter {
         #if DEBUG
             guard !isTestingHUD else { return }
         #endif
-        Defaults[.currentActionID] = currentAction?.id
+        if let id = currentAction?.id { profiles.remember(id, for: activeApplicationBundleIdentifier) }
     }
 
     func reloadActions() {
-        #if DEBUG
-            guard !isTestingHUD else { return }
-        #endif
-        let previousAction = currentAction
-        presentation?.showHUD(nil)
-        systemExecutor.cancelAll()
-        let storedCatalog = Defaults[.systemActions]
+        profiles.refreshActions(using: refreshedCatalog)
+        resolveActions()
+    }
+
+    private func refreshedCatalog(_ storedCatalog: [DialAction]) -> [DialAction] {
         var catalog = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: storedCatalog)
         for index in catalog.indices {
             guard case var .adapter(config) = catalog[index].kind,
@@ -199,34 +241,31 @@ final class ActionRouter {
             catalog[index].kind = .adapter(config)
             catalog[index].inputDescriptions = definition.inputDescriptions
         }
-        if catalog != storedCatalog {
-            Defaults[.systemActions] = catalog
-        }
-        let configuredIDs = activeApplicationBundleIdentifier
-            .flatMap { Defaults[.applicationActionIDs][$0] }
-            ?? Defaults[.activeActionIDs]
-        var available: [DialAction] = []
-        available.reserveCapacity(min(configuredIDs.count, DialRingLayout.capacity))
-        for id in configuredIDs {
-            guard let action = catalog.first(where: { $0.id == id }), isActionAvailable(action) else { continue }
-            available.append(action)
-            if available.count == DialRingLayout.capacity { break }
-        }
-        actions = available
+        return catalog
+    }
 
-        if let currentID = Defaults[.currentActionID],
-           let index = actions.firstIndex(where: { $0.id == currentID }) {
-            selectedIndex = index
-        } else {
-            selectedIndex = 0
-            Defaults[.currentActionID] = actions.first?.id
-        }
-        selectionPosition = selectedIndex
+    private func resolveActions() {
+        #if DEBUG
+            guard !isTestingHUD else { return }
+        #endif
+        needsResolution = keepsApplicationContext
+        guard !needsResolution else { return }
+        let previousAction = currentAction
+        let profile = profiles.profile(for: activeApplicationBundleIdentifier)
+        let available = profile.availableActions(for: activeApplicationBundleIdentifier)
+        presentation?.showHUD(nil)
+        systemExecutor.cancelAll()
+        systemExecutor.media.destination = profile.mediaDestination
+        actions = available
+        restoreSelection()
         if case .adapter = previousAction?.kind, currentAction != previousAction { adapterExecutor.endSession() }
-        // Command-Tab changes the frontmost app at each step, not the ongoing turn.
-        if currentAction != previousAction || currentAction?.rotationInputMode(pressed: false) != .stepped {
-            inputTransformer.reset()
-        }
+        if currentAction != previousAction { inputTransformer.reset() }
+    }
+
+    private func restoreSelection() {
+        let id = profiles.selectedID(for: activeApplicationBundleIdentifier)
+        selectedIndex = actions.firstIndex { $0.id == id } ?? 0
+        selectionPosition = selectedIndex
     }
 
     private func selectRelative(_ delta: Int) {
@@ -237,7 +276,6 @@ final class ActionRouter {
         let steps = delta
         selectionPosition += steps
         selectedIndex = (selectedIndex + steps % actions.count + actions.count) % actions.count
-        persistSelection()
         if Defaults[.globalHapticsEnabled] {
             device.playSteppedHaptic()
         }
@@ -246,10 +284,12 @@ final class ActionRouter {
     func setStepsPerRotation(_ steps: Double) {
         inputTransformer = ActionInputTransformer(stepsPerRotation: steps)
     }
+}
 
-    private func isActionAvailable(_ action: DialAction) -> Bool {
-        guard action.isCompatible(with: activeApplicationBundleIdentifier) else { return false }
-        guard case let .adapter(configuration) = action.kind else { return true }
+@MainActor
+extension DialAction {
+    var isInstalled: Bool {
+        guard case let .adapter(configuration) = kind else { return true }
         return AdapterRegistry.shared.adapters.contains { adapter in
             adapter.id == configuration.extensionBundleIdentifier && adapter.metadata?.identifier == configuration.adapterIdentifier &&
                 adapter.metadata?.actions.contains(where: { $0.id == configuration.actionID }) == true

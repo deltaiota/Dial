@@ -27,91 +27,121 @@ struct ActionsSettingsView: View {
     @Bindable var manager: SettingsWindowManager
     @Default(.actionsDirectionReversed) private var actionsDirectionReversed
 
-    @Default(.systemActions) private var actions
-    @Default(.activeActionIDs) private var activeActionIDs
-    @State private var selectedActions: Set<DialAction> = []
-    @State private var isActionPickerPresented = false
-    @State private var adapterRegistry = AdapterRegistry.shared
+    private let router = ActionRouter.shared
 
     var body: some View {
         LuminareForm {
             LuminareSection {
                 DialToggle("Reverse direction for all actions", isOn: $actionsDirectionReversed)
-                    .luminareRoundingBehavior(top: true, bottom: true)
+                    .luminareRoundingBehavior(top: true)
+                ActionProfilePicker(selection: $manager.editingProfileID, router: router)
+                    .luminareRoundingBehavior(bottom: true)
             }
 
-            LuminareSection(
-                footerKey: activeActionIDs.count >= DialRingLayout.capacity
-                    ? "You can enable up to 24 actions. Turn one off to enable another."
-                    : "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection."
-            ) {
-                LuminareButtonRow {
-                    Button {
-                        isActionPickerPresented = true
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Add")
-                            Image(systemSymbol: .chevronDown)
-                                .font(.caption)
-                        }
-                    }
-                    .disabled(availableProviders.isEmpty || activeActionIDs.count >= DialRingLayout.capacity)
-                    .luminarePopover(
-                        isPresented: $isActionPickerPresented,
-                        arrowEdge: .top,
-                        shouldHideAnchor: true,
-                        shouldAnimate: false
-                    ) {
-                        AvailableActionPickerView(providers: availableProviders) { action in
-                            addAction(action)
-                            isActionPickerPresented = false
-                        }
-                    }
-
-                    Button("Remove", role: .destructive, action: removeSelectedActions)
-                        .disabled(selectedActions.isEmpty)
-                        .keyboardShortcut(.delete)
-                }
-                .luminareRoundingBehavior(top: true)
-
-                LuminareList(
-                    items: $actions,
-                    selection: $selectedActions,
-                    id: \.id
-                ) { action in
-                    ActionSettingsRow(
-                        action: action,
-                        isEnabled: Binding(
-                            get: { activeActionIDs.contains(action.wrappedValue.id) },
-                            set: { setAction(action.wrappedValue.id, isEnabled: $0) }
-                        ),
-                        canEnable: activeActionIDs.count < DialRingLayout.capacity,
-                        moveUp: { moveAction(action.wrappedValue, down: false) },
-                        moveDown: { moveAction(action.wrappedValue, down: true) },
-                        onActionChange: updateAction
-                    )
-                } emptyView: {
-                    HStack {
-                        Spacer()
-                        VStack {
-                            Text("No actions")
-                                .font(.title3)
-                            Text("Press \"Add\" to add an action")
-                                .font(.caption)
-                        }
-                        Spacer()
-                    }
-                    .foregroundStyle(.secondary)
-                    .padding()
-                }
-                .luminareRoundingBehavior(bottom: true)
-                .onChange(of: actions) { _, _ in synchronizeActiveActionOrder() }
-                .onChange(of: selectedActions) { _, selection in selectionChanged(selection) }
-            }
+            ActionListEditor(profile: profileBinding(for: manager.editingProfileID), previewedActionID: $manager.previewedActionID)
+                .id(manager.editingProfileID)
+        }
+        .onChange(of: manager.editingProfileID) {
+            manager.previewedActionID = nil
+            manager.mockedApplicationBundleIdentifier = nil
         }
         .onDisappear {
             manager.previewedActionID = nil
             manager.mockedApplicationBundleIdentifier = nil
+            manager.editingProfileID = nil
+        }
+    }
+
+    private func profileBinding(for identifier: String?) -> Binding<ActionProfile> {
+        Binding(
+            get: { router.profiles.profile(for: identifier) },
+            set: { updated in
+                var profile = updated
+                profile.synchronizeOrder()
+                router.updateProfile(profile, for: identifier)
+            }
+        )
+    }
+}
+
+private struct ActionListEditor: View {
+    @Binding var profile: ActionProfile
+    @Binding var previewedActionID: UUID?
+    @State private var selectedActions: Set<DialAction> = []
+    @State private var isActionPickerPresented = false
+    private let adapterRegistry = AdapterRegistry.shared
+    private var actions: [DialAction] { profile.actions }
+    private var activeActionIDs: [UUID] { profile.activeIDs }
+
+    var body: some View {
+        LuminareSection(
+            footerKey: activeActionIDs.count >= DialRingLayout.capacity
+                ? "You can enable up to 24 actions. Turn one off to enable another."
+                : "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection."
+        ) {
+            LuminareButtonRow {
+                Button {
+                    isActionPickerPresented = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("Add")
+                        Image(systemSymbol: .chevronDown)
+                            .font(.caption)
+                    }
+                }
+                .disabled(availableProviders.isEmpty || activeActionIDs.count >= DialRingLayout.capacity)
+                .luminarePopover(
+                    isPresented: $isActionPickerPresented,
+                    arrowEdge: .top,
+                    shouldHideAnchor: true,
+                    shouldAnimate: false
+                ) {
+                    AvailableActionPickerView(providers: availableProviders) { action in
+                        addAction(action)
+                        isActionPickerPresented = false
+                    }
+                }
+
+                Button("Remove", role: .destructive, action: removeSelectedActions)
+                    .disabled(selectedActions.isEmpty)
+                    .keyboardShortcut(.delete)
+            }
+            .luminareRoundingBehavior(top: true)
+
+            LuminareList(
+                items: $profile.actions,
+                selection: $selectedActions,
+                id: \.id
+            ) { action in
+                ActionSettingsRow(
+                    action: action,
+                    mediaDestination: $profile.mediaDestination,
+                    isEnabled: Binding(
+                        get: { activeActionIDs.contains(action.wrappedValue.id) },
+                        set: { setAction(action.wrappedValue.id, isEnabled: $0) }
+                    ),
+                    canEnable: activeActionIDs.count < DialRingLayout.capacity,
+                    moveUp: { moveAction(action.wrappedValue, down: false) },
+                    moveDown: { moveAction(action.wrappedValue, down: true) },
+                    onActionChange: updateAction
+                )
+            } emptyView: {
+                HStack {
+                    Spacer()
+                    VStack {
+                        Text("No actions")
+                            .font(.title3)
+                        Text("Press \"Add\" to add an action")
+                            .font(.caption)
+                    }
+                    Spacer()
+                }
+                .foregroundStyle(.secondary)
+                .padding()
+            }
+            .luminareRoundingBehavior(bottom: true)
+            .onChange(of: selectedActions) { _, selection in selectionChanged(selection) }
+            .onChange(of: activeActionIDs) { selectionChanged(selectedActions) }
         }
     }
 
@@ -127,58 +157,43 @@ struct ActionsSettingsView: View {
               !actions.contains(where: { $0.id == action.id })
         else { return }
 
-        actions.insert(action, at: 0)
-        activeActionIDs.insert(action.id, at: 0)
+        var updated = profile
+        updated.actions.insert(action, at: 0)
+        updated.activeIDs.insert(action.id, at: 0)
+        profile = updated
         selectedActions = [action]
-        ActionRouter.shared.reloadActions()
     }
 
     private func removeSelectedActions() {
         let selectedIDs = Set(selectedActions.map(\.id))
-        actions.removeAll { selectedIDs.contains($0.id) }
-        activeActionIDs.removeAll { selectedIDs.contains($0) }
+        profile.actions.removeAll { selectedIDs.contains($0.id) }
         selectedActions = []
-        ActionRouter.shared.reloadActions()
     }
 
     private func moveAction(_ action: DialAction, down: Bool) {
         guard let index = actions.firstIndex(where: { $0.id == action.id }) else { return }
         let destination = index + (down ? 1 : -1)
         guard actions.indices.contains(destination) else { return }
-        actions.swapAt(index, destination)
-        synchronizeActiveActionOrder()
+        profile.actions.swapAt(index, destination)
     }
 
     private func setAction(_ id: UUID, isEnabled: Bool) {
-        var enabledIDs = Set(activeActionIDs)
         if isEnabled {
-            enabledIDs.insert(id)
+            guard activeActionIDs.count < DialRingLayout.capacity else { return }
+            profile.activeIDs.append(id)
         } else {
-            enabledIDs.remove(id)
+            profile.activeIDs.removeAll { $0 == id }
         }
-        activeActionIDs = actions.map(\.id).filter(enabledIDs.contains)
-        selectionChanged(selectedActions)
-        ActionRouter.shared.reloadActions()
-    }
-
-    private func synchronizeActiveActionOrder() {
-        let enabledIDs = Set(activeActionIDs)
-        let orderedIDs = actions.map(\.id).filter(enabledIDs.contains)
-        if activeActionIDs != orderedIDs {
-            activeActionIDs = orderedIDs
-        }
-        ActionRouter.shared.reloadActions()
     }
 
     private func updateAction(_ action: DialAction) {
         let updatedActions = ActionsSettingsModel.replacing(action, in: actions)
         guard updatedActions != actions else { return }
-        actions = updatedActions
-        ActionRouter.shared.reloadActions()
+        profile.actions = updatedActions
     }
 
     private func selectionChanged(_ selection: Set<DialAction>) {
-        manager.previewedActionID = ActionsSettingsModel.previewedActionID(
+        previewedActionID = ActionsSettingsModel.previewedActionID(
             selection: selection,
             activeActionIDs: activeActionIDs
         )
@@ -190,6 +205,7 @@ private struct ActionSettingsRow: View {
     @State private var isDetailsPresented = false
 
     @Binding var action: DialAction
+    @Binding var mediaDestination: MediaDestination
     let isEnabled: Binding<Bool>
     let canEnable: Bool
     let moveUp: () -> Void
@@ -239,6 +255,7 @@ private struct ActionSettingsRow: View {
         .luminareModal(isPresented: $isDetailsPresented) {
             ActionDetailsView(
                 action: action,
+                mediaDestination: $mediaDestination,
                 isPresented: $isDetailsPresented,
                 onActionChange: onActionChange
             )

@@ -43,8 +43,9 @@ struct SettingsContentView: View {
             if manager.showsInspector {
                 SettingsPreviewView(
                     selectedActionID: manager.previewedActionID,
+                    editingProfileID: manager.editingProfileID,
                     mockedApplicationBundleIdentifier: $manager.mockedApplicationBundleIdentifier,
-                    showsMockApplicationPicker: manager.selectedTab == .actions && manager.previewedActionID == nil
+                    showsMockApplicationPicker: manager.selectedTab == .actions && manager.previewedActionID == nil && manager.editingProfileID == nil
                 )
                 .frame(width: 520)
                 .transition(.opacity.combined(with: .move(edge: .trailing)))

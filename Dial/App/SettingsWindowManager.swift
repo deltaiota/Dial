@@ -11,6 +11,7 @@ final class SettingsWindowManager {
 
     var selectedTab: SettingsTab = .device
     var previewedActionID: UUID?
+    var editingProfileID: String?
     var mockedApplicationBundleIdentifier: String?
     var showsInspector: Bool = Defaults[.showSettingsInspector] {
         didSet {

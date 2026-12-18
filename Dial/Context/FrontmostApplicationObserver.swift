@@ -25,8 +25,9 @@ final class FrontmostApplicationObserver {
                 return
             }
             Task { @MainActor [weak self] in
-                self?.application = application
-                self?.didChange?(application)
+                guard let self, self.application != application else { return }
+                self.application = application
+                didChange?(application)
             }
         }
     }

@@ -1,10 +1,9 @@
 import AppKit
-import Defaults
 import Luminare
 import SwiftUI
 
 struct MediaPlayerSettings: View {
-    @Default(.mediaDestination) private var destination
+    @Binding var destination: MediaDestination
     @State private var running = MediaTarget.running()
     @State private var access: MediaAccess?
     @State private var requesting = false
@@ -79,7 +78,6 @@ struct MediaPlayerSettings: View {
             .foregroundStyle(.secondary)
         }
         .task(id: target) { await refresh() }
-        .onChange(of: destination) { ActionRouter.shared.mediaDestinationChanged() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in
             running = MediaTarget.running()
         }

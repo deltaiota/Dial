@@ -25,6 +25,23 @@ struct DialGestureRecognizerTests {
         #expect(velocity > 0)
     }
 
+    @Test func switchingAppsDropsBufferedInputsAndWaitsForPhysicalRelease() async {
+        let recognizer = makeRecognizer(policy: .exclusiveDoubleClick)
+        var gestures: [DialGesture] = []
+        recognizer.handler = { gestures.append($0) }
+        click(recognizer)
+        recognizer.process(report(button: .released, delta: 1))
+        recognizer.discardPendingInput()
+        await recognizer.finishReplay()
+        #expect(gestures == [.clickPending])
+        recognizer.process(report(button: .pressed))
+        recognizer.discardPendingInput()
+        recognizer.process(report(button: .pressed, delta: 60))
+        recognizer.process(report(button: .released))
+        recognizer.process(report(button: .released, delta: 10))
+        #expect(gestures == [.clickPending, .cancelled, .rotation(delta: 10, velocity: 0)])
+    }
+
     @Test func smallPressedRotationStillRecognizesClick() {
         let recognizer = makeRecognizer(policy: .singleOnly)
         var gestures: [DialGesture] = []

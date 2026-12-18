@@ -1,7 +1,7 @@
 import AppKit
 import Defaults
 
-nonisolated enum MediaDestination: String, CaseIterable, Defaults.Serializable, Sendable {
+nonisolated enum MediaDestination: String, CaseIterable, Codable, Defaults.Serializable, Defaults.PreferRawRepresentable, Sendable {
     case automatic, music, quickTime, systemKeys
 
     var player: MediaPlayer? {

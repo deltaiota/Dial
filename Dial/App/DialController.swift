@@ -54,8 +54,17 @@ final class DialController {
         device.onDisconnect = { [weak recognizer] in
             recognizer?.cancel()
         }
-        applicationObserver.didChange = { [weak router] application in
-            router?.applicationDidChange(to: application?.bundleIdentifier)
+        applicationObserver.didChange = { [weak self] application in
+            guard let self else { return }
+            #if DEBUG
+                let capturing = debugCapture != nil || self.router.isTestingHUD
+            #else
+                let capturing = false
+            #endif
+            if !capturing, !self.router.keepsApplicationContext {
+                recognizer.discardPendingInput()
+            }
+            self.router.applicationDidChange(to: application?.bundleIdentifier)
         }
     }
 

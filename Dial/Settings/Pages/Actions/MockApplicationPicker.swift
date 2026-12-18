@@ -21,6 +21,7 @@ struct MockApplication: Hashable, Identifiable {
 enum MockApplicationCatalog {
     static func applications(
         actions: [DialAction],
+        profileIDs: Set<String> = [],
         selection: String? = nil,
         runningApplications: [NSRunningApplication] = NSWorkspace.shared.runningApplications
     ) -> [MockApplication] {
@@ -41,6 +42,7 @@ enum MockApplicationCatalog {
                 id: identifier, bundleIdentifier: identifier, name: displayName(for: identifier)
             )
         }
+        for identifier in profileIDs { include(identifier) }
         for action in actions {
             for identifier in action.applicationCompatibility.bundleIdentifiers { include(identifier) }
         }
@@ -50,6 +52,16 @@ enum MockApplicationCatalog {
             let comparison = lhs.name.localizedStandardCompare(rhs.name)
             return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
         }
+    }
+
+    static func icon(for identifier: String, runningIcon: NSImage? = nil) -> NSImage? {
+        let workspace = NSWorkspace.shared
+        let source = runningIcon
+            ?? workspace.urlForApplication(withBundleIdentifier: identifier).map { workspace.icon(forFile: $0.path) }
+            ?? workspace.icon(for: .applicationBundle)
+        let image = source.copy() as? NSImage
+        image?.size = NSSize(width: 14, height: 14)
+        return image
     }
 
     private static func displayName(for bundleIdentifier: String) -> String {
@@ -65,6 +77,7 @@ enum MockApplicationCatalog {
 
 struct MockApplicationPicker: View {
     let actions: [DialAction]
+    let profileIDs: Set<String>
     @Binding var selection: String?
     @State private var applications: [MockApplication] = [.allApplications]
     @State private var icons: [String: NSImage] = [:]
@@ -109,6 +122,7 @@ struct MockApplicationPicker: View {
         }
         .help(Text(verbatim: application.name))
         .onChange(of: actions, initial: true) { reload() }
+        .onChange(of: profileIDs) { reload() }
         .onReceive(center.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in reload() }
         .onReceive(center.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { _ in reload() }
     }
@@ -116,7 +130,9 @@ struct MockApplicationPicker: View {
     private func reload() {
         let workspace = NSWorkspace.shared
         let running = workspace.runningApplications
-        let items = MockApplicationCatalog.applications(actions: actions, selection: selection, runningApplications: running)
+        let items = MockApplicationCatalog.applications(
+            actions: actions, profileIDs: profileIDs, selection: selection, runningApplications: running
+        )
         var images: [String: NSImage] = [:]
         var runningIcons: [String: NSImage] = [:]
         for app in running where app.activationPolicy == .regular {
@@ -128,12 +144,7 @@ struct MockApplicationPicker: View {
                 images[item.id] = cached
                 continue
             }
-            let source = runningIcons[item.id]
-                ?? workspace.urlForApplication(withBundleIdentifier: item.id).map { workspace.icon(forFile: $0.path) }
-                ?? workspace.icon(for: .applicationBundle)
-            let image = source.copy() as? NSImage
-            image?.size = NSSize(width: 14, height: 14)
-            images[item.id] = image
+            images[item.id] = MockApplicationCatalog.icon(for: item.id, runningIcon: runningIcons[item.id])
         }
         icons = images
         applications = items

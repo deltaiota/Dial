@@ -2,77 +2,28 @@
 import Foundation
 import Testing
 
+@MainActor
 struct SettingsPreviewModelTests {
-    @Test func noActiveActionsProducesEmptyPreview() {
-        let actions = SystemActionCatalog.defaults
-        let resolved = SettingsPreviewModel.actions(catalog: actions, activeIDs: [])
-
-        #expect(resolved.isEmpty)
+    @Test func previewFollowsEditingProfileEvenWithASelectedRow() {
+        let selected = SystemActionCatalog.mediaID
+        #expect(SettingsPreviewModel.applicationID(editingProfileID: "editor", mockedID: "other", selectedActionID: selected) == "editor")
+        #expect(SettingsPreviewModel.applicationID(editingProfileID: nil, mockedID: "other", selectedActionID: selected) == nil)
+        #expect(SettingsPreviewModel.applicationID(editingProfileID: nil, mockedID: "other", selectedActionID: nil) == "other")
     }
 
-    @Test func activeActionsPreserveConfiguredOrder() {
-        let actions = SystemActionCatalog.defaults
-        let ids = [SystemActionCatalog.mediaID, SystemActionCatalog.scrollID]
-        let resolved = SettingsPreviewModel.actions(catalog: actions, activeIDs: ids)
-
-        #expect(resolved.map(\.id) == ids)
-    }
-
-    @Test func selectedInactiveActionIsIncludedForPreview() {
-        let actions = SystemActionCatalog.defaults
-        let resolved = SettingsPreviewModel.actions(
-            catalog: actions,
-            activeIDs: [SystemActionCatalog.scrollID],
-            selectedID: SystemActionCatalog.mediaID
-        )
-
-        #expect(resolved.map(\.id) == [SystemActionCatalog.scrollID, SystemActionCatalog.mediaID])
-    }
-
-    @Test func mockedApplicationFiltersAnimatedPreview() {
-        let general = SystemActionCatalog.defaults[0]
+    @Test func previewRespectsOrderingEnabledStateAndCompatibility() {
         var editorOnly = SystemActionCatalog.defaults[3]
-        editorOnly.defaultApplicationCompatibility = .init(
-            mode: .whitelist,
-            bundleIdentifiers: ["com.example.Editor"]
-        )
-        let catalog = [general, editorOnly]
-        let activeIDs = catalog.map(\.id)
-
-        let editorPreview = SettingsPreviewModel.actions(
-            catalog: catalog,
-            activeIDs: activeIDs,
-            mockedApplicationBundleIdentifier: "com.example.Editor"
-        )
-        let otherPreview = SettingsPreviewModel.actions(
-            catalog: catalog,
-            activeIDs: activeIDs,
-            mockedApplicationBundleIdentifier: "com.example.Other"
-        )
-
-        #expect(editorPreview.map(\.id) == activeIDs)
-        #expect(otherPreview.map(\.id) == [general.id])
-    }
-
-    @Test func explicitActionSelectionBypassesMockedApplicationFilter() {
+        editorOnly.applicationCompatibility = .init(mode: .whitelist, bundleIdentifiers: ["editor"])
         let general = SystemActionCatalog.defaults[0]
-        var editorOnly = SystemActionCatalog.defaults[3]
-        editorOnly.defaultApplicationCompatibility = .init(
-            mode: .whitelist,
-            bundleIdentifiers: ["com.example.Editor"]
-        )
-
-        let preview = SettingsPreviewModel.actions(
-            catalog: [general, editorOnly],
-            activeIDs: [general.id],
-            selectedID: editorOnly.id,
-            mockedApplicationBundleIdentifier: "com.example.Other"
-        )
-
-        #expect(preview.map(\.id) == [general.id, editorOnly.id])
+        let ids = [editorOnly.id, general.id]
+        var profile = ActionProfile(actions: [general, editorOnly], activeIDs: ids, mediaDestination: .automatic)
+        #expect(profile.availableActions(for: "editor").map(\.id) == ids)
+        #expect(profile.availableActions(for: "other").map(\.id) == [general.id])
+        #expect(profile.availableActions(for: nil, previewAll: true).map(\.id) == ids)
+        profile.activeIDs.removeAll()
+        #expect(profile.availableActions(for: nil, previewAll: true).isEmpty)
     }
 
-    @MainActor
     @Test func mockApplicationMenuIncludesConfiguredApplications() {
         var editorOnly = SystemActionCatalog.defaults[3]
         editorOnly.defaultApplicationCompatibility = .init(
@@ -82,14 +33,15 @@ struct SettingsPreviewModelTests {
 
         let applications = MockApplicationCatalog.applications(
             actions: [editorOnly],
+            profileIDs: ["com.example.Editor", "com.example.Closed"],
             runningApplications: []
         )
 
         #expect(applications.first == .allApplications)
-        #expect(applications.contains(where: { $0.bundleIdentifier == "com.example.Editor" }))
+        #expect(applications.filter { $0.bundleIdentifier == "com.example.Editor" }.count == 1)
+        #expect(applications.contains { $0.bundleIdentifier == "com.example.Closed" })
     }
 
-    @MainActor
     @Test func previewKeepsTheSelectedApplicationWhenItQuits() {
         let selected = "com.example.TestEditor"
         let applications = MockApplicationCatalog.applications(actions: [], selection: selected, runningApplications: [])

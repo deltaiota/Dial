@@ -10,7 +10,16 @@ import Testing
 struct ActionRouterTests {
     init() throws {
         try #require(Defaults.Keys.systemActions.suite !== UserDefaults.standard)
-        Defaults.reset(.systemActions, .activeActionIDs, .applicationActionIDs, .currentActionID, .globalHapticsEnabled)
+        Defaults.reset(
+            .systemActions,
+            .activeActionIDs,
+            .applicationActionIDs,
+            .currentActionID,
+            .globalHapticsEnabled,
+            .applicationProfiles,
+            .applicationSelections,
+            .mediaDestination
+        )
     }
 
     @Test func applicationAssignmentOverridesGlobalActions() {
@@ -23,6 +32,126 @@ struct ActionRouterTests {
         router.applicationDidChange(to: bundleIdentifier)
 
         #expect(router.actions.map(\.id) == [SystemActionCatalog.mediaID])
+        #expect(Defaults[.applicationActionIDs].isEmpty)
+        let reopened = ActionRouter()
+        reopened.applicationDidChange(to: bundleIdentifier)
+        #expect(reopened.actions.map(\.id) == [SystemActionCatalog.mediaID])
+    }
+
+    @Test func independentProfilesPersistEvenWhenGlobalActionsChange() throws {
+        let router = ActionRouter()
+        var profile = router.profiles.global
+        let scroll = try #require(profile.actions.first { $0.id == SystemActionCatalog.scrollID })
+        var media = try #require(profile.actions.first { $0.id == SystemActionCatalog.mediaID })
+        media.sensitivity = 2.5
+        media.directionReversed = true
+        media.hapticsEnabled = false
+        profile.actions = [media, scroll]
+        profile.synchronizeOrder()
+        profile.mediaDestination = .quickTime
+        router.updateProfile(profile, for: "editor")
+        var global = router.profiles.global
+        global.actions.removeAll { $0.id == media.id }
+        global.synchronizeOrder()
+        router.updateProfile(global, for: nil)
+
+        let executor = SystemActionExecutor()
+        let reopened = ActionRouter(systemExecutor: executor)
+        reopened.applicationDidChange(to: "editor")
+        #expect(reopened.actions == [media, scroll])
+        #expect(reopened.currentAction == media)
+        #expect(executor.media.destination == .quickTime)
+        reopened.selectAction(id: scroll.id)
+        profile.activeIDs = []
+        reopened.updateProfile(profile, for: "editor")
+        #expect(reopened.actions.isEmpty)
+        reopened.handle(.menuBegan)
+        #expect(!reopened.menuIsPresented)
+        reopened.handle(.menuCommitted)
+        reopened.removeProfile(for: "editor")
+        #expect(reopened.actions == global.actions)
+        #expect(executor.media.destination == .automatic)
+        #expect(ActionProfiles().applications["editor"] == nil)
+        #expect(Defaults[.applicationSelections]["editor"] == nil)
+    }
+
+    @Test func eachAppRemembersItsOwnCommittedSelectionWithoutNeedingAProfile() {
+        Defaults[.globalHapticsEnabled] = false
+        Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID]
+        let router = ActionRouter()
+        router.applicationDidChange(to: "editor")
+        router.handle(.menuBegan)
+        router.handle(.menuChanged(delta: 1))
+        router.applicationDidChange(to: "browser")
+        router.handle(.menuCommitted)
+        #expect(router.currentAction?.id == SystemActionCatalog.scrollID)
+        router.handle(.menuBegan)
+        router.handle(.menuChanged(delta: 1))
+        router.handle(.cancelled)
+        #expect(router.currentAction?.id == SystemActionCatalog.scrollID)
+        let reopened = ActionRouter()
+        reopened.applicationDidChange(to: "editor")
+        #expect(reopened.currentAction?.id == SystemActionCatalog.volumeID)
+        reopened.applicationDidChange(to: "browser")
+        #expect(reopened.currentAction?.id == SystemActionCatalog.scrollID)
+        #expect(reopened.profiles.applications.isEmpty)
+    }
+
+    @Test func temporarilyIncompatibleActionsDoNotEraseRememberedSelection() throws {
+        let router = ActionRouter()
+        let id = SystemActionCatalog.volumeID
+        router.applicationDidChange(to: "editor")
+        router.selectAction(id: id)
+        var profile = router.profiles.global
+        let index = try #require(profile.actions.firstIndex { $0.id == id })
+        profile.actions[index].applicationCompatibilityOverride = .init(mode: .blacklist, bundleIdentifiers: ["editor"])
+        router.updateProfile(profile, for: "editor")
+        #expect(!router.actions.contains { $0.id == id })
+        #expect(router.currentAction?.id == profile.activeIDs.first)
+        profile.actions[index].applicationCompatibilityOverride = nil
+        router.updateProfile(profile, for: "editor")
+        #expect(router.currentAction?.id == id)
+    }
+
+    @Test func applicationTurnFinishesOnTheLastFrontmostProfile() async throws {
+        Defaults[.globalHapticsEnabled] = false
+        let switcher = SystemActionCatalog.missionControlID
+        let volume = SystemActionCatalog.volumeID
+        Defaults[.applicationActionIDs] = ["first": [switcher], "second": [], "last": [volume]]
+        var tabs = 0
+        let controller = ApplicationsActionController(postKey: { key, _ in
+            if key == 0x30 { tabs += 1 }
+        }, postModifier: { _, _, _ in })
+        let router = ActionRouter(systemExecutor: .init(applications: controller))
+        router.setStepsPerRotation(8)
+        router.applicationDidChange(to: "first")
+        router.handle(.rotation(delta: 60, velocity: 0))
+        router.applicationDidChange(to: "second")
+        router.handle(.rotation(delta: 30, velocity: 0))
+        router.applicationDidChange(to: "last")
+        #expect(tabs == 2)
+        #expect(router.currentAction?.id == switcher)
+        for _ in 0 ..< 100 where router.keepsApplicationContext {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(router.currentAction?.id == volume)
+        #expect(Defaults[.applicationSelections].isEmpty)
+    }
+
+    @Test func heldSwitcherReleasesCommandBeforeChangingProfile() {
+        Defaults[.globalHapticsEnabled] = false
+        Defaults[.applicationActionIDs] = ["first": [SystemActionCatalog.missionControlID], "second": []]
+        var held: [Bool] = []
+        let controller = ApplicationsActionController(postKey: { _, _ in }, postModifier: { _, pressed, _ in held.append(pressed) })
+        let router = ActionRouter(systemExecutor: .init(applications: controller))
+        router.applicationDidChange(to: "first")
+        router.handle(.pressRotation(delta: 90, velocity: 0))
+        router.applicationDidChange(to: "second")
+        #expect(held == [true])
+        router.handle(.pressingChanged(isPressed: false, followsClick: false))
+        router.handle(.interactionEnded)
+        #expect(held == [true, false])
+        #expect(router.actions.isEmpty)
     }
 
     @Test func actionCompatibilityFiltersForFrontmostApplication() {

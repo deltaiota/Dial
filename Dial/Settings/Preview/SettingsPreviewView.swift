@@ -12,45 +12,61 @@ enum SettingsPreviewAppearance {
 }
 
 nonisolated enum SettingsPreviewModel {
-    static func actions(
-        catalog: [DialAction],
-        activeIDs: [UUID],
-        selectedID: UUID? = nil,
-        mockedApplicationBundleIdentifier: String? = nil
-    ) -> [DialAction] {
-        var actions = activeIDs.compactMap { id in
-            catalog.first(where: { $0.id == id })
-        }
-        if let selectedID,
-           !actions.contains(where: { $0.id == selectedID }),
-           let selectedAction = catalog.first(where: { $0.id == selectedID }) {
-            actions.append(selectedAction)
-        }
-        if selectedID == nil, let mockedApplicationBundleIdentifier {
-            actions.removeAll { !$0.isCompatible(with: mockedApplicationBundleIdentifier) }
-        }
-        if actions.count > DialRingLayout.capacity { actions.removeLast(actions.count - DialRingLayout.capacity) }
-        return actions
+    static func applicationID(editingProfileID: String?, mockedID: String?, selectedActionID: UUID?) -> String? {
+        editingProfileID ?? (selectedActionID == nil ? mockedID : nil)
     }
 }
 
 struct SettingsPreviewView: View {
     let selectedActionID: UUID?
+    let editingProfileID: String?
     @Binding var mockedApplicationBundleIdentifier: String?
     let showsMockApplicationPicker: Bool
 
     init(
         selectedActionID: UUID?,
+        editingProfileID: String? = nil,
         mockedApplicationBundleIdentifier: Binding<String?> = .constant(nil),
         showsMockApplicationPicker: Bool = false
     ) {
         self.selectedActionID = selectedActionID
+        self.editingProfileID = editingProfileID
         self._mockedApplicationBundleIdentifier = mockedApplicationBundleIdentifier
         self.showsMockApplicationPicker = showsMockApplicationPicker
     }
 
-    @Default(.systemActions) private var actions
-    @Default(.activeActionIDs) private var activeActionIDs
+    private let profiles = ActionRouter.shared.profiles
+
+    var body: some View {
+        let identifier = SettingsPreviewModel.applicationID(
+            editingProfileID: editingProfileID, mockedID: mockedApplicationBundleIdentifier, selectedActionID: selectedActionID
+        )
+        let profile = profiles.profile(for: identifier)
+        DialPreviewSequence(
+            previewActions: profile.availableActions(for: identifier, previewAll: identifier == nil),
+            filtered: !profile.activeIDs.isEmpty,
+            selectedActionID: selectedActionID,
+            previewIdentifier: identifier
+        )
+        .overlay(alignment: .bottom) {
+            if showsMockApplicationPicker {
+                MockApplicationPicker(
+                    actions: profiles.global.actions,
+                    profileIDs: Set(profiles.applications.keys),
+                    selection: $mockedApplicationBundleIdentifier
+                )
+                .padding(.bottom, 20)
+                .transition(.opacity)
+            }
+        }
+    }
+}
+
+private struct DialPreviewSequence: View {
+    let previewActions: [DialAction]
+    let filtered: Bool
+    let selectedActionID: UUID?
+    let previewIdentifier: String?
     @Default(.dialMenuRotationMode) private var rotationMode
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -79,7 +95,6 @@ struct SettingsPreviewView: View {
             )
 
             if previewActions.isEmpty {
-                let filtered = mockedApplicationBundleIdentifier != nil && !activeActionIDs.isEmpty
                 Label {
                     if filtered {
                         Text("No Compatible Actions")
@@ -115,25 +130,9 @@ struct SettingsPreviewView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
-            if showsMockApplicationPicker {
-                MockApplicationPicker(actions: actions, selection: $mockedApplicationBundleIdentifier)
-                    .padding(.bottom, 20)
-                    .transition(.opacity)
-            }
-        }
         .task(id: previewTaskID) {
             await runPreviewSequence()
         }
-    }
-
-    private var previewActions: [DialAction] {
-        SettingsPreviewModel.actions(
-            catalog: actions,
-            activeIDs: activeActionIDs,
-            selectedID: selectedActionID,
-            mockedApplicationBundleIdentifier: mockedApplicationBundleIdentifier
-        )
     }
 
     private var selectedPreviewIndex: Int? {
@@ -148,7 +147,7 @@ struct SettingsPreviewView: View {
             actionIDs: previewActions.map(\.id),
             reduceMotion: reduceMotion,
             selectedActionID: selectedActionID,
-            mockedApplicationBundleIdentifier: mockedApplicationBundleIdentifier
+            mockedApplicationBundleIdentifier: previewIdentifier
         )
     }
 

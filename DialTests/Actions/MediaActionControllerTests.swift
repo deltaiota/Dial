@@ -97,7 +97,7 @@ struct MediaActionControllerTests {
 
     @Test func inFlightUpdatesCoalesceAndOldReplyDoesNotRollBackHUD() async {
         let player = TestPlayer()
-        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: { .automatic })
+        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: .automatic)
         var positions: [Double] = []
         controller.onHUDChange = { if case let .playback(state) = $0 { positions.append(state.position) } }
         await player.interruptFirstWrite {
@@ -114,7 +114,7 @@ struct MediaActionControllerTests {
 
     @Test func cancelledTurnDropsPendingWritesCommandsAndLateFeedback() async {
         let player = TestPlayer()
-        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: { .automatic })
+        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: .automatic)
         var lateFeedback = false
         await player.interruptFirstWrite {
             controller.perform(.rotation(delta: 6, velocity: 180))
@@ -130,7 +130,7 @@ struct MediaActionControllerTests {
 
     @Test func seeksClampAndNewTurnsReadExternalState() async {
         let player = TestPlayer()
-        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: { .automatic })
+        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: .automatic)
         controller.perform(.rotation(delta: -360, velocity: -720))
         controller.finishTurn()
         controller.perform(.rotation(delta: 360, velocity: 720))
@@ -145,7 +145,7 @@ struct MediaActionControllerTests {
         let controller = MediaActionController(
             transport: player,
             running: { [music, quickTime] in [music, quickTime] },
-            destination: { .music }
+            destination: .music
         )
         controller.perform(.click)
         controller.perform(.doubleClick)
@@ -162,7 +162,7 @@ struct MediaActionControllerTests {
         var notices: [MediaNotice] = []
         var keys: [MediaCommand] = []
         for targets in [[], [music, quickTime], [quickTime]] {
-            let controller = MediaActionController(transport: player, running: { targets }, destination: { .automatic }, sendKey: { keys.append($0) })
+            let controller = MediaActionController(transport: player, running: { targets }, destination: .automatic, sendKey: { keys.append($0) })
             controller.onHUDChange = { if case let .mediaNotice(notice) = $0 { notices.append(notice) } }
             controller.perform(.doubleClick)
             await controller.drain()
@@ -175,7 +175,7 @@ struct MediaActionControllerTests {
     @Test func failureStopsOneTurnWithoutRepeatedRequests() async {
         let player = TestPlayer(failure: .unauthorized)
         var notices: [MediaNotice] = []
-        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: { .music })
+        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: .music)
         controller.onHUDChange = { if case let .mediaNotice(notice) = $0 { notices.append(notice) } }
         controller.perform(.rotation(delta: 12, velocity: 13))
         await controller.drain()
@@ -189,7 +189,7 @@ struct MediaActionControllerTests {
     @Test func explicitMediaKeysNeverMapSeeksToArrowKeys() {
         var keys: [MediaCommand] = []
         var notice: MediaNotice?
-        let controller = MediaActionController(running: { [] }, destination: { .systemKeys }, sendKey: { keys.append($0) })
+        let controller = MediaActionController(running: { [] }, destination: .systemKeys, sendKey: { keys.append($0) })
         var symbols: [SFSymbol] = []
         controller.onHUDChange = {
             if case let .mediaNotice(reason) = $0 { notice = reason }
@@ -206,7 +206,7 @@ struct MediaActionControllerTests {
 
     @Test func commandWithUnreadableTimelineShowsCommandNotPlaybackState() async {
         let player = TestPlayer(failure: .unsupported)
-        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: { .music })
+        let controller = MediaActionController(transport: player, running: { [music] in [music] }, destination: .music)
         var feedback: ActionHUD?
         controller.onHUDChange = { feedback = $0 }
         controller.perform(.click)

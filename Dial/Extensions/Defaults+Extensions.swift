@@ -25,7 +25,9 @@ extension Defaults.Keys {
         default: 300
     )
 
-    static let mediaDestination = Key<MediaDestination>("mediaDestination", default: .automatic)
+    static let mediaDestination = Key<MediaDestination>("mediaDestination", default: .automatic, suite: actionSuite)
+    static let applicationProfiles = Key<[String: ActionProfile]>("applicationProfiles", default: [:], suite: actionSuite)
+    static let applicationSelections = Key<[String: UUID]>("applicationSelections", default: [:], suite: actionSuite)
     static let systemActions = Key<[DialAction]>("systemActions", default: SystemActionCatalog.defaults, suite: actionSuite)
     static let activeActionIDs = Key<[UUID]>(
         "activeActionIDs",

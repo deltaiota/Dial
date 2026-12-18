@@ -12,11 +12,17 @@ final class SystemActionExecutor {
     let media: MediaActionController
     var onHUDChange: ((ActionHUD?) -> Void)?
     private var stepPosition = 0
-    private let applications = ApplicationsActionController(
-        postKey: { SystemKeyController.postKey($0, flags: $1) },
-        postModifier: { SystemKeyController.postModifier($0, isDown: $1, flags: $2) }
-    )
-    init(device: SurfaceDialDevice = .shared, media: MediaActionController = .init()) {
+    private let applications: ApplicationsActionController
+
+    init(
+        device: SurfaceDialDevice = .shared,
+        media: MediaActionController = .init(),
+        applications: ApplicationsActionController = .init(
+            postKey: { SystemKeyController.postKey($0, flags: $1) },
+            postModifier: { SystemKeyController.postModifier($0, isDown: $1, flags: $2) }
+        )
+    ) {
+        self.applications = applications
         self.device = device
         self.scroll = ScrollActionController(device: device)
         self.media = media

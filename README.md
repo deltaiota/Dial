@@ -13,6 +13,8 @@ Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace]
 3. In **General → Permissions**, grant Accessibility access for actions that send input to other apps.
 4. Open **Actions** to add or reorder actions. Switch to the app you want to control: the available actions depend on the frontmost app.
 
+Dial remembers the last action you selected in each app. To customize an app’s list, choose **Actions → Profile → Add Application…**. The new profile starts as a copy of **Global**. Changes to its order, enabled actions and individual action settings stay in that profile. Compatibility rules still apply. **Remove Profile…** returns the app to the global list. Use **Preview as** while editing Global to see an app’s effective menu without switching to it.
+
 ## Choose an Action
 
 Hold the dial still until the circular menu appears. Turn to highlight an action, then release to select it. Turning **before** the menu opens sends a press-and-turn gesture instead. Change the delay in **General → Gesture Recognition**.

@@ -29,6 +29,7 @@ final class DialGestureRecognizer {
     private let baseConfiguration: Configuration
     private let clock = ContinuousClock()
     private var buttonState: SurfaceDialReport.ButtonState = .released
+    private var waitingForRelease = false
     private var pressTask: Task<Void, Never>?
     private var menuTask: Task<Void, Never>?
     private var pendingClickTask: Task<Void, Never>?
@@ -58,6 +59,10 @@ final class DialGestureRecognizer {
     }
 
     func process(_ report: SurfaceDialReport) {
+        if waitingForRelease {
+            waitingForRelease = report.buttonState == .pressed
+            return
+        }
         if report.buttonState != buttonState {
             buttonState = report.buttonState
             buttonChanged?(isPressed)
@@ -69,7 +74,17 @@ final class DialGestureRecognizer {
         }
     }
 
+    func discardPendingInput() {
+        clearPendingClick()
+        clearPendingReleasedRotation()
+        previousRotationTime = nil
+        guard isPressed else { return }
+        cancel()
+        waitingForRelease = true
+    }
+
     func cancel() {
+        waitingForRelease = false
         cancelHoldTasks()
         clearPendingClick()
         clearPendingReleasedRotation()

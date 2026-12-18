@@ -1,5 +1,4 @@
 import AppKit
-import Defaults
 import SFSafeSymbols
 import TranslateKit
 
@@ -49,7 +48,7 @@ final class MediaActionController {
 
     private let transport: any MediaTransport
     private let running: @MainActor () -> [MediaTarget]
-    private let destination: @MainActor () -> MediaDestination
+    var destination: MediaDestination
     private let sendKey: @MainActor (MediaCommand) -> Void
     private lazy var session = RotationSession<Turn> { turn in turn.seek?.finished = true }
     private var queue: [Job] = []
@@ -59,7 +58,7 @@ final class MediaActionController {
     init(
         transport: any MediaTransport = AppleEventTransport(),
         running: @escaping @MainActor () -> [MediaTarget] = MediaTarget.running,
-        destination: @escaping @MainActor () -> MediaDestination = { Defaults[.mediaDestination] },
+        destination: MediaDestination = .automatic,
         sendKey: @escaping @MainActor (MediaCommand) -> Void = SystemKeyController.sendMediaKey
     ) {
         self.transport = transport
@@ -117,10 +116,9 @@ final class MediaActionController {
     }
 
     private func resolve() -> Route {
-        let selection = destination()
-        if selection == .systemKeys { return .keys }
+        if destination == .systemKeys { return .keys }
         do {
-            return try .player(MediaTarget.resolve(running(), preferred: selection.player))
+            return try .player(MediaTarget.resolve(running(), preferred: destination.player))
         } catch {
             return .unavailable(error)
         }

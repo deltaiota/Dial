@@ -31,6 +31,7 @@ struct ActionDetailsView: View {
     }
 
     @Binding var isPresented: Bool
+    @Binding var mediaDestination: MediaDestination
     @State private var action: DialAction
     @State private var selectedTab = Tab.input
     @State private var selectedApplications: Set<String> = []
@@ -43,11 +44,13 @@ struct ActionDetailsView: View {
 
     init(
         action: DialAction,
+        mediaDestination: Binding<MediaDestination>,
         isPresented: Binding<Bool>,
         initiallyExpandedInputDescriptionIDs: Set<DialActionInput> = [],
         onActionChange: @escaping (DialAction) -> Void
     ) {
         self._action = State(initialValue: action)
+        self._mediaDestination = mediaDestination
         self._isPresented = isPresented
         self._expandedInputDescriptionIDs = State(initialValue: initiallyExpandedInputDescriptionIDs)
         self.onActionChange = onActionChange
@@ -131,7 +134,7 @@ struct ActionDetailsView: View {
     }
 
     @ViewBuilder private var inputSettings: some View {
-        if case .media = action.kind { MediaPlayerSettings() }
+        if case .media = action.kind { MediaPlayerSettings(destination: $mediaDestination) }
 
         LuminareSection(footerSpacing: 8) {
             DialToggle(isOn: $action.directionReversed) {
@@ -286,22 +289,8 @@ struct ActionDetailsView: View {
 
     private func showApplicationChooser() {
         Task { @MainActor in
-            guard let detailWindow = NSApp.keyWindow else { return }
-            let panel = NSOpenPanel()
-            panel.worksWhenModal = true
-            panel.allowsMultipleSelection = true
-            panel.canChooseDirectories = false
-            panel.canChooseFiles = true
-            panel.allowedContentTypes = [.application]
-            panel.allowsOtherFileTypes = false
-            panel.resolvesAliases = true
-            panel.prompt = "Add"
-            panel.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
-
-            guard await panel.beginSheetModal(for: detailWindow) == .OK else { return }
-            let selectedBundleIdentifiers = panel.urls.compactMap { url in
-                ActionApplicationSelection.bundleIdentifier(for: url)
-            }
+            let selectedBundleIdentifiers = await ActionApplicationSelection.choose(multiple: true)
+            guard !selectedBundleIdentifiers.isEmpty else { return }
             compatibilityBundleIdentifiers.wrappedValue = ActionApplicationSelection.adding(
                 selectedBundleIdentifiers,
                 to: action.applicationCompatibility.bundleIdentifiers
@@ -339,6 +328,18 @@ nonisolated enum ActionDetailsPresentation {
 }
 
 nonisolated enum ActionApplicationSelection {
+    @MainActor static func choose(multiple: Bool) async -> [String] {
+        guard let window = NSApp.keyWindow else { return [] }
+        let panel = NSOpenPanel()
+        panel.worksWhenModal = true
+        panel.allowsMultipleSelection = multiple
+        panel.allowedContentTypes = [.application]
+        panel.prompt = #tk("Add")
+        panel.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
+        guard await panel.beginSheetModal(for: window) == .OK else { return [] }
+        return panel.urls.compactMap { bundleIdentifier(for: $0) }
+    }
+
     static func adding(_ selectedBundleIdentifiers: [String], to existing: [String]) -> [String] {
         selectedBundleIdentifiers.reduce(into: existing) { result, bundleIdentifier in
             if !result.contains(bundleIdentifier) {

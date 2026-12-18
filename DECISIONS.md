@@ -30,6 +30,8 @@ Debug Dial can opt into a single local simulator connection instead of opening B
 
 [The router](Dial/Actions/ActionRouter.swift) looks up stable action IDs for the frontmost app, falling back to the global order. Provider defaults and user overrides determine which actions are compatible. A rename or reorder must not break an assignment.
 
+Applications share the global list until given a profile, an independent copy including disabled actions and their settings. An empty profile deliberately enables nothing. Each application remembers its own last committed action, even without a profile. A temporary fallback never overwrites that choice. During menu selection or an Applications turn, keep the original context until commit, release or idle, then switch silently to the latest foreground application.
+
 [Action input](Dial/Actions/ActionInputTransformer.swift) is separate from menu navigation. Continuous actions use sensitivity and carry fractional movement between reports. Stepped actions use detents per rotation. Reversing direction twice cancels out: the device setting applies first, then the Actions and individual action settings. The latter two don’t reverse the menu. Action feedback requires both the global and per-action haptic settings.
 
 ## Action HUD

@@ -67,9 +67,9 @@ struct AdapterClientTests {
             name: "Test Adapter",
             version: "1.0",
             symbol: .filmStack,
-            description: "Controls the active Resolve timeline.",
+            description: "Controls the active timeline.",
             applicationCompatibility: .whitelist(["com.example.Editor"]),
-            link: URL(string: "https://example.com/resolve-adapter"),
+            link: URL(string: "https://example.com/editor-adapter"),
             actions: [
                 .init(
                     id: "timeline",
@@ -84,13 +84,13 @@ struct AdapterClientTests {
         )
         let client = AdapterClient(
             id: "test.adapter",
-            providerName: "Resolve Provider",
+            providerName: "Dial Editor Adapter",
             transport: MockAdapterTransport(metadataResponse: .metadata(metadata))
         )
         await client.connect()
 
         let action = try #require(ActionProviderCatalog.providers(adapters: [client]).last?.actions.first)
-        #expect(ActionProviderCatalog.providers(adapters: [client]).last?.name == "Resolve Provider")
+        #expect(ActionProviderCatalog.providers(adapters: [client]).last?.name == "Dial Editor Adapter")
 
         #expect(action.defaultApplicationCompatibility == .init(
             mode: .whitelist,
@@ -103,12 +103,12 @@ struct AdapterClientTests {
         #expect(action.clickPolicy == .additiveDoubleClick)
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
-        #expect(item.providerName == "Resolve Provider")
+        #expect(item.providerName == "Dial Editor Adapter")
         #expect(item.symbol == .filmStack)
         #expect(item.version == "1.0")
         #expect(item.actionCount == 1)
-        #expect(item.description == "Controls the active Resolve timeline.")
-        #expect(item.link == URL(string: "https://example.com/resolve-adapter"))
+        #expect(item.description == "Controls the active timeline.")
+        #expect(item.link == URL(string: "https://example.com/editor-adapter"))
     }
 
     @Test func adapterBlacklistCreatesBlacklistDefault() async throws {

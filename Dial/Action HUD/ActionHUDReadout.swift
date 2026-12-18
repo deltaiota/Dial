@@ -17,7 +17,10 @@ struct ActionHUDReadout: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: size * 0.64)
                 } else {
-                    ActionHUDSymbol(symbol: gauge.symbol, size: size * 0.22)
+                    switch gauge.icon {
+                    case let .symbol(symbol): ActionHUDSymbol(symbol: symbol, size: size * 0.22)
+                    case let .volume(muted): VolumeSymbol(level: gauge.value, muted: muted, size: size * 0.22)
+                    }
                 }
             } detail: {
                 value

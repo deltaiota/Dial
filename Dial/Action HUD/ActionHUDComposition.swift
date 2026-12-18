@@ -5,6 +5,8 @@ struct ActionHUDStage<MenuContent: View>: View {
     let size: CGFloat
     let hud: ActionHUD?
     let accent: AnyShapeStyle
+    var buttonDown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewBuilder var menuContent: () -> MenuContent
 
     var body: some View {
@@ -19,6 +21,8 @@ struct ActionHUDStage<MenuContent: View>: View {
         }
         .frame(width: size, height: size)
         .animation(.easeOut(duration: 0.14), value: hud == nil)
+        .scaleEffect(buttonDown && !reduceMotion ? 0.965 : 1)
+        .animation(reduceMotion ? nil : buttonDown ? .easeOut(duration: 0.1) : .smooth(duration: 0.16), value: buttonDown)
     }
 }
 

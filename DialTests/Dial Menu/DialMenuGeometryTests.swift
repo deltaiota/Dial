@@ -221,7 +221,7 @@ struct DialMenuVisibilityTests {
         let controller = DialMenuController(router: router)
         controller.start()
         defer { controller.stop() }
-        controller.showHUD(.gauge(.init(value: 0.64, symbol: .speakerWave2Fill, muted: false)))
+        controller.showHUD(.gauge(.volume(level: 0.64, muted: false)))
         let before = try #require(controller.panelFrameForTesting)
         controller.buttonChanged(pressed: true)
         try await Task.sleep(for: .milliseconds(950))

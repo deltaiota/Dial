@@ -21,6 +21,7 @@ nonisolated enum DialMenuLayout {
 @Observable
 final class DialMenuVisibilityState {
     var isPresented = false
+    var buttonDown = false
     private(set) var selectorPosition = 0
     var hud: ActionHUD? {
         didSet {
@@ -56,6 +57,7 @@ struct DialMenuView: View {
             rotationMode: rotationMode,
             adapterReadout: router.adapterReadout,
             isPresented: visibility.isPresented,
+            buttonDown: visibility.buttonDown,
             hud: visibility.hud
         )
     }
@@ -73,6 +75,7 @@ struct DialMenuContentView: View {
     var colorOverride: Color?
     var animatesPanRotation: Bool
     var isPresented: Bool
+    let buttonDown: Bool
     let hud: ActionHUD?
 
     @Default(.dialMenuStageSize) private var stageSize
@@ -95,6 +98,7 @@ struct DialMenuContentView: View {
         previewPanAngle: Double? = nil,
         animatesPanRotation: Bool = true,
         isPresented: Bool = true,
+        buttonDown: Bool = false,
         colorOverride: Color? = nil,
         hud: ActionHUD? = nil
     ) {
@@ -108,6 +112,7 @@ struct DialMenuContentView: View {
         self.previewPanAngle = previewPanAngle
         self.animatesPanRotation = animatesPanRotation
         self.isPresented = isPresented
+        self.buttonDown = buttonDown
         self.colorOverride = colorOverride
         self.hud = hud
     }
@@ -118,7 +123,7 @@ struct DialMenuContentView: View {
                 outerRing
             }
 
-            ActionHUDStage(size: stageSize, hud: hud, accent: effectiveThemeStyle) {
+            ActionHUDStage(size: stageSize, hud: hud, accent: effectiveThemeStyle, buttonDown: buttonDown) {
                 centerContent
             }
             .scaleEffect(reduceMotion || isPresented ? 1 : 0.94)

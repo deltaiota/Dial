@@ -40,7 +40,7 @@
                         ))
                     } else {
                         let angle = Int(model.previewRotation.rounded()) - 180
-                        stage(.gauge(.init(value: Float(angle) / 180, symbol: .rotateRight, muted: false, readout: "\(angle)°", label: #tk("Rotation"), bipolar: true)))
+                        stage(.gauge(.init(value: Float(angle) / 180, icon: .symbol(.rotateRight), readout: "\(angle)°", label: #tk("Rotation"), bipolar: true)))
                     }
                 }
                 HStack(spacing: 16) {
@@ -63,7 +63,7 @@
         }
 
         private func stage(_ hud: ActionHUD) -> some View {
-            ActionHUDStage(size: size, hud: hud, accent: ThemeColorController.shared.accentStyle) {}
+            ActionHUDStage(size: size, hud: hud, accent: ThemeColorController.shared.accentStyle, buttonDown: model.physicalButtonIsPressed) {}
         }
     }
 

@@ -13,7 +13,6 @@ final class DialMenuController {
     private var sizingObservationTask: Task<Void, Never>?
     private var transitionTask: Task<Void, Never>?
     private var idleTask: Task<Void, Never>?
-    private var buttonDown = false
     private var anchor: CGPoint?
     #if DEBUG
         private var testPresentationPoint: CGPoint?
@@ -59,8 +58,8 @@ final class DialMenuController {
     #endif
 
     func buttonChanged(pressed: Bool) {
-        guard buttonDown != pressed else { return }
-        buttonDown = pressed
+        guard visibility.buttonDown != pressed else { return }
+        visibility.buttonDown = pressed
         guard visibility.hud != nil, panel?.isVisible == true else { return }
         if pressed {
             idleTask?.cancel()
@@ -97,7 +96,7 @@ final class DialMenuController {
 
     private func scheduleDismissal() {
         idleTask?.cancel()
-        guard !buttonDown else { return }
+        guard !visibility.buttonDown else { return }
         idleTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(700))
             guard !Task.isCancelled else { return }
@@ -143,7 +142,7 @@ final class DialMenuController {
     }
 
     func cancel() {
-        buttonDown = false
+        visibility.buttonDown = false
         cursorHider.stop()
         idleTask?.cancel()
         transitionTask?.cancel()

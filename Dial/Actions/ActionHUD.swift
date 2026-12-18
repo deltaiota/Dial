@@ -26,10 +26,10 @@ enum ActionHUD {
             return .selector(items: items, selectedIndex: index)
         case let .gauge(progress, value):
             guard (0 ... 1).contains(progress), !value.isEmpty else { return nil }
-            return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value, label: output.displaySubtitle))
+            return .gauge(.init(value: Float(progress), icon: .symbol(action.symbol), readout: value, label: output.displaySubtitle))
         case let .bipolar(progress, value):
             guard (-1 ... 1).contains(progress), !value.isEmpty else { return nil }
-            return .gauge(.init(value: Float(progress), symbol: action.symbol, muted: false, readout: value, label: output.displaySubtitle, bipolar: true))
+            return .gauge(.init(value: Float(progress), icon: .symbol(action.symbol), readout: value, label: output.displaySubtitle, bipolar: true))
         case let .timeline(progress, timecode, markers):
             guard (0 ... 1).contains(progress), !timecode.isEmpty, markers.count <= 96,
                   markers.allSatisfy({ (0 ... 1).contains($0) }) else { return nil }
@@ -55,8 +55,17 @@ enum ActionHUD {
 
 struct ActionGauge {
     let value: Float
-    let symbol: SFSymbol
-    let muted: Bool
+    enum Icon {
+        case volume(muted: Bool)
+        case symbol(SFSymbol)
+    }
+
+    let icon: Icon
+    var muted: Bool {
+        if case .volume(muted: true) = icon { return true }
+        return false
+    }
+
     var readout: String?
     var label: String?
     var bipolar = false
@@ -68,13 +77,7 @@ struct ActionGauge {
     }
 
     static func volume(level: Float, muted: Bool) -> Self {
-        let icon: SFSymbol = switch level {
-        case ...0: .speakerFill
-        case ..<0.34: .speakerWave1Fill
-        case ..<0.67: .speakerWave2Fill
-        default: .speakerWave3Fill
-        }
-        return Self(value: min(1, max(0, level)), symbol: muted ? .speakerSlashFill : icon, muted: muted)
+        Self(value: min(1, max(0, level)), icon: .volume(muted: muted))
     }
 }
 

@@ -22,10 +22,27 @@ struct VolumeActionControllerTests {
         let audible = try #require(ActionGauge.volume(output))
         output.muted = true
         let muted = try #require(ActionGauge.volume(output))
-        #expect(muted.symbol != audible.symbol)
+        #expect(!audible.muted && muted.muted)
+        #expect(VolumeGlyph(level: audible.value, muted: audible.muted).strength > 0)
+        #expect(VolumeGlyph(level: muted.value, muted: muted.muted).strength == 0)
         #expect(muted.value == 0.5)
         output.volume = nil
         #expect(ActionGauge.volume(output) == nil)
+    }
+
+    @Test func speakerWavesGrowInOrderAndResetOnMute() {
+        let zero = VolumeGlyph(level: 0, muted: false)
+        #expect(zero.slash == 1 && zero.strength == 0)
+        for level: Float in [0.001, 0.33, 0.34, 0.5, 0.66, 0.67, 1] {
+            let glyph = VolumeGlyph(level: level, muted: false)
+            #expect(glyph.slash == 0)
+            #expect(glyph.wave(0) > 0 && glyph.wave(0) >= glyph.wave(1) && glyph.wave(1) >= glyph.wave(2))
+            let muted = VolumeGlyph(level: level, muted: true)
+            #expect(muted.slash == 1 && muted.wave(0) == 0)
+        }
+        let half = VolumeGlyph(level: 0.5, muted: false)
+        #expect(half.wave(0) == 1 && half.wave(1) > 0 && half.wave(1) < 1 && half.wave(2) == 0)
+        #expect(VolumeGlyph(level: 1, muted: false).wave(2) == 1)
     }
 
     @Test func turnsAndBoundaries() {

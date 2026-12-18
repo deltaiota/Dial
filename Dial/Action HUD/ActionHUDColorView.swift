@@ -131,29 +131,25 @@ struct ActionHUDColorRing: View {
     var body: some View {
         let band = DialMenuGeometry.selectionBand(outerRadius: diameter / 2, ringThickness: thickness, edgePadding: 5)
         let span = ActionHUDColorRingGeometry.span(for: selection.channel)
-        let start = ActionHUDColorRingGeometry.startAngle(for: selection.channel)
+        let reversed = rotationMode == .dialPan
+        let rotation = reversed ? ActionHUDColorRingGeometry.dialPanTrackRotation(channel: selection.channel, fraction: selection.fraction) : 0
+        let start = ActionHUDColorRingGeometry.startAngle(for: selection.channel) + rotation
         let track = Circle().inset(by: thickness / 2).trim(from: 0, to: span / 360)
             .stroke(style: StrokeStyle(lineWidth: band.lineWidth, lineCap: .round))
             .rotation(.degrees(start))
 
         ZStack {
-            if rotationMode == .dialPan {
-                let rotation = ActionHUDColorRingGeometry.dialPanTrackRotation(channel: selection.channel, fraction: selection.fraction)
-                ZStack {
-                    trackFill(track: track, band: band, start: start, span: span, reversed: true)
-                    channelLabel(rotation: -rotation, radius: band.centerlineRadius)
-                }
+            trackFill(track: track, band: band, start: start, span: span, reversed: reversed)
+            channelLabel(rotation: -rotation, radius: band.centerlineRadius)
                 .rotationEffect(.degrees(rotation))
-                .transaction { $0.animation = nil }
-
+            if reversed {
                 fixedMarker(radius: band.centerlineRadius, lineWidth: band.lineWidth)
             } else {
-                trackFill(track: track, band: band, start: start, span: span, reversed: false)
-                channelLabel(rotation: 0, radius: band.centerlineRadius)
                 selectionMarker(radius: band.centerlineRadius, lineWidth: band.lineWidth)
             }
         }
         .frame(width: diameter, height: diameter)
+        .transaction { $0.animation = nil }
         .accessibilityHidden(true)
     }
 
@@ -189,15 +185,21 @@ struct ActionHUDColorRing: View {
     }
 
     private func selectionMarker(radius: CGFloat, lineWidth: CGFloat) -> some View {
-        ColorSample(sample: selection.current)
-            .overlay(Circle().strokeBorder(.white, lineWidth: min(3, thickness * 0.08)))
-            .frame(width: lineWidth + 4, height: lineWidth + 4)
-            .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-            .offset(x: radius)
-            .rotationEffect(.degrees(ActionHUDColorRingGeometry.selectionFanMarkerAngle(
-                channel: selection.channel, fraction: selection.fraction
-            )))
-            .transaction { $0.animation = nil }
+        let angle = ActionHUDColorRingGeometry.selectionFanMarkerAngle(channel: selection.channel, fraction: selection.fraction) * .pi / 180
+        let offset = CGSize(width: radius * cos(angle), height: radius * sin(angle))
+        let lens = Circle().frame(width: lineWidth + 4, height: lineWidth + 4)
+        // Clip a stationary, ring-sized sample rather than moving a checkerboard with the lens.
+        return ZStack {
+            if selection.current.alpha < 1 { TransparencyGrid() }
+            selection.current.color.opacity(selection.current.alpha)
+        }
+        .mask { lens.offset(offset) }
+        .overlay {
+            Circle().strokeBorder(.white, lineWidth: min(3, thickness * 0.08))
+                .frame(width: lineWidth + 4, height: lineWidth + 4)
+                .offset(offset)
+        }
+        .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
     }
 
     private func fixedMarker(radius: CGFloat, lineWidth: CGFloat) -> some View {

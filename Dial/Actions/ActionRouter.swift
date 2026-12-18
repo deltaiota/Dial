@@ -14,6 +14,7 @@ final class ActionRouter {
     private(set) var menuIsPresented = false
     private(set) var activeApplicationBundleIdentifier: String?
     private(set) var adapterReadout: ActionHUD?
+    @ObservationIgnored private var lastAdapterGauge: (style: ActionGauge.Style, value: Float)?
 
     var currentAction: DialAction? {
         actions.indices.contains(selectedIndex) ? actions[selectedIndex] : nil
@@ -50,7 +51,7 @@ final class ActionRouter {
         systemExecutor.onHUDChange = { [weak self] hud in
             self?.presentation?.showHUD(hud)
         }
-        adapterExecutor.outputHandler = { [weak self] output in
+        adapterExecutor.outputHandler = { [weak self] output, allowsGaugePulse in
             guard let self else { return }
             guard let output else {
                 self.adapterReadout = nil

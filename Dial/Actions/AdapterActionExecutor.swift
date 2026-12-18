@@ -5,7 +5,7 @@ import TranslateKit
 
 @MainActor
 final class AdapterActionExecutor {
-    var outputHandler: ((DialAdapterOutput?) -> Void)?
+    var outputHandler: ((DialAdapterOutput?, Bool) -> Void)?
 
     private let registry: AdapterRegistry
     private let systemExecutor: SystemActionExecutor
@@ -75,7 +75,7 @@ final class AdapterActionExecutor {
     func endSession(cancelled: Bool = false) {
         invalidateFeedback()
         generation &+= 1
-        outputHandler?(nil)
+        outputHandler?(nil, false)
         guard activeAdapter != nil || operationTask != nil else { return }
         let previousTask = operationTask
         operationTask = Task { [weak self] in
@@ -123,7 +123,7 @@ final class AdapterActionExecutor {
                     displayValue: #tk("Unavailable"),
                     displaySubtitle: error.localizedDescription,
                     haptic: .error
-                )
+                ), false
             )
             if hapticsEnabled {
                 device.playSteppedHaptic(repetitions: 2)

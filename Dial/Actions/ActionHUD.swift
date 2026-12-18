@@ -86,6 +86,13 @@ struct ActionGauge {
     var style: Style = .progress
     var readoutSamples: DialAdapterOutput.ReadoutSamples?
 
+    func reachedDetent(from previous: Float?) -> Bool {
+        guard value != previous else { return false }
+        if value == 1 || value == (style == .bipolar ? -1 : 0) { return true }
+        guard style == .bipolar, let previous, previous != 0 else { return false }
+        return value == 0 || value.sign != previous.sign
+    }
+
     @MainActor
     static func volume(_ output: any VolumeOutput) -> Self? {
         guard let level = output.volume, level.isFinite else { return nil }

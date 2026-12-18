@@ -98,7 +98,7 @@ struct ActionHUDArcGeometry {
     // Fractions of a turn. Reserve both round caps plus a visible break.
     static let gap = 0.026
     static let end = 0.75
-    static let neutral = (end / 2 - 0.01) ... (end / 2 + 0.01)
+    static let zeroInset = 0.02
 
     static func degreesFromTop(at progress: Double) -> Double {
         (progress - 0.5) * end * 360
@@ -111,7 +111,7 @@ struct ActionHUDArcGeometry {
     let full: Bool
 
     init(progress: Double, half: Bool = false) {
-        self.start = half ? Self.neutral.upperBound + Self.gap : 0
+        self.start = half ? Self.end / 2 + Self.zeroInset : 0
         self.empty = progress <= 0
         self.full = progress >= 1
         let available = Self.end - start - Self.gap
@@ -155,23 +155,23 @@ private struct RotationDial: View {
     var body: some View {
         GeometryReader { proxy in
             let diameter = proxy.size.width
-            Ticks(major: false)
+            Ticks(highlighted: false)
                 .stroke(track, style: .init(lineWidth: diameter * 0.026, lineCap: .round))
                 .overlay {
-                    Ticks(major: true)
+                    Ticks(highlighted: true)
                         .stroke(fill, style: .init(lineWidth: diameter * 0.038, lineCap: .round))
                 }
         }
     }
 
     private struct Ticks: Shape {
-        let major: Bool
+        let highlighted: Bool
 
         func path(in rect: CGRect) -> Path {
             let center = CGPoint(x: rect.midX, y: rect.midY)
             var ticks = Path()
-            let inner = major ? 0.39 : 0.44
-            for index in 0 ..< 36 where index.isMultiple(of: 3) == major {
+            for index in 0 ..< 36 where index.isMultiple(of: 9) == highlighted {
+                let inner = index.isMultiple(of: 3) ? 0.39 : 0.44
                 let angle = Double(index) * .pi / 18
                 let x = sin(angle) * rect.width
                 let y = -cos(angle) * rect.width
@@ -189,13 +189,19 @@ private struct BipolarArc: View {
     let fill: AnyShapeStyle
 
     var body: some View {
-        let neutral = ActionHUDArcGeometry.neutral
-        ZStack {
-            ActionHUDArc(progress: -progress, track: track, fill: fill, half: true)
-                .scaleEffect(x: -1, y: 1)
-            ActionHUDArc.ArcSegment(start: neutral.lowerBound, end: neutral.upperBound)
-                .fill(fill)
-            ActionHUDArc(progress: progress, track: track, fill: fill, half: true)
+        GeometryReader { proxy in
+            let diameter = proxy.size.width
+            ZStack {
+                ActionHUDArc(progress: -progress, track: track, fill: fill, half: true)
+                    .scaleEffect(x: -1, y: 1)
+                ActionHUDArc(progress: progress, track: track, fill: fill, half: true)
+            }
+            .overlay(alignment: .top) {
+                Capsule()
+                    .fill(fill)
+                    .frame(width: max(1.5, diameter * 0.018), height: diameter * 0.12)
+                    .offset(y: -diameter * 0.06)
+            }
         }
     }
 }
@@ -231,7 +237,7 @@ private struct ActionHUDArc: View {
     }
 
     /// Geometry tracks each report immediately. Only the endpoint color fades.
-    struct ArcSegment: Shape {
+    private struct ArcSegment: Shape {
         let start: Double
         let end: Double
 

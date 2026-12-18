@@ -57,6 +57,7 @@ final class SystemActionExecutor {
             if outcome != .unsupported { brightnessKeys = BrightnessKeyStepper() }
             switch outcome {
             case let .measured(value):
+                if hapticsEnabled, mode != .stepped, brightness.reachedLimit { device.playSteppedHaptic() }
                 onHUDChange?(.gauge(.init(value: value, icon: .symbol(action.symbol))))
             case .unmeasured:
                 onHUDChange?(.symbol(action.symbol, label: action.name))

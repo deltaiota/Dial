@@ -79,6 +79,7 @@ struct BrightnessKeyStepper {
 
 @MainActor
 struct BrightnessActionController {
+    private(set) var reachedLimit = false
     private var displayID: CGDirectDisplayID?
     private var lastReadback: Float?
     private var target = 0.0
@@ -86,6 +87,7 @@ struct BrightnessActionController {
     /// Tracks an unrounded target so small turns remain smooth on displays whose
     /// hardware reports coarse brightness levels.
     mutating func perform(_ gesture: DialGesture, on output: any BrightnessOutput) -> BrightnessActionOutcome {
+        reachedLimit = false
         guard let turn = gesture.rotation, turn.delta != 0, let current = normalized(output.brightness) else { return .unsupported }
 
         if displayID != output.id || lastReadback != current {
@@ -103,6 +105,7 @@ struct BrightnessActionController {
 
         guard let measured = normalized(output.brightness) else { return .unmeasured }
         lastReadback = measured
+        reachedLimit = measured != current && (measured == 0 || measured == 1)
         return .measured(measured)
     }
 

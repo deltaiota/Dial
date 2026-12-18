@@ -54,10 +54,14 @@ struct BrightnessActionControllerTests {
         var controller = BrightnessActionController()
 
         #expect(controller.perform(.rotation(delta: 360, velocity: 0), on: output) == .measured(1))
+        #expect(controller.reachedLimit)
         #expect(controller.perform(.rotation(delta: 1, velocity: 0), on: output) == .measured(1))
+        #expect(!controller.reachedLimit)
         #expect(output.writes.count == 1)
         #expect(controller.perform(.rotation(delta: -720, velocity: 0), on: output) == .measured(0))
+        #expect(controller.reachedLimit)
         #expect(controller.perform(.rotation(delta: -1, velocity: 0), on: output) == .measured(0))
+        #expect(!controller.reachedLimit)
         #expect(output.writes.count == 2)
     }
 

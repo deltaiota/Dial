@@ -192,6 +192,33 @@
             #expect(counterclockwiseDegrees == -450)
         }
 
+        @Test(arguments: [-1, 1]) func panPulsesOnceEnteringOrSkippingAcrossCenter(sign: Int) throws {
+            let adapter = HUDTestAdapter()
+            let pan = try action("pan", in: adapter)
+            func pulse(_ degrees: Int) -> Bool {
+                isDetent(adapter.performOutput(.rotation(delta: degrees * sign, velocity: 0), for: pan))
+            }
+            #expect(!pulse(2))
+            #expect(!pulse(5))
+            #expect(pulse(-4))
+            #expect(!pulse(-6))
+            #expect(!pulse(-1))
+            #expect(pulse(9))
+            #expect(!pulse(1))
+        }
+
+        @Test(arguments: ["volume", "brightness", "pan", "position", "remaining"])
+        func gaugePulsesOnceAtEachLimit(_ id: String) throws {
+            let adapter = HUDTestAdapter()
+            let gauge = try action(id, in: adapter)
+            for sign in [1, -1] {
+                #expect(isDetent(adapter.performOutput(.rotation(delta: sign * 720, velocity: 0), for: gauge)))
+                #expect(!isDetent(adapter.performOutput(.pressRotation(delta: sign, velocity: 0), for: gauge)))
+                #expect(!isDetent(adapter.performOutput(.rotation(delta: -sign * 10, velocity: 0), for: gauge)))
+                #expect(isDetent(adapter.performOutput(.pressRotation(delta: sign * 100, velocity: 0), for: gauge)))
+            }
+        }
+
         @Test func debugHapticsTrackDiscreteRotationTransitionsWithoutStacking() throws {
             let adapter = HUDTestAdapter()
             let bounded = try action("bounded-steps", in: adapter)

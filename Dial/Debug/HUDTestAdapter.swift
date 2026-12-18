@@ -20,6 +20,7 @@
         private var volumeIsMuted = false
         private var brightness = 0.72
         private var panDegrees = 0
+        private var gaugeValues: [DemoAction: Float] = [.pan: 0]
         private var stepPosition = 0
         private var boundedStepPosition = 5
         private var positionProgress = 0.42
@@ -106,6 +107,11 @@
             let isRotation = switch gesture {
             case .rotation, .pressRotation: true
             default: false
+            }
+            if case let .gauge(gauge) = hud {
+                let previous = gaugeValues.updateValue(gauge.value, forKey: demo)
+                let pulse = isRotation && gauge.reachedDetent(from: previous)
+                return Output(hud: hud, haptic: pulse ? .detent : .none)
             }
             let changedDiscretely = isRotation && previousDiscreteState != nil &&
                 previousDiscreteState != discreteState(for: demo)

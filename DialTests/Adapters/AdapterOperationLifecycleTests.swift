@@ -6,6 +6,28 @@ import Testing
 
 @MainActor
 struct AdapterOperationLifecycleTests {
+    @Test func staleInstallationDoesNotMaskItsLiveReplacement() async throws {
+        var attempted = [String]()
+        let live = try await XPCAdapterTransport.launch(["trashed", "installed", "older"]) { identity in
+            attempted.append(identity)
+            if identity == "trashed" { throw AdapterHostError.unavailable }
+            return identity
+        }
+        #expect(live == "installed")
+        #expect(attempted == ["trashed", "installed"])
+    }
+
+    @Test func invalidationStopsLaunchBeforeAnotherInstallation() async {
+        var attempted = [Int]()
+        await #expect(throws: CancellationError.self) {
+            try await XPCAdapterTransport.launch([1, 2]) { identity in
+                attempted.append(identity)
+                throw CancellationError()
+            }
+        }
+        #expect(attempted == [1])
+    }
+
     @Test func nextBeginReconnectsAfterHandleFailureWithoutReplayingEvent() async throws {
         let transport = LifecycleTransport(failNextHandle: true)
         let client = AdapterClient(id: "test.adapter", transport: transport)

@@ -92,29 +92,27 @@ final class AdapterRegistry {
         discoveryGeneration &+= 1
         let generation = discoveryGeneration
 
-        var seenIDs = Set<String>()
-        let uniqueIdentities = identities.filter { identity in
-            seenIDs.insert(identity.bundleIdentifier).inserted
-        }
-        var existing: [String: AdapterClient] = [:]
-        for adapter in adapters {
-            if existing[adapter.id] == nil {
-                existing[adapter.id] = adapter
-            } else {
-                adapter.invalidate()
+        var groups = Dictionary(grouping: identities, by: \.bundleIdentifier)
+        var existing = Dictionary(uniqueKeysWithValues: adapters.map { ($0.id, $0) })
+        var next = [AdapterClient]()
+        next.reserveCapacity(groups.count)
+        for identity in identities {
+            let id = identity.bundleIdentifier
+            guard let candidates = groups.removeValue(forKey: id) else { continue }
+            if let client = existing.removeValue(forKey: id) {
+                if case .failed = client.state {
+                    client.invalidate()
+                } else {
+                    next.append(client)
+                    continue
+                }
             }
+            next.append(AdapterClient(
+                id: id, providerName: identity.localizedName,
+                transport: XPCAdapterTransport(identities: candidates)
+            ))
         }
-        let next = uniqueIdentities.map { identity in
-            existing[identity.bundleIdentifier]
-                ?? AdapterClient(
-                    id: identity.bundleIdentifier,
-                    providerName: identity.localizedName,
-                    transport: XPCAdapterTransport(identity: identity)
-                )
-        }
-
-        let activeIDs = Set(next.map(\.id))
-        adapters.filter { !activeIDs.contains($0.id) }.forEach { $0.invalidate() }
+        existing.values.forEach { $0.invalidate() }
         adapters = next
         logger.info("Discovered \(next.count) enabled adapter extensions")
 

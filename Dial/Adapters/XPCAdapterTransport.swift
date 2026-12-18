@@ -4,14 +4,14 @@ import Foundation
 
 @MainActor
 final class XPCAdapterTransport: AdapterTransport {
-    private let identity: AppExtensionIdentity
+    private let identities: [AppExtensionIdentity]
     private let codec = DialAdapterCodec()
     private var process: AppExtensionProcess?
     private var connection: NSXPCConnection?
     private var connectionGeneration: UInt = 0
 
-    init(identity: AppExtensionIdentity) {
-        self.identity = identity
+    init(identities: [AppExtensionIdentity]) {
+        self.identities = identities
     }
 
     func connect() async throws {
@@ -19,9 +19,10 @@ final class XPCAdapterTransport: AdapterTransport {
 
         connectionGeneration &+= 1
         let generation = connectionGeneration
-        let process = try await AppExtensionProcess(
-            configuration: .init(appExtensionIdentity: identity)
-        )
+        let process = try await Self.launch(identities) { identity in
+            guard generation == self.connectionGeneration else { throw CancellationError() }
+            return try await AppExtensionProcess(configuration: .init(appExtensionIdentity: identity))
+        }
         guard generation == connectionGeneration else {
             process.invalidate()
             throw AdapterHostError.unavailable
@@ -48,6 +49,23 @@ final class XPCAdapterTransport: AdapterTransport {
             process.invalidate()
             throw error
         }
+    }
+
+    /// A moved or trashed container can remain registered alongside its replacement.
+    /// Only process launch may try another identity; never repeat an XPC operation.
+    static func launch<Identity, Process>(
+        _ candidates: [Identity],
+        start: @MainActor (Identity) async throws -> Process
+    ) async throws -> Process {
+        for (index, candidate) in candidates.enumerated() {
+            try Task.checkCancellation()
+            do {
+                return try await start(candidate)
+            } catch {
+                if error is CancellationError || index == candidates.count - 1 { throw error }
+            }
+        }
+        throw AdapterHostError.unavailable
     }
 
     func send(_ request: DialAdapterRequest) async throws -> DialAdapterResponse {

@@ -24,7 +24,7 @@ struct DialRingLayoutTests {
             for number in -count * 3 ... count * 3 {
                 let ring = layout(number, count: count, mode: mode)
                 let expected = (-3 ... 3).map { (ring.selectedIndex + $0 + count) % count }
-                #expect((0 ..< count).filter { ring.placement(for: $0)?.depth == 0 } == expected.sorted())
+                #expect((0 ..< count).filter { ring.placement(for: $0)?.isCompressed == false } == expected.sorted())
                 for (slot, index) in expected.enumerated() {
                     let target = [-128.0, -90, -45, 0, 45, 90, 128][slot]
                     let angle = mode == .dialPan ? -target : target
@@ -49,35 +49,15 @@ struct DialRingLayoutTests {
         }
     }
 
-    @Test(arguments: [9, 10])
-    func shortPortalsShowEveryIconOnce(count: Int) {
+    @Test(arguments: 9 ... 24)
+    func portalLeavesCenterEmptyWithoutMovingItsNeighbors(count: Int) {
         for mode in DialMenuRotationMode.allCases {
             for number in -count ... count * 2 {
                 let ring = layout(number, count: count, mode: mode)
                 let placements = (0 ..< count).compactMap { ring.placement(for: $0) }
-                let angles = placements.map { normalizedDegrees($0.degrees) }
-                #expect(placements.count == count)
-                #expect(Set(angles).count == count)
-                #expect(placements.filter { $0.depth == 0 }.count == 7)
-                #expect(placements.filter { $0.depth == 1 }.count == 2)
-                #expect(placements.filter { $0.depth == 2 }.count == count - 9)
-            }
-        }
-    }
-
-    @Test(arguments: 9 ... 24)
-    func compressedIconsStayDistinctAndProgressTowardTheOppositePole(count: Int) {
-        for mode in DialMenuRotationMode.allCases {
-            let ring = layout(count * 5 + 1, count: count, mode: mode)
-            let placements = (0 ..< count).compactMap { ring.placement(for: $0) }
-            let angles = placements.map { normalizedDegrees($0.degrees) }
-            #expect(placements.count == min(count, 11))
-            #expect(Set(angles).count == placements.count)
-            #expect(Set(placements.filter { $0.depth == 1 }.map { abs(DialMenuGeometry.nearestEquivalentAngle($0.degrees, relativeTo: 0)) }) == [161])
-            if count >= 10 {
-                let deepest = placements.filter { $0.depth == 2 }.map { abs(DialMenuGeometry.nearestEquivalentAngle($0.degrees, relativeTo: 0)) }
-                #expect(deepest.allSatisfy { $0 > 161 && $0 <= 180 })
-                if count == 10 { #expect(deepest == [180]) }
+                let folded = placements.filter(\.isCompressed).map { normalizedDegrees($0.degrees) }
+                #expect(placements.count == 9)
+                #expect(folded.sorted() == [161, 199])
             }
         }
     }

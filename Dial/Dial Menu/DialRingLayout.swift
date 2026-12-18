@@ -23,11 +23,10 @@ nonisolated struct DialRingLayout {
 
     struct Placement {
         let degrees: Double
-        let depth: Int
+        let isCompressed: Bool
     }
 
-    /// Keep seven full-size neighbors around the selection. The two nearest
-    /// hidden neighbors on either side fold into the unused opposite slot.
+    /// Seven full-size icons, with one compressed neighbor on each side of the gap.
     func placement(for index: Int) -> Placement? {
         guard hasPortal else { return nil }
         let unwrappedIndex = Self.nearestPosition(index: index, count: count, relativeTo: position)
@@ -38,13 +37,12 @@ nonisolated struct DialRingLayout {
         case 0 ... 2: distance = Double(steps) * 45
         case 3: distance = 128
         case 4: distance = 161
-        case 5: distance = steps * 2 == count ? 180 : 174
         default: return nil
         }
         // A logical lap crosses the portal once, even when the item count isn't a multiple of eight.
         let laps = (unwrappedIndex - index) / count
         let degrees = Double(offset.signum()) * distance - Double(laps) * 360
-        return Placement(degrees: mode == .dialPan ? -degrees : degrees, depth: max(0, steps - 3))
+        return Placement(degrees: mode == .dialPan ? -degrees : degrees, isCompressed: steps == 4)
     }
 
     func item(at slot: Int) -> Int? {

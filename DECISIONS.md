@@ -42,7 +42,7 @@ The host draws action feedback and the menu on the same glass stage. Bounded val
 
 In Debug, **Action HUD** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** freezes the original color in a separate circle below the current one. Choose HSB, sRGB, CIE L*a*b* or XYZ and a channel to edit. Hue wraps; other channels stop at their limits. **Alpha** adds an opacity channel without resetting transparency when hidden. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
 
-The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom. Two to eight items divide the full circle equally. Nine to 24 show the selected item and three neighbors on either side, wrapping in both directions. The opposite slot previews up to two more neighbors on each side, fading and blurring with distance. It never takes an extra step to cross the portal.
+The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom. Two to eight items divide the full circle equally. Nine to 24 show the selected item and three neighbors on either side, wrapping in both directions. One smaller, faded icon on each side frames the empty portal. It never takes an extra step to cross the portal.
 
 Use a selector for named choices. Unlabeled steps wrap on a full ring or stop at the ends of a 270° arc. The same arc shows a bounded position, elapsed progress or remaining progress without changing the reported value. A free rotation turns the scale around an upright symbol, with no implied bounds or count.
 

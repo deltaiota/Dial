@@ -252,7 +252,6 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
             if layout.hasPortal {
                 ForEach(items.indices, id: \.self) { index in
                     if let placement = layout.placement(for: index) {
-                        let depth = placement.depth
                         let angle = fanAngle + placement.degrees
                         let item = items[index]
                         let selected = index == layout.selectedIndex
@@ -260,15 +259,15 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                             .font(.system(size: selected ? 14 : 12, weight: .semibold))
                             .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
                             .frame(width: 24, height: 24)
-                            .scaleEffect(depth == 0 ? 1 : depth == 1 ? 0.78 : 0.5)
-                            .blur(radius: depth == 0 ? 0 : CGFloat(depth) * 1.5)
-                            .opacity(depth == 0 ? 1 : depth == 1 ? 0.62 : 0.28)
+                            .scaleEffect(placement.isCompressed ? 0.78 : 1)
+                            .blur(radius: placement.isCompressed ? 1.5 : 0)
+                            .opacity(placement.isCompressed ? 0.62 : 1)
                             .rotationEffect(.degrees(-angle))
                             .offset(x: radius)
                             .rotationEffect(.degrees(angle))
                             .transition(.opacity)
                             .accessibilityLabel(Text(verbatim: item.name))
-                            .accessibilityHidden(depth > 0)
+                            .accessibilityHidden(placement.isCompressed)
                     }
                 }
                 .id(layout.mode)

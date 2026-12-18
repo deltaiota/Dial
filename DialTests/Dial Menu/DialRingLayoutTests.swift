@@ -77,6 +77,35 @@ struct DialRingLayoutTests {
         }
     }
 
+    @Test(arguments: [9, 10, 18, 24])
+    func portalSwallowsBeforeItReleasesAcrossEitherSeam(count: Int) throws {
+        for mode in DialMenuRotationMode.allCases {
+            for direction in [-1, 1] {
+                let ring = layout(1, count: count, mode: mode)
+                let outgoing = (count - 4 * direction) % count
+                let incoming = (count + 5 * direction) % count
+                let halfway = 0.5 * Double(direction)
+                #expect(ring.placement(for: outgoing, at: halfway) == nil)
+                #expect(ring.placement(for: incoming, at: halfway) == nil)
+                var previous = try #require(ring.placement(for: outgoing))
+                for frame in 1 ..< 10 {
+                    let t = Double(frame * direction) / 20
+                    let retiring = try #require(ring.placement(for: outgoing, at: t))
+                    let emerging = try #require(ring.placement(for: incoming, at: Double(direction) - t))
+                    #expect(retiring.radialScale < previous.radialScale)
+                    #expect(retiring.radialScale < retiring.tangentialScale)
+                    #expect(abs(retiring.radialScale - emerging.radialScale) < 1e-10)
+                    #expect(abs(retiring.degrees - previous.degrees) < 3)
+                    if count > 9 {
+                        #expect(ring.placement(for: incoming, at: t) == nil)
+                        #expect(ring.placement(for: outgoing, at: Double(direction) - t) == nil)
+                    }
+                    previous = retiring
+                }
+            }
+        }
+    }
+
     @Test(arguments: 1 ... 8)
     func compactRingsWrapWithoutDuplicateSlots(count: Int) {
         for mode in DialMenuRotationMode.allCases {

@@ -23,26 +23,43 @@ nonisolated struct DialRingLayout {
 
     struct Placement {
         let degrees: Double
-        let isCompressed: Bool
+        let compression: Double
+        let pull: Double
+
+        var isCompressed: Bool { compression > 0 }
+        var radialScale: Double { (1 - 0.22 * compression) * (1 - pull) * (1 - pull) }
+        var tangentialScale: Double { (1 - 0.22 * compression) * (1 - pull * pull) }
     }
 
-    /// Seven full-size icons, with one compressed neighbor on each side of the gap.
-    func placement(for index: Int) -> Placement? {
+    func placement(for index: Int, at progress: Double? = nil) -> Placement? {
         guard hasPortal else { return nil }
-        let unwrappedIndex = Self.nearestPosition(index: index, count: count, relativeTo: position)
-        let offset = unwrappedIndex - position
+        let progress = progress ?? Double(position)
+        let unwrappedIndex = Self.nearestPosition(index: index, count: count, relativeTo: Int(progress.rounded()))
+        let offset = Double(unwrappedIndex) - progress
         let steps = abs(offset)
+        guard steps < 4.5 else { return nil }
+
+        // Match the slope at each slot. The two outer paths meet halfway through a step.
         let distance: Double
-        switch steps {
-        case 0 ... 2: distance = Double(steps) * 45
-        case 3: distance = 128
-        case 4: distance = 161
-        default: return nil
+        if steps <= 2 {
+            distance = steps * 45
+        } else if steps <= 3 {
+            let t = steps - 2
+            distance = steps * 45 - 7 * t * t
+        } else if steps <= 4 {
+            let t = steps - 3
+            distance = 128 + 31 * t + 2 * t * t
+        } else {
+            let t = steps - 4
+            distance = 161 + 35 * t + 6 * t * t
         }
-        // A logical lap crosses the portal once, even when the item count isn't a multiple of eight.
         let laps = (unwrappedIndex - index) / count
-        let degrees = Double(offset.signum()) * distance - Double(laps) * 360
-        return Placement(degrees: mode == .dialPan ? -degrees : degrees, isCompressed: steps == 4)
+        let degrees = (offset < 0 ? -distance : distance) - Double(laps) * 360
+        return Placement(
+            degrees: mode == .dialPan ? -degrees : degrees,
+            compression: min(1, max(0, steps - 3)),
+            pull: max(0, (steps - 4) * 2)
+        )
     }
 
     func item(at slot: Int) -> Int? {

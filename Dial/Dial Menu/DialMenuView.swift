@@ -49,7 +49,6 @@ struct DialMenuView: View {
     }
 
     var body: some View {
-        let sweeping = router.menuIsPresented && router.isSweepingMenu
         DialMenuContentView(
             actions: router.actions,
             selectedIndex: router.selectedIndex,
@@ -61,11 +60,6 @@ struct DialMenuView: View {
             buttonDown: visibility.buttonDown,
             hud: visibility.hud
         )
-        .transaction(value: router.selectionPosition) { transaction in
-            guard sweeping else { return }
-            transaction.animation = nil
-            transaction.disablesAnimations = true
-        }
     }
 }
 
@@ -140,9 +134,13 @@ struct DialMenuContentView: View {
         .frame(width: diameter, height: diameter)
         .contentShape(.circle)
         .fixedSize()
-        .animation(reduceMotion ? nil : .smooth(duration: 0.15), value: fanAngle)
-        .animation(reduceMotion || !animatesPanRotation ? nil : .smooth(duration: 0.15), value: panAngle)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.15), value: selectedAction?.id)
+        .animation(ringAnimation, value: fanAngle)
+        .animation(animatesPanRotation ? ringAnimation : nil, value: panAngle)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: selectedAction?.id)
+    }
+
+    private var ringAnimation: Animation? {
+        reduceMotion ? nil : .smooth(duration: 0.24)
     }
 
     @ViewBuilder private var outerRing: some View {
@@ -242,15 +240,6 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
     let accent: AnyShapeStyle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var portalTransition: AnyTransition {
-        guard !reduceMotion else { return .identity }
-        let fade = Animation.smooth(duration: 0.15)
-        return .asymmetric(
-            insertion: .opacity.animation(fade.delay(0.15)),
-            removal: .opacity.animation(fade)
-        )
-    }
-
     var body: some View {
         let count = layout.slots
         let radius = (diameter - thickness) / 2
@@ -265,26 +254,10 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                 .fill(accent)
             }
             if layout.hasPortal {
-                ForEach(items.indices, id: \.self) { index in
-                    if let placement = layout.placement(for: index) {
-                        let angle = fanAngle + placement.degrees
-                        let item = items[index]
-                        let selected = index == layout.selectedIndex
-                        Image(systemSymbol: item.symbol)
-                            .font(.system(size: selected ? 14 : 12, weight: .semibold))
-                            .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
-                            .frame(width: 24, height: 24)
-                            .scaleEffect(placement.isCompressed ? 0.78 : 1)
-                            .blur(radius: placement.isCompressed ? 1.5 : 0)
-                            .opacity(placement.isCompressed ? 0.62 : 1)
-                            .rotationEffect(.degrees(-angle))
-                            .offset(x: radius)
-                            .rotationEffect(.degrees(angle))
-                            .transition(portalTransition)
-                            .accessibilityLabel(Text(verbatim: item.name))
-                            .accessibilityHidden(placement.isCompressed)
-                    }
-                }
+                PortalIcons(
+                    items: items, layout: layout, radius: radius, thickness: thickness,
+                    position: Double(layout.position), fanAngle: fanAngle
+                )
                 .id(layout.mode)
                 .transition(.opacity)
             } else {
@@ -310,5 +283,47 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
             }
         }
         .frame(width: diameter, height: diameter)
+    }
+}
+
+private struct PortalIcons<Item: DialRingItem>: View, @MainActor Animatable {
+    let items: [Item]
+    let layout: DialRingLayout
+    let radius: CGFloat
+    let thickness: CGFloat
+    var position: Double
+    var fanAngle: Double
+
+    var animatableData: AnimatablePair<Double, Double> {
+        get { .init(position, fanAngle) }
+        set { (position, fanAngle) = (newValue.first, newValue.second) }
+    }
+
+    var body: some View {
+        let nearest = Int(position.rounded()) % items.count
+        let selectedIndex = nearest < 0 ? nearest + items.count : nearest
+        ZStack {
+            ForEach(items.indices, id: \.self) { index in
+                if let placement = layout.placement(for: index, at: position) {
+                    let angle = fanAngle + placement.degrees
+                    let item = items[index]
+                    let selected = index == selectedIndex
+                    Image(systemSymbol: item.symbol)
+                        .font(.system(size: selected ? 14 : 12, weight: .semibold))
+                        .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
+                        .frame(width: 24, height: 24)
+                        .blur(radius: 1.5 * placement.compression)
+                        .opacity(1 - 0.38 * placement.compression)
+                        .rotationEffect(.degrees(-angle))
+                        .scaleEffect(x: placement.radialScale, y: placement.tangentialScale)
+                        .offset(x: radius - thickness * 0.32 * placement.pull * placement.pull)
+                        .rotationEffect(.degrees(angle))
+                        .transition(.identity)
+                        .accessibilityLabel(Text(verbatim: item.name))
+                        .accessibilityHidden(placement.isCompressed)
+                }
+            }
+        }
+        .transaction { $0.animation = nil }
     }
 }

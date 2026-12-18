@@ -13,7 +13,7 @@ struct AdapterFeedbackTests {
             let output = DialAdapterOutput(displaySubtitle: "Intro", feedback: .timeline(progress: position, timecode: "01:01:00;02", markers: [0, 0.25, 1]))
             let data = try codec.encode(DialAdapterResponse.handled(output))
             guard case let .handled(reply) = try codec.decodeResponse(data),
-                  case let .timeline(actual, label, markers, subtitle) = ActionHUD.adapter(reply, action: action) else {
+                  case let .timeline(actual, label, markers, subtitle, _) = ActionHUD.adapter(reply, action: action) else {
                 Issue.record("Lost timeline feedback")
                 return
             }
@@ -91,6 +91,28 @@ struct AdapterFeedbackTests {
         }
     }
 
+    @Test func widthSamplesSurviveTransportWithoutReplacingDisplayedText() throws {
+        let action = try #require(SystemActionCatalog.defaults.first)
+        let codec = DialAdapterCodec()
+        let samples = DialAdapterOutput.ReadoutSamples(values: ["−100.0°", "Center"], subtitles: ["Canvas Rotation"])
+        for feedback: DialAdapterFeedback? in [nil, .bipolar(progress: 0, value: "0°"), .timeline(progress: 0, timecode: "0:00")] {
+            let output = DialAdapterOutput(displayValue: "0", displaySubtitle: "Angle", readoutSamples: samples, feedback: feedback)
+            guard case let .handled(decoded) = try codec.decodeResponse(codec.encode(DialAdapterResponse.handled(output))) else {
+                Issue.record("Missing adapter response")
+                return
+            }
+            switch ActionHUD.adapter(decoded, action: action) {
+            case let .gauge(gauge):
+                #expect(gauge.readout == "0°" && gauge.label == "Angle" && gauge.readoutSamples == samples)
+            case let .timeline(_, value, _, label, references):
+                #expect(value == "0:00" && label == "Angle" && references == samples)
+            case let .readout(value, label, references):
+                #expect(value == "0" && label == "Angle" && references == samples)
+            default: Issue.record("Missing HUD readout")
+            }
+        }
+    }
+
     @Test func selectorValidatesWireDataBeforeDrawingTheRing() throws {
         let codec = DialAdapterCodec()
         let action = try #require(SystemActionCatalog.defaults.first)
@@ -125,7 +147,7 @@ struct AdapterFeedbackTests {
         #expect(selection.original == original)
         #expect(selection.current == current)
         #expect(selection.channel == .alpha)
-        guard case let .readout(value, _) = ActionHUD.adapter(.init(displayValue: "12.5 px"), action: action) else {
+        guard case let .readout(value, _, _) = ActionHUD.adapter(.init(displayValue: "12.5 px"), action: action) else {
             Issue.record("Expected legacy displayValue")
             return
         }

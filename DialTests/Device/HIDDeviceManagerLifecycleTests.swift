@@ -1,13 +1,15 @@
 @testable import Dial
+import Foundation
 import Testing
 
 @MainActor
 struct HIDDeviceManagerLifecycleTests {
     @Test func repeatedReconnectsDoNotOverlapManagers() async {
-        let device = SurfaceDialDevice.shared
-        if device.connectionState == .stopped {
-            device.start()
-        }
+        #expect(SurfaceDialDevice.shared.connectionState == .stopped)
+        // Exercise IOHIDManager cancellation without seizing an attached Surface Dial.
+        let device = SurfaceDialDevice(manager: .init(serialNumber: UUID().uuidString))
+        device.start()
+        defer { device.stop() }
 
         for _ in 0 ..< 8 {
             device.reconnect()
@@ -18,6 +20,21 @@ struct HIDDeviceManagerLifecycleTests {
         if case let .failed(failure) = device.connectionState {
             Issue.record("Reconnect failed: \(failure.operation.rawValue) \(failure.code)")
         }
+    }
+
+    @Test func releasingOwnerDuringReconnectFinishesCancellation() async throws {
+        weak var released: HIDDeviceManager?
+        do {
+            let manager = HIDDeviceManager(serialNumber: UUID().uuidString)
+            released = manager
+            manager.start()
+            manager.restart()
+            manager.stop()
+        }
+        for _ in 0 ..< 100 where released != nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(released == nil)
     }
 
     @Test func hapticReportsUseDistinctProtocolModes() {

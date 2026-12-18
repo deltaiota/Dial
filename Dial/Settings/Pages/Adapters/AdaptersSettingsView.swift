@@ -102,9 +102,11 @@ struct AdaptersSettingsView: View {
                 .luminareListFixedHeight(until: .infinity)
             }
         }
-        .sheet(isPresented: $isManagingAdapters) {
-            ExtensionBrowserSheet()
+        .luminareModal(isPresented: $isManagingAdapters) {
+            ExtensionBrowserSheet(isPresented: $isManagingAdapters)
         }
+        .luminareModalCornerRadius(20)
+        .luminareModalClosesOnDefocus(false)
     }
 }
 

@@ -52,6 +52,12 @@ final class HIDDeviceManager: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "d.iota.Dial.hid", qos: .userInteractive)
     private let parser = SurfaceDialReportParser()
+    private let serialNumber: String?
+
+    init(serialNumber: String? = nil) {
+        self.serialNumber = serialNumber
+    }
+
     private var manager: IOHIDManager?
     private var device: IOHIDDevice?
     private var isRunning = false
@@ -114,13 +120,14 @@ final class HIDDeviceManager: @unchecked Sendable {
             guard let self else { return }
             if manager == nil {
                 startOnQueue()
+            } else if !isRunning {
+                restartAfterCancellation = true
             }
         }
     }
 
     func stop() {
-        queue.async { [weak self] in
-            guard let self else { return }
+        queue.async { [self] in
             restartAfterCancellation = false
             stopOnQueue()
         }
@@ -169,10 +176,11 @@ final class HIDDeviceManager: @unchecked Sendable {
         self.manager = manager
         isRunning = true
 
-        let matching: [String: Any] = [
+        var matching: [String: Any] = [
             kIOHIDVendorIDKey: Self.vendorID,
             kIOHIDProductIDKey: Self.productID
         ]
+        if let serialNumber { matching[kIOHIDSerialNumberKey] = serialNumber }
         let context = Unmanaged.passUnretained(self).toOpaque()
 
         IOHIDManagerSetDeviceMatching(manager, matching as CFDictionary)
@@ -180,14 +188,8 @@ final class HIDDeviceManager: @unchecked Sendable {
         IOHIDManagerRegisterDeviceRemovalCallback(manager, deviceRemovedCallback, context)
         IOHIDManagerRegisterInputReportWithTimeStampCallback(manager, inputReportCallback, context)
         IOHIDManagerSetDispatchQueue(manager, queue)
-        let managerAddress = Unmanaged.passUnretained(manager).toOpaque()
-        IOHIDManagerSetCancelHandler(manager) { [weak self] in
-            guard let self,
-                  let currentManager = self.manager,
-                  Unmanaged.passUnretained(currentManager).toOpaque() == managerAddress
-            else {
-                return
-            }
+        // IOKit borrows the callback context until cancellation. Break this retain cycle only here.
+        IOHIDManagerSetCancelHandler(manager) { [self] in
             device = nil
             resetSteppedHapticPlayback()
             continuousFeedbackIsPlaying = false
@@ -201,13 +203,12 @@ final class HIDDeviceManager: @unchecked Sendable {
 
         let result = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeSeizeDevice))
         resetSteppedHapticPlayback()
-        guard result == kIOReturnSuccess else {
+        if result != kIOReturnSuccess {
+            isRunning = false
             eventHandler?(.failure(.init(operation: .openManager, code: result)))
             IOHIDManagerCancel(manager)
-            isRunning = false
-            return
         }
-
+        // A cancelled but still inactive manager cannot deliver its cancellation handler.
         IOHIDManagerActivate(manager)
     }
 
@@ -232,6 +233,7 @@ final class HIDDeviceManager: @unchecked Sendable {
 
     fileprivate func didMatch(_ device: IOHIDDevice, result: IOReturn) {
         dispatchPrecondition(condition: .onQueue(queue))
+        guard isRunning else { return }
         guard result == kIOReturnSuccess else {
             eventHandler?(.failure(.init(operation: .openManager, code: result)))
             return

@@ -31,7 +31,13 @@
     "Dial" : {
 
     },
+    "Dial is already running" : {
+
+    },
     "Dial Input Inspector" : {
+
+    },
+    "Keep Running Copy" : {
 
     },
     "Enable an action in Actions to preview the Dial menu." : {
@@ -62,6 +68,12 @@
 
     },
     "Physical HID reports → recognized, type-safe actions" : {
+
+    },
+    "Only one copy can receive Surface Dial input. Quit the other copy and use this one?" : {
+
+    },
+    "Switch to This Copy" : {
 
     },
     "Press \"Add\" to add an action" : {

@@ -1,9 +1,15 @@
 import AppKit
 import LaunchAtLogin
+import TranslateKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var previousInstanceExit: DispatchSourceProcess?
+    private var started = false
+
     func applicationDidFinishLaunching(_: Notification) {
         #if DEBUG
+            guard !DialApp.isTestHost else { return }
             if CommandLine.arguments.contains("--dial-adapters") {
                 Task { await AdapterInspector.run() }
                 return
@@ -13,6 +19,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Task { await DialInputReplay.runCommand(argument) }
                 return
             }
+        #endif
+        startWhenAvailable()
+    }
+
+    private func startWhenAvailable(excluding exitedPID: pid_t? = nil) {
+        let current = NSRunningApplication.current
+        if let identifier = current.bundleIdentifier,
+           let previous = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first(where: {
+               $0 != current && $0.processIdentifier != exitedPID && !$0.isTerminated &&
+                   ($0.launchDate ?? .distantPast) < (current.launchDate ?? .distantFuture)
+           }) {
+            let alert = NSAlert()
+            alert.messageText = #tk("Dial is already running")
+            alert.informativeText = #tk("Only one copy can receive Surface Dial input. Quit the other copy and use this one?")
+            alert.addButton(withTitle: #tk("Switch to This Copy"))
+            alert.addButton(withTitle: #tk("Keep Running Copy"))
+            NSApp.activate()
+            let response = alert.runModal()
+            let pid = previous.processIdentifier
+            if previous.isTerminated { return startWhenAvailable(excluding: pid) }
+            guard response == .alertFirstButtonReturn else {
+                previous.activate()
+                NSApp.terminate(nil)
+                return
+            }
+
+            // Launch Services can still list the old copy when its process exits.
+            let exit = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+            previousInstanceExit = exit
+            exit.setEventHandler { [weak self] in
+                self?.previousInstanceExit = nil
+                self?.startWhenAvailable(excluding: pid)
+            }
+            exit.activate()
+            if !previous.terminate(), !previous.isTerminated {
+                exit.cancel()
+                previousInstanceExit = nil
+                previous.activate()
+                NSApp.terminate(nil)
+            }
+            return
+        }
+
+        started = true
+        #if DEBUG
             if CommandLine.arguments.contains("--dial-simulator") {
                 SurfaceDialDevice.shared.useSimulator = true
             }
@@ -31,16 +82,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
+        guard started else { return false }
         SettingsWindowManager.shared.show()
         return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
+        guard started else { return false }
         SettingsWindowManager.shared.close()
         return false
     }
 
     func applicationWillTerminate(_: Notification) {
+        guard started else { return }
         DialController.shared.stop()
         DialMenuController.shared.stop()
         AdapterRegistry.shared.stop()

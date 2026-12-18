@@ -6,6 +6,8 @@ See the [README](README.md) for setup and controls.
 
 The host opens only the Surface Dial (`045E:091B`) with exclusive access through `IOHIDManager`. Extensions receive gestures, not device handles. The host also owns Accessibility permission and sends system input on behalf of adapters.
 
+A second interactive launch must wait for the previous instance to quit before claiming the device. Hosted tests do not start the driver or write to the user's action preferences.
+
 [Device management](Dial/Device/HIDDeviceManager.swift) uses one serial queue for matching, removal, timestamped reports, feature reports and cancellation. A reconnect waits for the old manager to finish cancelling. Callbacks must check the manager identity so a late removal can’t close the replacement session. This avoids a polling loop.
 
 The [report parser](Dial/Device/SurfaceDialReportParser.swift) uses the callback’s report ID and signed 16-bit rotation data. An unrelated or malformed report is not a disconnect.
@@ -41,6 +43,8 @@ In Debug, **Action HUD** in the Input Inspector previews the components with the
 The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom. Two to eight items divide the full circle equally. Nine to 24 show the selected item and three neighbors on either side, wrapping in both directions. The opposite slot previews up to two more neighbors on each side, fading and blurring with distance. It never takes an extra step to cross the portal.
 
 Use a selector for named choices. Unlabeled steps wrap on a full ring or stop at the ends of a 270° arc. The same arc shows a bounded position, elapsed progress or remaining progress without changing the reported value. A free rotation turns the scale around an upright symbol, with no implied bounds or count.
+
+A changing readout should not move its subtitle or grow and shrink with each turn. Each line reserves a fixed height and fits its widest localized sample or observed value for the lifetime of the HUD.
 
 ## Isolate Adapters from the Host
 

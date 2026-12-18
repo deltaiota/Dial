@@ -143,6 +143,14 @@
             return .gauge(.init(value: Float(brightness), icon: .symbol(.sunMaxFill)))
         }
 
+        private static func panReadout(_ value: Double) -> String {
+            if value == 0 { return #tk("Center") }
+            let side = value < 0 ? #tk("Left") : #tk("Right")
+            return "\(side) \(percent(abs(value)))"
+        }
+
+        private static let panSamples = DialAdapterOutput.ReadoutSamples(values: [-1.0, 0, 1].map { panReadout($0) })
+
         private func panHUD(for gesture: DialGesture) -> ActionHUD? {
             switch gesture {
             case let .rotation(delta, _), let .pressRotation(delta, _):
@@ -152,13 +160,13 @@
             default:
                 return nil
             }
-            let side = pan == 0 ? #tk("Center") : pan < 0 ? #tk("Left") : #tk("Right")
             return .gauge(.init(
                 value: Float(pan),
                 icon: .symbol(.rotateRight),
-                readout: pan == 0 ? side : "\(side) \(percent(abs(pan)))",
+                readout: Self.panReadout(pan),
                 label: #tk("Stereo pan"),
-                style: .bipolar
+                style: .bipolar,
+                readoutSamples: Self.panSamples
             ))
         }
 
@@ -200,7 +208,7 @@
                 return nil
             }
             return adapterHUD(
-                .position(progress: positionProgress, value: percent(positionProgress)),
+                .position(progress: positionProgress, value: Self.percent(positionProgress)),
                 subtitle: #tk("Position"),
                 for: action
             )
@@ -218,7 +226,7 @@
                 return nil
             }
             return adapterHUD(
-                .remaining(progress: remainingProgress, value: percent(remainingProgress)),
+                .remaining(progress: remainingProgress, value: Self.percent(remainingProgress)),
                 subtitle: #tk("Remaining"),
                 for: action
             )
@@ -396,14 +404,15 @@
                     value: Float((brushSize - 1) / 199),
                     icon: .symbol(.paintbrushFill),
                     readout: String(format: "%.1f px", brushSize),
-                    label: #tk("Brush size")
+                    label: #tk("Brush size"),
+                    readoutSamples: .init(values: ["200.0 px"])
                 ))
             case let .pressRotation(delta, _):
                 brushOpacity = bounded(brushOpacity + Double(delta) / 360)
                 return .gauge(.init(
                     value: Float(brushOpacity),
                     icon: .symbol(.paintbrushFill),
-                    readout: percent(brushOpacity),
+                    readout: Self.percent(brushOpacity),
                     label: #tk("Brush opacity")
                 ))
             case .click:
@@ -445,7 +454,7 @@
             min(1, max(0, value))
         }
 
-        private func percent(_ value: Double) -> String {
+        private static func percent(_ value: Double) -> String {
             "\(Int((value * 100).rounded()))%"
         }
 

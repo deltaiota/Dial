@@ -45,6 +45,19 @@ Return ``DialAdapterResponse/handled(_:)`` with ``DialAdapterOutput`` for a succ
 - `feedback` selects a typed HUD presentation.
 - When `feedback` is `nil`, a nonempty `displayValue` creates a readout and `displaySubtitle` supplies its secondary label.
 
+Use `readoutSamples` when a gauge, timeline or plain readout switches between short and long strings. Supply representative values in the same locale and format as the visible text, including signs, units and the widest fractional part. Dial measures the first eight samples per line without showing or announcing them. It sizes each line independently, keeping the largest width seen while the HUD is visible even if you omit the samples. Extremely long text truncates at the minimum readable size.
+
+```swift
+let samples = DialAdapterOutput.ReadoutSamples(
+    values: [String(localized: "Left 100%"), String(localized: "Center"), String(localized: "Right 100%")]
+)
+let output = DialAdapterOutput(
+    displaySubtitle: String(localized: "Stereo pan"),
+    readoutSamples: samples,
+    feedback: .bipolar(progress: 0, value: String(localized: "Center"))
+)
+```
+
 Typed ``DialAdapterFeedback`` has validation rules in the host:
 
 | Feedback | Contract |

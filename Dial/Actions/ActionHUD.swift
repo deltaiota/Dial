@@ -9,8 +9,8 @@ enum ActionHUD {
     case color(HUDColorSelection)
     case selector(items: [DialAdapterChoice], selectedIndex: Int)
     case symbol(SFSymbol, label: String)
-    case readout(value: String, subtitle: String?)
-    case timeline(progress: Double, timecode: String, markers: [Double], subtitle: String?)
+    case readout(value: String, subtitle: String?, samples: DialAdapterOutput.ReadoutSamples? = nil)
+    case timeline(progress: Double, timecode: String, markers: [Double], subtitle: String?, samples: DialAdapterOutput.ReadoutSamples? = nil)
     case playback(PlaybackState)
     case mediaNotice(MediaNotice)
 
@@ -18,7 +18,10 @@ enum ActionHUD {
         func gauge(_ style: ActionGauge.Style, _ progress: Double, _ value: String) -> Self? {
             let minimum = style == .bipolar ? -1.0 : 0.0
             guard (minimum ... 1).contains(progress), !value.isEmpty else { return nil }
-            return .gauge(.init(value: Float(progress), icon: .symbol(action.symbol), readout: value, label: output.displaySubtitle, style: style))
+            return .gauge(.init(
+                value: Float(progress), icon: .symbol(action.symbol), readout: value,
+                label: output.displaySubtitle, style: style, readoutSamples: output.readoutSamples
+            ))
         }
 
         switch output.feedback {
@@ -42,7 +45,7 @@ enum ActionHUD {
             guard (0 ... 1).contains(progress), !timecode.isEmpty, markers.count <= 96,
                   markers.allSatisfy({ (0 ... 1).contains($0) }) else { return nil }
             let ordered = zip(markers, markers.dropFirst()).contains(where: >) ? markers.sorted() : markers
-            return .timeline(progress: progress, timecode: timecode, markers: ordered, subtitle: output.displaySubtitle)
+            return .timeline(progress: progress, timecode: timecode, markers: ordered, subtitle: output.displaySubtitle, samples: output.readoutSamples)
         case let .steps(position, count):
             guard (1 ... 36).contains(count) else { return nil }
             return .steps(symbol: action.symbol, detents: .init(position: position, count: count))
@@ -52,7 +55,7 @@ enum ActionHUD {
         case .symbol: return .symbol(action.symbol, label: action.name)
         case nil:
             guard let value = output.displayValue, !value.isEmpty else { return nil }
-            return .readout(value: value, subtitle: output.displaySubtitle)
+            return .readout(value: value, subtitle: output.displaySubtitle, samples: output.readoutSamples)
         }
     }
 
@@ -81,6 +84,7 @@ struct ActionGauge {
     var label: String?
     enum Style { case progress, remaining, position, bipolar }
     var style: Style = .progress
+    var readoutSamples: DialAdapterOutput.ReadoutSamples?
 
     @MainActor
     static func volume(_ output: any VolumeOutput) -> Self? {

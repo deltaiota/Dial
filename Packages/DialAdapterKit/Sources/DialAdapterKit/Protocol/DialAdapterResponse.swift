@@ -50,8 +50,20 @@ public struct DialAdapterOutput: Codable, Equatable, Sendable {
         case error
     }
 
+    /// Localized width references, never displayed. Dial measures up to eight per line.
+    public struct ReadoutSamples: Codable, Equatable, Sendable {
+        public let values: [String]
+        public let subtitles: [String]
+
+        public init(values: [String] = [], subtitles: [String] = []) {
+            self.values = values
+            self.subtitles = subtitles
+        }
+    }
+
     public let displayValue: String?
     public let displaySubtitle: String?
+    public let readoutSamples: ReadoutSamples?
     public let haptic: Haptic
     public let hostAction: DialAdapterHostAction?
     public let feedback: DialAdapterFeedback?
@@ -59,12 +71,14 @@ public struct DialAdapterOutput: Codable, Equatable, Sendable {
     public init(
         displayValue: String? = nil,
         displaySubtitle: String? = nil,
+        readoutSamples: ReadoutSamples? = nil,
         haptic: Haptic = .none,
         hostAction: DialAdapterHostAction? = nil,
         feedback: DialAdapterFeedback? = nil
     ) {
         self.displayValue = displayValue
         self.displaySubtitle = displaySubtitle
+        self.readoutSamples = readoutSamples
         self.haptic = haptic
         self.hostAction = hostAction
         self.feedback = feedback

@@ -2,6 +2,39 @@ import DialAdapterKit
 import SFSafeSymbols
 import SwiftUI
 
+private struct HUDReadoutLine: View {
+    let text: Text
+    let width: CGFloat
+    let fontSize: CGFloat
+    var samples: [String] = []
+    var isSubtitle = false
+    @State private var widestRatio: CGFloat = 1
+
+    var body: some View {
+        let reserved = widestRatio
+        let available = width
+        let minimumScale: CGFloat = isSubtitle ? 0.7 : 0.55
+        ZStack {
+            text
+            ForEach(samples.indices.prefix(8), id: \.self) { index in
+                Text(verbatim: samples[index]).hidden().accessibilityHidden(true)
+            }
+        }
+        .font(isSubtitle ? .system(size: fontSize, weight: .medium) : .system(size: fontSize, weight: .semibold, design: .rounded).monospacedDigit())
+        .minimumScaleFactor(1)
+        .lineLimit(1)
+        // Keep the widest observed line until this HUD leaves the stage.
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width / available }) { ratio in
+            if ratio > widestRatio { widestRatio = ratio }
+        }
+        .visualEffect { content, proxy in
+            content.scaleEffect(1 / max(reserved, proxy.size.width / available))
+        }
+        .frame(width: width / minimumScale, height: fontSize * 1.2)
+        .frame(width: width)
+    }
+}
+
 struct ActionHUDReadout: View {
     let hud: ActionHUD
     let size: CGFloat
@@ -12,10 +45,11 @@ struct ActionHUDReadout: View {
             let value = gauge.readout.map { Text(verbatim: $0) } ?? Text(gauge.value, format: .percent.precision(.fractionLength(0)))
             HUDReadoutLayout(size: size) {
                 if let label = gauge.label, !label.isEmpty {
-                    Text(verbatim: label)
-                        .font(.system(size: max(10, size * 0.11), weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: size * 0.64)
+                    HUDReadoutLine(
+                        text: Text(verbatim: label), width: size * 0.64, fontSize: max(10, size * 0.11),
+                        samples: gauge.readoutSamples?.subtitles ?? [], isSubtitle: true
+                    )
+                    .foregroundStyle(.secondary)
                 } else {
                     switch gauge.icon {
                     case let .symbol(symbol): ActionHUDSymbol(symbol: symbol, size: size * 0.22)
@@ -23,10 +57,7 @@ struct ActionHUDReadout: View {
                     }
                 }
             } detail: {
-                value
-                    .frame(maxWidth: size * 0.65)
-                    .font(.system(size: size * 0.175, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
+                HUDReadoutLine(text: value, width: size * 0.67, fontSize: size * 0.175, samples: gauge.readoutSamples?.values ?? [])
             }
             .accessibilityElement(children: .combine)
         case let .steps(symbol, detents):
@@ -42,20 +73,16 @@ struct ActionHUDReadout: View {
         case let .symbol(symbol, label), let .rotation(symbol, _, label):
             ActionHUDSymbol(symbol: symbol, size: size * 0.34)
                 .accessibilityLabel(Text(verbatim: label))
-        case let .timeline(_, value, _, subtitle), let .readout(value, subtitle):
+        case let .timeline(_, value, _, subtitle, samples), let .readout(value, subtitle, samples):
             HUDReadoutLayout(size: size, spacing: size * 0.03) {
-                Text(verbatim: value)
-                    .font(.system(size: size * 0.155, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.55)
-                    .frame(maxWidth: size * 0.7)
+                HUDReadoutLine(text: Text(verbatim: value), width: size * 0.7, fontSize: size * 0.155, samples: samples?.values ?? [])
             } detail: {
-                if let subtitle {
-                    Text(verbatim: subtitle)
-                        .font(.system(size: max(10, size * 0.1), weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: size * 0.62)
+                if subtitle != nil || samples?.subtitles.isEmpty == false {
+                    HUDReadoutLine(
+                        text: Text(verbatim: subtitle ?? ""), width: size * 0.62, fontSize: max(10, size * 0.1),
+                        samples: samples?.subtitles ?? [], isSubtitle: true
+                    )
+                    .foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)

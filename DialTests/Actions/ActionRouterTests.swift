@@ -6,13 +6,18 @@ import SFSafeSymbols
 import Testing
 
 @MainActor
+@Suite(.serialized)
 struct ActionRouterTests {
+    init() throws {
+        try #require(Defaults.Keys.systemActions.suite !== UserDefaults.standard)
+        Defaults.reset(.systemActions, .activeActionIDs, .applicationActionIDs, .currentActionID, .globalHapticsEnabled)
+    }
+
     @Test func applicationAssignmentOverridesGlobalActions() {
         let bundleIdentifier = "com.example.Editor"
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID]
         Defaults[.applicationActionIDs] = [bundleIdentifier: [SystemActionCatalog.mediaID]]
-        defer { Defaults.removeAll() }
 
         let router = ActionRouter()
         router.applicationDidChange(to: bundleIdentifier)
@@ -36,7 +41,6 @@ struct ActionRouterTests {
         )
         Defaults[.systemActions] = [action]
         Defaults[.activeActionIDs] = [action.id]
-        defer { Defaults.removeAll() }
 
         let router = ActionRouter()
         router.applicationDidChange(to: "com.example.Other")
@@ -49,7 +53,6 @@ struct ActionRouterTests {
     @Test func emptyActiveActionSelectionStaysEmpty() {
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = []
-        defer { Defaults.removeAll() }
 
         let router = ActionRouter()
 
@@ -60,7 +63,6 @@ struct ActionRouterTests {
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID]
         Defaults[.currentActionID] = SystemActionCatalog.scrollID
-        defer { Defaults.removeAll() }
 
         let router = ActionRouter()
         router.handle(.menuBegan)
@@ -84,7 +86,6 @@ struct ActionRouterTests {
         Defaults[.activeActionIDs] = catalog.map(\.id)
         Defaults[.currentActionID] = catalog[0].id
         Defaults[.globalHapticsEnabled] = false
-        defer { Defaults.removeAll() }
         let router = ActionRouter()
         #expect(router.actions.map(\.id) == catalog.prefix(24).map(\.id))
         router.handle(.menuBegan)
@@ -106,7 +107,6 @@ struct ActionRouterTests {
             Defaults[.applicationActionIDs] = ["com.example.Editor": [volume]]
             Defaults[.currentActionID] = volume
             Defaults[.globalHapticsEnabled] = false
-            defer { Defaults.removeAll() }
 
             let router = ActionRouter()
             router.setHUDTesting(true)
@@ -128,7 +128,6 @@ struct ActionRouterTests {
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID]
         Defaults[.currentActionID] = SystemActionCatalog.scrollID
-        defer { Defaults.removeAll() }
 
         let router = ActionRouter()
         router.handle(.menuBegan)

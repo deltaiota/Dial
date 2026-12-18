@@ -110,6 +110,12 @@ public actor KritaAdapterHandler: DialAdapterHandler {
         }
     }
 
+    private static func angleText(_ degrees: Double) -> String {
+        String(localized: "\(degrees.formatted(.number.precision(.fractionLength(0 ... 1))))°")
+    }
+
+    private static let angleSamples = DialAdapterOutput.ReadoutSamples(values: [angleText(-179.9)])
+
     private func canvasRotationReadout(_ response: KritaBridge.Response, rotationDelta: Double? = nil) throws -> DialAdapterOutput {
         guard let value = response.value, let previous = response.previous,
               value.isFinite, previous.isFinite,
@@ -126,10 +132,11 @@ public actor KritaAdapterHandler: DialAdapterHandler {
         }
         return .init(
             displaySubtitle: String(localized: "Rotation"),
+            readoutSamples: Self.angleSamples,
             haptic: returnedToZero || crossedZero ? .detent : .none,
             feedback: .bipolar(
                 progress: displayedValue / 180,
-                value: String(localized: "\(displayedValue.formatted(.number.precision(.fractionLength(0 ... 1))))°")
+                value: Self.angleText(displayedValue)
             )
         )
     }

@@ -228,7 +228,7 @@
             let playback = try action("playback", in: adapter)
             let notices = try action("notices", in: adapter)
 
-            guard case let .timeline(progress, timecode, markers, subtitle)? = adapter.perform(.click, for: timeline) else {
+            guard case let .timeline(progress, timecode, markers, subtitle, _)? = adapter.perform(.click, for: timeline) else {
                 Issue.record("Expected timeline")
                 return
             }
@@ -236,7 +236,7 @@
             #expect(timecode == "00:00:30:00")
             #expect(markers.count == 6)
             #expect(subtitle == "24 fps · click to toggle marker")
-            guard case let .timeline(end, endTimecode, _, _)? = adapter.perform(.rotation(delta: 10000, velocity: 0), for: timeline) else {
+            guard case let .timeline(end, endTimecode, _, _, _)? = adapter.perform(.rotation(delta: 10000, velocity: 0), for: timeline) else {
                 Issue.record("Expected clamped timeline")
                 return
             }
@@ -280,7 +280,7 @@
             #expect(previous == .backwardEndFill)
             #expect(previousLabel == "Previous track")
 
-            guard case let .readout(multiplier, subtitle)? = adapter.perform(.click, for: readout) else {
+            guard case let .readout(multiplier, subtitle, _)? = adapter.perform(.click, for: readout) else {
                 Issue.record("Expected alternate readout")
                 return
             }

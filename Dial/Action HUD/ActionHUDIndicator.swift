@@ -36,7 +36,7 @@ struct ActionTrack: View {
             RotationDial(track: track, fill: accent)
                 .rotationEffect(.degrees(degrees.truncatingRemainder(dividingBy: 360)))
                 .transaction { $0.animation = nil }
-        case let .timeline(progress, _, markers, _):
+        case let .timeline(progress, _, markers, _, _):
             TimelineArc(progress: progress, markers: markers, track: track, fill: accent)
         case let .playback(state):
             ActionHUDArc(progress: state.position / state.duration, track: track, fill: accent)

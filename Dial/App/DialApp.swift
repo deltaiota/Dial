@@ -4,6 +4,11 @@ import SwiftUI
 
 @main
 struct DialApp: App {
+    #if DEBUG
+        nonisolated static let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+            ProcessInfo.processInfo.environment["XCTestBundlePath"] != nil
+    #endif
+
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Default(.hideMenuBarIcon) private var hideMenuBarIcon
 

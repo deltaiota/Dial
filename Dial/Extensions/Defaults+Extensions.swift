@@ -3,8 +3,15 @@ import Foundation
 import SwiftUI
 
 extension Defaults.Keys {
+    private static var actionSuite: UserDefaults {
+        #if DEBUG
+            if DialApp.isTestHost { return UserDefaults(suiteName: "d.iota.DialTests.actions")! }
+        #endif
+        return .standard
+    }
+
     static let globalDirectionReversed = Key<Bool>("globalDirectionReversed", default: false)
-    static let globalHapticsEnabled = Key<Bool>("globalHapticsEnabled", default: true)
+    static let globalHapticsEnabled = Key<Bool>("globalHapticsEnabled", default: true, suite: actionSuite)
     static let actionsDirectionReversed = Key<Bool>("actionsDirectionReversed", default: false)
     static let steppedActionStepsPerRotation = Key<Double>(
         "steppedActionStepsPerRotation",
@@ -19,13 +26,14 @@ extension Defaults.Keys {
     )
 
     static let mediaDestination = Key<MediaDestination>("mediaDestination", default: .automatic)
-    static let systemActions = Key<[DialAction]>("systemActions", default: SystemActionCatalog.defaults)
+    static let systemActions = Key<[DialAction]>("systemActions", default: SystemActionCatalog.defaults, suite: actionSuite)
     static let activeActionIDs = Key<[UUID]>(
         "activeActionIDs",
-        default: SystemActionCatalog.defaults.map(\.id)
+        default: SystemActionCatalog.defaults.map(\.id),
+        suite: actionSuite
     )
-    static let currentActionID = Key<UUID?>("currentActionID", default: SystemActionCatalog.scrollID)
-    static let applicationActionIDs = Key<[String: [UUID]]>("applicationActionIDs", default: [:])
+    static let currentActionID = Key<UUID?>("currentActionID", default: SystemActionCatalog.scrollID, suite: actionSuite)
+    static let applicationActionIDs = Key<[String: [UUID]]>("applicationActionIDs", default: [:], suite: actionSuite)
 
     static let dialMenuAtCursor = Key<Bool>("dialMenuAtCursor", default: true)
     static let dialMenuSensitivity = Key<Double>("dialMenuSensitivity", default: 2)

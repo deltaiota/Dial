@@ -9,7 +9,7 @@ final class SystemActionExecutor {
     private let device: SurfaceDialDevice
     private let scroll: ScrollActionController
     let volume: LevelAdjustmentQueue<VolumeFeedback>
-    let brightness: LevelAdjustmentQueue<BrightnessFeedback>
+    let brightness: BrightnessAdjustment
     private var brightnessKeys = BrightnessKeyStepper()
     private var adjustUnderCursor: AdjustUnderCursorActionController
     let media: MediaActionController
@@ -20,7 +20,7 @@ final class SystemActionExecutor {
     init(
         device: SurfaceDialDevice = .shared,
         volume: LevelAdjustmentQueue<VolumeFeedback> = .init(),
-        brightness: LevelAdjustmentQueue<BrightnessFeedback> = .init(),
+        brightness: BrightnessAdjustment = .init(),
         adjustUnderCursor: AdjustUnderCursorActionController = .init(),
         media: MediaActionController = .init(),
         applications: ApplicationsActionController = .init(
@@ -63,7 +63,7 @@ final class SystemActionExecutor {
                 onHUDChange?(.symbol(action.symbol, label: action.name))
                 return
             }
-            brightness.perform(gesture, hapticsEnabled: hapticsEnabled)
+            brightness.perform(gesture, target: action.brightnessTarget, hapticsEnabled: hapticsEnabled)
         case .adjustUnderCursor:
             if let value = adjustUnderCursor.perform(gesture) {
                 onHUDChange?(.gauge(.init(value: Float(value), icon: .symbol(action.symbol), label: adjustUnderCursor.label)))
@@ -91,11 +91,17 @@ final class SystemActionExecutor {
 
     private func showBrightness(_ feedback: BrightnessFeedback, hapticsEnabled: Bool) {
         switch feedback {
-        case let .measured(value, reachedLimit):
+        case let .level(level, all, reachedLimit):
             if reachedLimit, hapticsEnabled { device.playSteppedHaptic() }
-            onHUDChange?(.gauge(.init(value: value, icon: .symbol(.sunMaxFill))))
+            let display = level.display
+            let label = all ? #tk("All · \(display.name)") : display.name
+            onHUDChange?(.gauge(.init(
+                value: Float(level.value), icon: .symbol(.sunMaxFill), label: label, displayID: display.id
+            )))
             return
-        case .unmeasured: break
+        case .unavailable:
+            onHUDChange?(.symbol(.sunMaxFill, label: #tk("Brightness unavailable")))
+            return
         case let .keys(gestures, beginsTurn):
             if beginsTurn { brightnessKeys = BrightnessKeyStepper() }
             let count = SteppedRotationConfiguration.normalizedStepsPerRotation(Defaults[.steppedActionStepsPerRotation])

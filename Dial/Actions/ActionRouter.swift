@@ -137,6 +137,7 @@ final class ActionRouter {
         func finishReplay() async {
             systemExecutor.media.finishTurn()
             await systemExecutor.volume.drain()
+            systemExecutor.brightness.finishTurn()
             await systemExecutor.brightness.drain()
             await systemExecutor.media.drain()
             await adapterExecutor.drain()

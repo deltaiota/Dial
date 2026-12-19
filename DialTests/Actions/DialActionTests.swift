@@ -315,6 +315,55 @@ struct DialActionTests {
         #expect(decoded.inputDescriptions[0].id == .generic)
     }
 
+    @Test func legacyBrightnessActionDefaultsToDisplayUnderCursor() throws {
+        let action = DialAction(
+            name: "Brightness",
+            symbol: .sunMax,
+            kind: .brightness,
+            inputDescriptions: inputDescriptions,
+            brightnessTarget: .all
+        )
+        let encoded = try JSONEncoder().encode(action)
+        var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "brightnessTarget")
+
+        let decoded = try JSONDecoder().decode(
+            DialAction.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+
+        #expect(decoded.brightnessTarget == .underCursor)
+    }
+
+    @Test func brightnessTargetRoundTripsThroughCodable() throws {
+        let displayID = try #require(UUID(uuidString: "80EE1464-5BF0-4A56-90BE-BB3FF3573FE1"))
+        let action = DialAction(
+            name: "Brightness",
+            symbol: .sunMax,
+            kind: .brightness,
+            inputDescriptions: inputDescriptions,
+            brightnessTarget: .display(displayID)
+        )
+
+        let decoded = try JSONDecoder().decode(DialAction.self, from: JSONEncoder().encode(action))
+
+        #expect(decoded == action)
+        #expect(decoded.brightnessTarget == .display(displayID))
+    }
+
+    @Test func nonBrightnessActionsDoNotPersistBrightnessTarget() throws {
+        let action = DialAction(
+            name: "Volume",
+            symbol: .speaker,
+            kind: .volume,
+            inputDescriptions: inputDescriptions
+        )
+        let encoded = try JSONEncoder().encode(action)
+        let object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+
+        #expect(object["brightnessTarget"] == nil)
+    }
+
     @Test func keyboardActionRoundTripsThroughCodable() throws {
         let action = DialAction(
             name: "Timeline",

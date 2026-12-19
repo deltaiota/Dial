@@ -34,7 +34,11 @@ If a single click feels delayed, check the double-click interval. Actions with m
 
 Enable up to 24 actions. With more than eight, the ring shows seven full-size actions. Smaller icons preview the next actions without adding steps. The rotation setting applies to the menu, adapter selectors and color wheels. When the ring rotates, turn clockwise to bring the next item or a higher channel value to twelve o’clock.
 
-Brightness uses the main display if it supports native adjustment, otherwise the active built-in display. If neither is available, Dial uses brightness keys. For **Adjust Under Cursor**, point at a writable slider before turning. Pause briefly before targeting another slider. Hold and turn for finer adjustments.
+**Brightness → Settings → Target Display** defaults to the screen under the pointer when you start turning. Choose the main display, built-in display, all displays or a specific connected display instead. All Displays adjusts each supported screen by the same amount until it reaches a limit. The HUD names the screen whose level it shows. Hold and turn for finer adjustments.
+
+On Apple silicon, enable DDC/CI in an external monitor’s own settings. Adapters and docks must pass DDC through. If a selected monitor is disconnected or unreadable, Dial won’t redirect the turn to another screen.
+
+For **Adjust Under Cursor**, point at a writable slider before turning. Pause briefly before targeting another slider. Hold and turn for finer adjustments.
 
 ## The Phonebook
 

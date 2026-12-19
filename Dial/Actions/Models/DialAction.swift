@@ -134,6 +134,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     var sensitivity: Double
     var detentsPerRotation: Double?
     var hapticsEnabled: Bool
+    var brightnessTarget: BrightnessTarget
     var defaultApplicationCompatibility: ApplicationCompatibility
     var applicationCompatibilityOverride: ApplicationCompatibility?
 
@@ -147,6 +148,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         sensitivity: Double = 1,
         detentsPerRotation: Double? = nil,
         hapticsEnabled: Bool = true,
+        brightnessTarget: BrightnessTarget = .underCursor,
         defaultApplicationCompatibility: ApplicationCompatibility = .allApplications,
         applicationCompatibilityOverride: ApplicationCompatibility? = nil
     ) {
@@ -164,6 +166,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.sensitivity = sensitivity
         self.detentsPerRotation = detentsPerRotation
         self.hapticsEnabled = hapticsEnabled
+        self.brightnessTarget = brightnessTarget
         self.defaultApplicationCompatibility = defaultApplicationCompatibility
         self.applicationCompatibilityOverride = applicationCompatibilityOverride
     }
@@ -241,6 +244,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.sensitivity = try container.decodeIfPresent(Double.self, forKey: .sensitivity) ?? 1
         self.detentsPerRotation = try container.decodeIfPresent(Double.self, forKey: .detentsPerRotation)
         self.hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
+        self.brightnessTarget = try container.decodeIfPresent(BrightnessTarget.self, forKey: .brightnessTarget) ?? .underCursor
         self.defaultApplicationCompatibility = try container.decodeIfPresent(
             ApplicationCompatibility.self,
             forKey: .defaultApplicationCompatibility
@@ -262,6 +266,9 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         try container.encode(sensitivity, forKey: .sensitivity)
         try container.encodeIfPresent(detentsPerRotation, forKey: .detentsPerRotation)
         try container.encode(hapticsEnabled, forKey: .hapticsEnabled)
+        if case .brightness = kind {
+            try container.encode(brightnessTarget, forKey: .brightnessTarget)
+        }
         try container.encode(defaultApplicationCompatibility, forKey: .defaultApplicationCompatibility)
         try container.encodeIfPresent(applicationCompatibilityOverride, forKey: .applicationCompatibilityOverride)
     }
@@ -317,6 +324,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case sensitivity
         case detentsPerRotation
         case hapticsEnabled
+        case brightnessTarget
         case defaultApplicationCompatibility
         case applicationCompatibilityOverride
     }

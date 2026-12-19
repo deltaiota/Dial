@@ -60,7 +60,7 @@ struct ActionDetailsView: View {
     @Environment(\.luminareAnimation) private var animation
 
     private var tabs: [Tab] {
-        configurationFields.isEmpty && !action.isCustomShortcut
+        configurationFields.isEmpty && !action.isCustomShortcut && !action.isBrightness
             ? [.input, .compatibility]
             : [.input, .settings, .compatibility]
     }
@@ -105,6 +105,11 @@ struct ActionDetailsView: View {
                 case .settings:
                     if action.isCustomShortcut {
                         ShortcutConfigurationView(action: $action, includesIdentity: true)
+                    } else if action.isBrightness {
+                        LuminareSection {
+                            BrightnessTargetPicker(selection: $action.brightnessTarget)
+                                .luminareRoundingBehavior(top: true, bottom: true)
+                        }
                     } else if let adapterMetadata {
                         AdapterActionConfigurationSettings(
                             action: $action,
@@ -401,6 +406,12 @@ nonisolated enum ActionApplicationSelection {
     static func bundleIdentifier(for url: URL) -> String? {
         Bundle(url: url)?.bundleIdentifier
             ?? NSMetadataItem(url: url)?.value(forAttribute: NSMetadataItemCFBundleIdentifierKey) as? String
+    }
+}
+
+private extension DialAction {
+    var isBrightness: Bool {
+        if case .brightness = kind { true } else { false }
     }
 }
 

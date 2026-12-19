@@ -16,6 +16,9 @@ settings:
     SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
     SWIFT_VERSION: "6.0"
 packages:
+  AppleSiliconDDC:
+    url: https://github.com/waydabber/AppleSiliconDDC.git
+    revision: 67ff964ab8123d9d35fadf7d8e1a7c677d31da14
   Defaults:
     url: https://github.com/sindresorhus/Defaults
     from: 9.0.9
@@ -56,6 +59,7 @@ targets:
         PRODUCT_NAME: Dial
         PRODUCT_MODULE_NAME: Dial
     dependencies:
+      - package: AppleSiliconDDC
       - package: Defaults
       - package: LaunchAtLogin
       - package: Luminare

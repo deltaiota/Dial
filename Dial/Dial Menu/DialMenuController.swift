@@ -15,6 +15,7 @@ final class DialMenuController {
     private var idleTask: Task<Void, Never>?
     private var idleDeadline = ContinuousClock.now
     private var anchor: CGPoint?
+    private var positionedBrightnessDisplayID: CGDirectDisplayID?
     #if DEBUG
         private var testPresentationPoint: CGPoint?
     #endif
@@ -47,6 +48,7 @@ final class DialMenuController {
         func setTestPresentationPoint(_ point: CGPoint?) {
             testPresentationPoint = point
             if let panel, panel.isVisible {
+                positionedBrightnessDisplayID = nil
                 position(panel, around: targetPoint())
             }
         }
@@ -81,19 +83,28 @@ final class DialMenuController {
         if continuing, visibility.isPresented,
            case let .gauge(current) = visibility.hud, case let .gauge(next) = hud,
            case .volume = current.icon, case .volume = next.icon,
-           current.value == next.value, current.muted == next.muted {
+           current.value == next.value, current.muted == next.muted,
+           current.displayID == next.displayID {
             scheduleDismissal()
             return
         }
         visibility.hud = hud
-        if !continuing {
-            let panel = panel ?? makePanel()
+        let panel = panel ?? makePanel()
+        let displayID = hud.brightnessDisplayID
+        if DialMenuGeometry.shouldPositionBrightnessHUD(
+            on: displayID,
+            lastPositionedOn: positionedBrightnessDisplayID,
+            continuing: continuing
+        ), let displayID, let screen = screen(for: displayID) {
+            positionHUD(panel, on: screen)
+            positionedBrightnessDisplayID = displayID
+        } else if !continuing {
+            positionedBrightnessDisplayID = nil
             let point = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
-            let frame = screen?.visibleFrame ?? .zero
-            // Reserve the full menu footprint so expanding never pushes the stage upward.
-            let centerY = frame.minY + max(panel.frame.height / 2, Defaults[.dialMenuStageSize] / 2 + 48) + 24
-            position(panel, around: CGPoint(x: frame.midX, y: centerY))
+            positionHUD(panel, on: screen)
+        }
+        if !continuing {
             present(panel)
         } else if !visibility.isPresented {
             transitionTask?.cancel()
@@ -116,7 +127,7 @@ final class DialMenuController {
 
     private func scheduleDismissal() {
         guard !visibility.buttonDown else { return }
-        idleDeadline = .now + .milliseconds(700)
+        idleDeadline = .now + ActionHUDTiming.idle
         guard idleTask == nil else { return }
         idleTask = Task { [weak self] in
             while let deadline = self?.idleDeadline, deadline > .now {
@@ -134,7 +145,10 @@ final class DialMenuController {
         let target = targetPoint()
         let inPlace = visibility.hud != nil && panel.isVisible && panel.screen?.frame.contains(target) == true
         visibility.hud = nil
-        if !inPlace { position(panel, around: target) }
+        if !inPlace {
+            positionedBrightnessDisplayID = nil
+            position(panel, around: target)
+        }
         present(panel)
         cursorHider.start(tracking: panel, inset: DialMenuLayout.shadowPadding)
     }
@@ -174,6 +188,7 @@ final class DialMenuController {
         panel?.orderOut(nil)
         visibility.hud = nil
         anchor = nil
+        positionedBrightnessDisplayID = nil
     }
 
     private func makePanel() -> ActivePanel {
@@ -209,17 +224,33 @@ final class DialMenuController {
         panel.setContentSize(.init(width: size, height: size))
     }
 
-    private func position(_ panel: NSWindow, around target: CGPoint) {
+    private func positionHUD(_ panel: NSWindow, on screen: NSScreen?) {
+        let visibleFrame = screen?.visibleFrame ?? .zero
+        let target = DialMenuGeometry.hudTarget(
+            in: visibleFrame,
+            panelHeight: panel.frame.height,
+            stageSize: Defaults[.dialMenuStageSize]
+        )
+        position(panel, around: target, within: visibleFrame)
+    }
+
+    private func position(_ panel: NSWindow, around target: CGPoint, within visibleFrame: CGRect? = nil) {
         anchor = target
         let size = panel.frame.size
         let screen = NSScreen.screens.first(where: { $0.frame.contains(target) }) ?? NSScreen.main
-        let visibleFrame = screen?.visibleFrame ?? .zero
-        let proposed = CGPoint(x: target.x - size.width / 2, y: target.y - size.height / 2)
-        let origin = CGPoint(
-            x: min(max(proposed.x, visibleFrame.minX), visibleFrame.maxX - size.width),
-            y: min(max(proposed.y, visibleFrame.minY), visibleFrame.maxY - size.height)
-        )
+        let frame = visibleFrame ?? screen?.visibleFrame ?? .zero
+        let origin = DialMenuGeometry.clampedOrigin(around: target, size: size, within: frame)
+        guard panel.frame.origin != origin else { return }
         panel.setFrameOrigin(origin)
+    }
+
+    private func screen(for displayID: CGDirectDisplayID) -> NSScreen? {
+        NSScreen.screens.first { screen in
+            guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+                return false
+            }
+            return CGDirectDisplayID(number.uint32Value) == displayID
+        }
     }
 
     private func targetPoint() -> CGPoint {
@@ -228,5 +259,37 @@ final class DialMenuController {
         #endif
         if Defaults[.dialMenuAtCursor] { return NSEvent.mouseLocation }
         return NSScreen.main.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) } ?? NSEvent.mouseLocation
+    }
+}
+
+private extension ActionHUD {
+    var brightnessDisplayID: CGDirectDisplayID? {
+        guard case let .gauge(gauge) = self else { return nil }
+        return gauge.displayID
+    }
+}
+
+nonisolated extension DialMenuGeometry {
+    static func shouldPositionBrightnessHUD(
+        on displayID: CGDirectDisplayID?,
+        lastPositionedOn positionedDisplayID: CGDirectDisplayID?,
+        continuing: Bool
+    ) -> Bool {
+        guard let displayID else { return false }
+        return !continuing || displayID != positionedDisplayID
+    }
+
+    static func hudTarget(in visibleFrame: CGRect, panelHeight: CGFloat, stageSize: CGFloat) -> CGPoint {
+        // Reserve the full menu footprint so expanding never pushes the stage upward.
+        let centerY = visibleFrame.minY + max(panelHeight / 2, stageSize / 2 + 48) + 24
+        return CGPoint(x: visibleFrame.midX, y: centerY)
+    }
+
+    static func clampedOrigin(around target: CGPoint, size: CGSize, within visibleFrame: CGRect) -> CGPoint {
+        let proposed = CGPoint(x: target.x - size.width / 2, y: target.y - size.height / 2)
+        return CGPoint(
+            x: min(max(proposed.x, visibleFrame.minX), visibleFrame.maxX - size.width),
+            y: min(max(proposed.y, visibleFrame.minY), visibleFrame.maxY - size.height)
+        )
     }
 }

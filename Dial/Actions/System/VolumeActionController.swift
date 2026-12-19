@@ -117,6 +117,6 @@ private actor SystemVolumeMixer {
 extension LevelAdjustmentQueue where Feedback == VolumeFeedback {
     convenience init() {
         let mixer = SystemVolumeMixer()
-        self.init { batch, _ in await mixer.apply(batch) }
+        self.init { await mixer.apply($0) }
     }
 }

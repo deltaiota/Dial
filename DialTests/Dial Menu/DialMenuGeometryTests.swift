@@ -212,6 +212,50 @@ struct DialMenuGeometryTests {
         #expect(band.centerlineRadius + band.lineWidth / 2 == 95)
         #expect(band.centerlineRadius - band.lineWidth / 2 == 61)
     }
+
+    @Test func brightnessHUDUsesStableDisplayRouting() {
+        let firstDisplay: CGDirectDisplayID = 41
+        let secondDisplay: CGDirectDisplayID = 73
+
+        #expect(DialMenuGeometry.shouldPositionBrightnessHUD(
+            on: firstDisplay,
+            lastPositionedOn: nil,
+            continuing: false
+        ))
+        #expect(!DialMenuGeometry.shouldPositionBrightnessHUD(
+            on: firstDisplay,
+            lastPositionedOn: firstDisplay,
+            continuing: true
+        ))
+        #expect(DialMenuGeometry.shouldPositionBrightnessHUD(
+            on: secondDisplay,
+            lastPositionedOn: firstDisplay,
+            continuing: true
+        ))
+        #expect(!DialMenuGeometry.shouldPositionBrightnessHUD(
+            on: nil,
+            lastPositionedOn: firstDisplay,
+            continuing: true
+        ))
+    }
+
+    @Test func hudGeometryUsesNegativeVisibleFrameAndClampsToItsEdges() {
+        let visibleFrame = CGRect(x: -1920, y: -1080, width: 1920, height: 1055)
+        let size = CGSize(width: 224, height: 224)
+        let target = DialMenuGeometry.hudTarget(in: visibleFrame, panelHeight: size.height, stageSize: 112)
+
+        #expect(target == CGPoint(x: -960, y: -944))
+        #expect(DialMenuGeometry.clampedOrigin(
+            around: CGPoint(x: -2000, y: -1200),
+            size: size,
+            within: visibleFrame
+        ) == CGPoint(x: -1920, y: -1080))
+        #expect(DialMenuGeometry.clampedOrigin(
+            around: CGPoint(x: 100, y: 100),
+            size: size,
+            within: visibleFrame
+        ) == CGPoint(x: -224, y: -249))
+    }
 }
 
 @MainActor

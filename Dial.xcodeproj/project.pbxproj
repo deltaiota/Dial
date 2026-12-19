@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A95324A2D7701F84F55DDC0 /* AppleSiliconDDC in Frameworks */ = {isa = PBXBuildFile; productRef = 5A95324A2D7701F84F55DDC1 /* AppleSiliconDDC */; };
 		2FF130B2F8E57633BE94FDC4 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 95014DB7C14D480936F5EFD6 /* DialAdapterKit */; };
 		30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 8B239E328E2E101E6F0DE018 /* Luminare */; };
 		648AAB1F9FAF7C8485111E28 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = 3385781DD5862009470A61AA /* Defaults */; };
@@ -69,6 +70,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A95324A2D7701F84F55DDC0 /* AppleSiliconDDC in Frameworks */,
 				648AAB1F9FAF7C8485111E28 /* Defaults in Frameworks */,
 				B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */,
 				30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */,
@@ -137,6 +139,7 @@
 			);
 			name = Dial;
 			packageProductDependencies = (
+				5A95324A2D7701F84F55DDC1 /* AppleSiliconDDC */,
 				3385781DD5862009470A61AA /* Defaults */,
 				BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */,
 				8B239E328E2E101E6F0DE018 /* Luminare */,
@@ -192,6 +195,7 @@
 			mainGroup = DB8A80B7EEF1CBFA48D3B081;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				5A95324A2D7701F84F55DDC2 /* XCRemoteSwiftPackageReference "AppleSiliconDDC" */,
 				45EAEB82AE7A390A094FFDF8 /* XCRemoteSwiftPackageReference "Defaults" */,
 				25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */,
 				D532AAFABABA7625983974D1 /* XCRemoteSwiftPackageReference "Luminare" */,
@@ -514,6 +518,14 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		5A95324A2D7701F84F55DDC2 /* XCRemoteSwiftPackageReference "AppleSiliconDDC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/waydabber/AppleSiliconDDC.git";
+			requirement = {
+				kind = revision;
+				revision = 67ff964ab8123d9d35fadf7d8e1a7c677d31da14;
+			};
+		};
 		1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/SFSafeSymbols/SFSafeSymbols";
@@ -557,6 +569,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		5A95324A2D7701F84F55DDC1 /* AppleSiliconDDC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A95324A2D7701F84F55DDC2 /* XCRemoteSwiftPackageReference "AppleSiliconDDC" */;
+			productName = AppleSiliconDDC;
+		};
 		227DE15CB72E9789BE891AF2 /* DialAdapterKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DialAdapterKit;

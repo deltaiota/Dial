@@ -62,7 +62,9 @@ Start with explicit shortcuts, per-action detents and proportional brush adjustm
 
 ## Action HUD
 
-Volume and brightness share a rate-limited [level adjustment queue](Dial/Actions/System/LevelAdjustmentQueue.swift). Brightness prefers the main display, then an active built-in panel with native readback. Never fall through to brightness keys after a successful native adjustment in the same turn. Adjust Under Cursor pins both a hit and a miss until release, cancellation or the free-turn idle deadline; do not search neighboring controls.
+[Brightness](Dial/Actions/System/BrightnessAdjustment.swift) snapshots the target at the first turn, not at HUD presentation. A named display is saved by UUID. Use native DisplayServices first, then [AppleSiliconDDC](https://github.com/waydabber/AppleSiliconDDC) (MIT, Istvan T.) for uniquely matched external monitors. Match the actual framebuffer path and product, never enumeration order. Query VCP 0x10 using two request cycles for panels that otherwise reply NULL. Coalesce hardware writes to the latest target while the HUD follows input; verify actual levels after idle. Never send a disconnected external display’s input to the built-in screen. All Displays applies relative changes, not a common absolute level.
+
+Adjust Under Cursor pins both a hit and a miss until release, cancellation or the free-turn idle deadline; do not search neighboring controls.
 
 Drive gauge visibility from live rotation, not just successful output updates. A missing readback is not a dismissal. [Volume](Dial/Actions/System/VolumeActionController.swift) serializes Core Audio calls off the main actor and folds a burst into one write per 1/60 s. Apply limits in input order so the first reverse tick immediately leaves a boundary. A real cancellation invalidates pending writes and late feedback.
 

@@ -1,6 +1,11 @@
+import CoreGraphics
 import DialAdapterKit
 import Foundation
 import SFSafeSymbols
+
+nonisolated enum ActionHUDTiming {
+    static let idle: Duration = .milliseconds(700)
+}
 
 enum ActionHUD {
     case gauge(ActionGauge)
@@ -84,6 +89,7 @@ struct ActionGauge {
 
     var readout: String?
     var label: String?
+    var displayID: CGDirectDisplayID?
     enum Style { case progress, remaining, position, bipolar }
     var style: Style = .progress
     var readoutSamples: DialAdapterOutput.ReadoutSamples?

@@ -43,16 +43,21 @@ final class HIDDeviceManager: @unchecked Sendable {
             else { return nil }
             return SurfaceDialReport.Resolution(rawValue: units)
         }()
-
-        private let liveResolution: SurfaceDialReport.Resolution = inspectionResolution ?? .tenths
-    #else
-        private let liveResolution: SurfaceDialReport.Resolution = .tenths
     #endif
+
+    private static var initialPolicy: HIDResolutionPolicy {
+        #if DEBUG
+            HIDResolutionPolicy(fixed: inspectionResolution)
+        #else
+            HIDResolutionPolicy()
+        #endif
+    }
 
     var eventHandler: (@Sendable (Event) -> Void)?
 
     private let queue = DispatchQueue(label: "d.iota.Dial.hid", qos: .userInteractive)
-    private var parser = SurfaceDialReportParser(resolution: .tenths)
+    private var resolutionPolicy = HIDDeviceManager.initialPolicy
+    private var parser = SurfaceDialReportParser()
     private let serialNumber: String?
 
     init(serialNumber: String? = nil) {
@@ -94,6 +99,7 @@ final class HIDDeviceManager: @unchecked Sendable {
 
         private func startSimulator(at url: URL) {
             do {
+                let parser = SurfaceDialReportParser(resolution: .tenths)
                 listener = try DialSimulatorIPC.Listener(url: url, queue: queue) { [weak self] peer in
                     guard let self, simulator == nil else { return peer.close() }
                     simulator = peer
@@ -159,6 +165,14 @@ final class HIDDeviceManager: @unchecked Sendable {
         if manager == nil {
             restartAfterCancellation = false
             startOnQueue()
+        }
+    }
+
+    func setMenuActive(_ active: Bool) {
+        queue.async { [weak self] in
+            guard let self, isRunning, device != nil else { return }
+            resolutionPolicy.setMenuActive(active)
+            flushResolution()
         }
     }
 
@@ -261,7 +275,8 @@ final class HIDDeviceManager: @unchecked Sendable {
                 restartOnQueue()
             }
         }
-        submit(.configure(liveResolution), to: device)
+        parser.resolution = resolutionPolicy.target
+        submit(.configure(resolutionPolicy.target), to: device)
     }
 
     fileprivate func didRemove(_ device: IOHIDDevice) {
@@ -280,7 +295,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         feedback = HapticPlayback()
         cancelRotationCheck()
         rotationStream = RotationStreamHealth()
-        parser.resolution = .tenths
+        resolutionPolicy = Self.initialPolicy
         #if DEBUG
             finishSample(reason: "disconnected", at: .now)
             inputCount = 0
@@ -316,8 +331,11 @@ final class HIDDeviceManager: @unchecked Sendable {
             motionSample.record(parsed, at: now)
             if motionSample.touchEnded { finishSample(reason: "touch-cleared", at: now) }
         #endif
-        rotationStream.record(parsed, at: now, delayed: parsed.isDelayed(at: mach_absolute_time()))
+        let delayed = parsed.isDelayed(at: mach_absolute_time())
+        resolutionPolicy.record(parsed, delayed: delayed)
+        rotationStream.record(parsed, at: now, delayed: delayed)
         checkRotation(at: now)
+        flushResolution()
     }
 
     #if DEBUG
@@ -357,7 +375,14 @@ final class HIDDeviceManager: @unchecked Sendable {
             finishSample(reason: reason.rawValue, at: now)
         #endif
         logger.notice("Cycling Dial resolution: \(reason.rawValue, privacy: .public)")
-        submit(.resetResolution(liveResolution == .tenths ? .degrees : .tenths), to: device)
+        submit(.resetResolution(parser.resolution == .degrees ? .twoDegrees : .degrees), to: device)
+    }
+
+    /// Reconcile the latest target after each write, including a release during an in-flight shift.
+    private func flushResolution() {
+        let target = resolutionPolicy.target
+        guard target != parser.resolution, pendingWrite == nil, let device else { return }
+        submit(.adjustResolution(target), to: device)
     }
 
     private func deliver(_ report: SurfaceDialReport) {
@@ -446,8 +471,20 @@ final class HIDDeviceManager: @unchecked Sendable {
         case let .resetResolution(temporary):
             // Even a timed-out write may have reached the device. Always restore the live scale.
             if result == kIOReturnSuccess { parser.resolution = temporary }
-            submit(.restoreResolution(liveResolution), to: device)
+            submit(.restoreResolution(resolutionPolicy.target), to: device)
             return
+        case let .adjustResolution(resolution):
+            guard result == kIOReturnSuccess else {
+                // The device might have accepted a timed-out write. Reassert a known scale once.
+                logger.error("Adaptive resolution failed: \(result); restoring normal scale")
+                resolutionPolicy.suspendUntilReconnect()
+                submit(.restoreResolution(resolutionPolicy.target), to: device)
+                return
+            }
+            parser.resolution = resolution
+            #if DEBUG
+                logger.notice("Dial menu resolution: \(resolution.rawValue, privacy: .public) units/turn")
+            #endif
         case let .configure(resolution), let .restoreResolution(resolution):
             guard result == kIOReturnSuccess else {
                 clearDevice()
@@ -460,6 +497,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
         if isRunning {
             checkRotation(at: .now)
+            flushResolution()
             flushFeedback()
         }
     }

@@ -150,6 +150,12 @@ final class DialController {
     #endif
 
     private func handle(_ gesture: DialGesture) {
+        // Only the live recognizer reaches this point. Replaying a menu must not retune hardware.
+        switch gesture {
+        case .menuBegan where !router.actions.isEmpty: device.setMenuActive(true)
+        case .menuCommitted, .cancelled: device.setMenuActive(false)
+        default: break
+        }
         #if DEBUG
             if let debugCapture {
                 if !debugCapture.isReplaying { debugCapture.record(gesture) }

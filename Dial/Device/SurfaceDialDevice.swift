@@ -72,6 +72,10 @@ final class SurfaceDialDevice {
         manager.restart()
     }
 
+    func setMenuActive(_ active: Bool) {
+        manager.setMenuActive(active)
+    }
+
     func playSteppedHaptic(repetitions: UInt8 = 1) {
         manager.playSteppedHaptic(repetitions: repetitions)
     }

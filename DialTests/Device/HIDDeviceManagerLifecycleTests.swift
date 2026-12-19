@@ -60,6 +60,8 @@ struct HIDDeviceManagerLifecycleTests {
         let wholeDegrees = HIDReportWrite.Request.configure(.degrees).bytes
         #expect(wholeDegrees == [1, 104, 1, 0, 0, 5, 80, 0])
         #expect(HIDReportWrite.Request.restoreResolution(.degrees).bytes == wholeDegrees)
+        #expect(HIDReportWrite.Request.adjustResolution(.twoDegrees).bytes == [1, 180, 0, 0, 0, 5, 80, 0])
+        #expect(HIDReportWrite.Request.adjustResolution(.degrees).bytes == wholeDegrees)
         #expect(continuousRotation == [0x01, 0x00, 0x04, 0x00, 0x00])
         #expect(steppedPulse == [0x01, 0x00, 0x03, 0x00, 0x00])
         #expect(stoppedRotation == [0x01, 0x00, 0x02, 0x00, 0x00])

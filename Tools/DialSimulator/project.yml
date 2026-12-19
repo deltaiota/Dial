@@ -16,6 +16,7 @@ targets:
       - ../../Dial/Debug/HIDMotionSample.swift
       - ../../Dial/Device/HIDDeviceManager.swift
       - ../../Dial/Device/HIDFeedback.swift
+      - ../../Dial/Device/HIDResolutionPolicy.swift
       - ../../Dial/Device/SurfaceDialReport.swift
       - ../../Dial/Device/SurfaceDialReportParser.swift
     settings:

@@ -152,6 +152,30 @@
             #expect(output.suffix(3) == [.menuBegan, .menuChanged(delta: 1), .menuCommitted])
         }
 
+        @Test func menuRetainsPartialDetentsAcrossResolutionChangesAndReversal() async throws {
+            let recognizer = DialGestureRecognizer(configuration: .init(
+                pressHoldDelay: .milliseconds(5), menuHoldDelay: .milliseconds(15)
+            ))
+            recognizer.menuActionCountProvider = { 8 }
+            recognizer.menuSensitivityProvider = { 1 }
+            let source = SurfaceDialDevice(directionReversedProvider: { false })
+            var steps: [Int] = []
+            let player = DialInputReplay(recognizer: recognizer, source: source, onReport: { _ in }) { gesture in
+                if case let .menuChanged(delta) = gesture { steps.append(delta) }
+            }
+            // 43° + 2° crosses the first slot. Reverse 44° + 1° to land back at the origin.
+            try await player.play(.init(frames: [
+                .init(offsetUS: 0, bytes: [1, 1, 0, 0], unitsPerTurn: .degrees),
+                .init(offsetUS: 100_000, bytes: [1, 1, 43, 0], unitsPerTurn: .degrees),
+                .init(offsetUS: 110_000, bytes: [1, 1, 1, 0], unitsPerTurn: .twoDegrees),
+                .init(offsetUS: 120_000, bytes: [1, 1, 234, 255], unitsPerTurn: .twoDegrees),
+                .init(offsetUS: 130_000, bytes: [1, 1, 255, 255], unitsPerTurn: .degrees),
+                .init(offsetUS: 140_000, bytes: [1, 0, 0, 0], unitsPerTurn: .degrees)
+            ]))
+            #expect(steps == [1, -1])
+            #expect(source.physicalRotationDegrees == 0)
+        }
+
         @Test func inspectorIgnoresLiveInputWhileReplayingAndRestoresItOnStop() throws {
             let model = DialInputInspectorModel()
             let live = try SurfaceDialReportParser().parse(Data([1, 0, 99, 0]))

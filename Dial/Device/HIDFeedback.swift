@@ -26,7 +26,7 @@ struct HapticPlayback {
         }
     }
 
-    /// Native smooth mode: no automatic detents, 5 s cutoff, 80 ms retrigger period.
+    /// Simulator packets always use tenths, even when replaying a variable-resolution recording.
     static let configuration = feature(.tenths)
 
     static func feature(_ resolution: SurfaceDialReport.Resolution, stopPlayback: Bool = false) -> [UInt8] {
@@ -85,13 +85,15 @@ struct HapticPlayback {
 final class HIDReportWrite: @unchecked Sendable {
     enum Request {
         case configure(SurfaceDialReport.Resolution)
+        case adjustResolution(SurfaceDialReport.Resolution)
         case resetResolution(SurfaceDialReport.Resolution)
         case restoreResolution(SurfaceDialReport.Resolution)
         case feedback(HapticPlayback.Command)
 
         var bytes: [UInt8] {
             switch self {
-            case let .configure(resolution), let .restoreResolution(resolution): HapticPlayback.feature(resolution)
+            case let .configure(resolution), let .adjustResolution(resolution), let .restoreResolution(resolution):
+                HapticPlayback.feature(resolution)
             case let .resetResolution(resolution): HapticPlayback.feature(resolution, stopPlayback: true)
             case let .feedback(command): command.bytes
             }

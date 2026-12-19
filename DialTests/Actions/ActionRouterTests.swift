@@ -150,6 +150,52 @@ struct ActionRouterTests {
         #expect(router.currentAction?.id == id)
     }
 
+    @Test func focusChangeDoesNotRedirectAnOrdinaryTurnToAnotherAction() async throws {
+        Defaults[.globalHapticsEnabled] = false
+        var inert = try #require(SystemActionCatalog.defaults.first)
+        inert.kind = .keyboard(.init())
+        let switcher = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        var tabs = 0
+        let controller = ApplicationsActionController(postKey: { key, _ in
+            if key == 0x30 { tabs += 1 }
+        }, postModifier: { _, _, _ in })
+        let router = ActionRouter(systemExecutor: .init(applications: controller))
+        router.setStepsPerRotation(8)
+        router.updateProfile(.init(actions: [inert], activeIDs: [inert.id], mediaDestination: .automatic), for: "drawing")
+        router.updateProfile(.init(actions: [switcher], activeIDs: [switcher.id], mediaDestination: .automatic), for: "browser")
+        router.applicationDidChange(to: "drawing")
+        router.handle(.rotation(delta: 20, velocity: 0))
+        router.applicationDidChange(to: "browser")
+        router.handle(.rotation(delta: 90, velocity: 0))
+        #expect(tabs == 0)
+        for _ in 0 ..< 100 where router.activeApplicationBundleIdentifier != "browser" {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try #require(router.currentAction?.id == switcher.id)
+        router.handle(.rotation(delta: 45, velocity: 0))
+        #expect(tabs == 1)
+        router.handle(.cancelled)
+    }
+
+    @Test func profileRefreshWaitsUntilReleaseAndKeepsExplicitSelection() throws {
+        Defaults[.globalHapticsEnabled] = false
+        var inert = try #require(SystemActionCatalog.defaults.first)
+        inert.kind = .keyboard(.init())
+        let other = try #require(SystemActionCatalog.defaults.first { $0.id != inert.id })
+        let router = ActionRouter()
+        var profile = ActionProfile(actions: [inert, other], activeIDs: [inert.id, other.id], mediaDestination: .automatic)
+        router.updateProfile(profile, for: "drawing")
+        router.applicationDidChange(to: "drawing")
+        router.selectAction(id: inert.id)
+        router.handle(.pressRotation(delta: 45, velocity: 0))
+        profile.activeIDs.reverse()
+        router.updateProfile(profile, for: "drawing")
+        #expect(router.selectedIndex == 0)
+        router.handle(.interactionEnded)
+        #expect(router.selectedIndex == 1)
+        #expect(router.currentAction?.id == inert.id)
+    }
+
     @Test func applicationTurnFinishesOnTheLastFrontmostProfile() async throws {
         Defaults[.globalHapticsEnabled] = false
         let switcher = SystemActionCatalog.missionControlID

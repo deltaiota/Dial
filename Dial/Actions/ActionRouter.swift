@@ -26,11 +26,15 @@ final class ActionRouter {
     private var needsResolution = false
     @ObservationIgnored private var menuFeedback = MenuDetentFeedback()
     @ObservationIgnored private var menuStartPosition = 0
-    @ObservationIgnored private lazy var applicationTurn = RotationSession<Void> { [weak self] in
+    private enum TurnOwner { case action, appSwitcher }
+    @ObservationIgnored private var interruptedTurn = false
+    @ObservationIgnored private lazy var turn = RotationSession<TurnOwner> { [weak self] _ in
+        self?.interruptedTurn = false
         self?.applyFrontmostApplication()
     }
 
-    var keepsApplicationContext: Bool { menuIsPresented || applicationTurn.context != nil }
+    /// Only the menu and the app switcher may consume input after a focus change.
+    var keepsApplicationContext: Bool { menuIsPresented || turn.context == .appSwitcher }
 
     private let systemExecutor: SystemActionExecutor
     private let adapterExecutor: AdapterActionExecutor
@@ -68,10 +72,19 @@ final class ActionRouter {
     }
 
     func applicationDidChange(to bundleIdentifier: String?) {
+        frontmostIdentifier = bundleIdentifier
+        if turn.context == .action {
+            guard !interruptedTurn else { return }
+            interruptedTurn = true
+            inputTransformer.reset()
+            adapterExecutor.endSession(cancelled: true)
+            systemExecutor.cancelAll()
+            presentation?.showHUD(nil)
+            return
+        }
         if bundleIdentifier == activeApplicationBundleIdentifier, case .adapter = currentAction?.kind {
             adapterExecutor.endSession()
         }
-        frontmostIdentifier = bundleIdentifier
         applyFrontmostApplication()
     }
 
@@ -88,7 +101,7 @@ final class ActionRouter {
     }
 
     func buttonChanged(pressed: Bool) {
-        if pressed { applicationTurn.finish() }
+        if pressed { turn.finish() }
         systemExecutor.media.finishTurn()
         presentation?.buttonChanged(pressed: pressed)
     }
@@ -109,6 +122,7 @@ final class ActionRouter {
 
         func setHUDTesting(_ enabled: Bool) {
             guard enabled != isTestingHUD else { return }
+            turn.finish()
             hudTestAdapter = enabled ? HUDTestAdapter() : nil
             if let hudTestAdapter {
                 actions = hudTestAdapter.actions
@@ -127,20 +141,23 @@ final class ActionRouter {
     #endif
 
     func handle(_ gesture: DialGesture) {
-        // A free turn has no release report. Keep Command-Tab on the original profile until idle.
-        if case .missionControl = currentAction?.kind, let rotation = gesture.rotation {
-            applicationTurn.update(pressed: rotation.isPressed) {}
+        if let rotation = gesture.rotation {
+            _ = turn.update(pressed: rotation.isPressed) {
+                if case .missionControl = currentAction?.kind { return .appSwitcher }
+                return .action
+            }
+            guard !interruptedTurn else { return }
         }
         defer {
             switch gesture {
-            case .interactionEnded: applicationTurn.finish()
+            case .interactionEnded: turn.finish()
             case .cancelled, .menuCommitted: applyFrontmostApplication()
             default: break
             }
         }
         switch gesture {
         case .menuBegan:
-            applicationTurn.finish()
+            turn.finish()
             guard !actions.isEmpty else { return }
             inputTransformer.reset()
             menuFeedback = MenuDetentFeedback()
@@ -165,7 +182,8 @@ final class ActionRouter {
             else { return }
             device.playSteppedHaptic()
         case .cancelled:
-            applicationTurn.cancel()
+            turn.cancel()
+            interruptedTurn = false
             if menuIsPresented, !actions.isEmpty {
                 selectionPosition = menuStartPosition
                 selectedIndex = (selectionPosition % actions.count + actions.count) % actions.count
@@ -217,6 +235,7 @@ final class ActionRouter {
     }
 
     func selectAction(id: UUID) {
+        turn.finish()
         guard let index = actions.firstIndex(where: { $0.id == id }) else { return }
         presentation?.showHUD(nil)
         adapterExecutor.endSession()
@@ -259,7 +278,7 @@ final class ActionRouter {
         #if DEBUG
             guard !isTestingHUD else { return }
         #endif
-        needsResolution = keepsApplicationContext
+        needsResolution = menuIsPresented || turn.context != nil
         guard !needsResolution else { return }
         let previousAction = currentAction
         let profile = profiles.profile(for: activeApplicationBundleIdentifier)

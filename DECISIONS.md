@@ -18,6 +18,10 @@ A rotation-rate burst of zeroes can outlast a turn or end in silence. Schedule a
 
 Use the Dial’s [native smooth mode](https://github.com/torvalds/linux/blob/master/samples/hid/hid_surface_dial.c) at 3600 units per turn. The physical meter and menu keep tenths of a degree. Adapter gestures accumulate whole degrees without rounding individual reports. Stepped actions request feedback only when a software detent fires; disabling haptics never changes the step size.
 
+On the 045E:091B BLE Dial, Feature 1 accepts separate resolution and [automatic waveform](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/radial-controller-feature-reports) fields. With 12 units and auto-click (ordinal 3), a physical turn produced 12 tactile clicks and twelve one-unit motion reports, with no intervening angles. A readback at 3600 with auto-click is not proof of useful tactile spacing. Keep automatic feedback off in normal use. A pressed sweep can also return a high-rate zero tail without any manual feedback writes.
+
+Treat `Digitizer/Touch` as a raw bit, independent of the button. It changes off-screen; the BLE descriptor declares X and Y maxima of zero and the observed position bytes are constant. Do not infer hand presence, screen contact, a gesture boundary or a control target from it.
+
 ## Distinguish Clicks, Holds and Turns
 
 [Gesture recognition](Dial/Gestures/DialGestureRecognizer.swift) uses the selected action’s click policy. A single-click action can fire immediately. When single and double clicks are exclusive, the recognizer defers the first click rather than firing it and trying to undo it. An additive double click keeps the first action.
@@ -38,6 +42,18 @@ Debug Dial can opt into a single local simulator connection instead of opening B
 
 Applications share the global list until given a profile, an independent copy including disabled actions and their settings. An empty profile deliberately enables nothing. Each application remembers its own last committed action, even without a profile. A temporary fallback never overwrites that choice. During menu selection or an Applications turn, keep the original context until commit, release or idle, then switch silently to the latest foreground application.
 
+### Interaction contract
+
+The profile answers **what is available**, the user chooses **what to do**, and each turn binds **one target**. A menu is a snapshot: highlight is provisional until release, cancellation restores the original selection, and pending profile changes wait. During an ordinary turn, a foreground change cancels output and discards the remaining rotation until idle or a new press. Applications is the exception because changing focus is its purpose.
+
+Future adaptive actions must be explicit, stable menu items, not automatic routing rules:
+
+- A fixed action ignores pointer, pen and tool changes. Hover must never select, reorder or insert an action.
+- **Adjust Under Cursor** resolves a compatible control under the pointer at the start of the turn. Leaving the control does not retarget the turn. Moving the HUD does not change what it controls.
+- **Contextual Tool** resolves the selected app tool or parameter through the adapter at the start of the turn, not by pointer proximity. Show the resolved target in the HUD. If no safe target exists or it disappears, stop without falling through to a different command. Resolve again on the next turn.
+
+Start with explicit shortcuts, per-action detents and proportional brush adjustment. Pointer adjustment needs writable accessibility controls; contextual tools need adapter-reported state and stable target identity. Resolve landmark feedback depends on real marker and cut positions, not estimated playhead data. Pen-relative placement is independent of target selection; in-stroke adjustment requires a live brush-engine parameter.
+
 [Action input](Dial/Actions/ActionInputTransformer.swift) is separate from menu navigation. Continuous actions use sensitivity and carry fractional movement between reports. Stepped actions use detents per rotation. Reversing direction twice cancels out: the device setting applies first, then the Actions and individual action settings. The latter two don’t reverse the menu. Action feedback requires both the global and per-action haptic settings.
 
 ## Action HUD
@@ -49,6 +65,8 @@ The host draws action feedback and the menu on the same glass stage. Bounded val
 In Debug, **Action HUD** in the Input Inspector previews the components with the slider, live reports or replay. **Compare** freezes the original color in a separate circle below the current one. Choose HSB, sRGB, CIE L*a*b* or XYZ and a channel to edit. Hue wraps; other channels stop at their limits. **Alpha** adds an opacity channel without resetting transparency when hidden. Previewing doesn't send commands; **Run Actions** still explicitly opts into real execution.
 
 The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom. Two to eight items divide the full circle equally. Nine to 24 show the selected item and three neighbors on either side, wrapping in both directions. One smaller, faded icon on each side frames the empty portal. It never takes an extra step to cross the portal.
+
+**P3 — sub-detent motion.** Use the unused fraction of a step to pull the selection fan (or action ring) a short distance with diminishing gain. Keep the opposite layer fixed. Reverse along the same path. Only a crossed detent changes the selection and qualifies for a haptic; release settles on the last crossed step. Keep the mechanical threshold, feedback rate limit and reduced-motion behavior independent of the visual offset.
 
 Use a selector for named choices. Unlabeled steps wrap on a full ring or stop at the ends of a 270° arc. The same arc shows a bounded position, elapsed progress or remaining progress without changing the reported value. A free rotation turns the scale around an upright symbol, with no implied bounds or count.
 

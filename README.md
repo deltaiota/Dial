@@ -19,6 +19,8 @@ Dial remembers the last action you selected in each app. To customize an app’s
 
 Hold the dial still until the circular menu appears. Turn to highlight an action, then release to select it. Turning **before** the menu opens sends a press-and-turn gesture instead. Change the delay in **General → Gesture Recognition**.
 
+If another app takes focus during a turn, pause briefly before turning to control it. Dial won’t send the rest of the turn to the new app. The Applications action intentionally keeps switching until you stop.
+
 | Action | Turn | Click |
 | --- | --- | --- |
 | Scroll | Scroll vertically, or hold and turn to scroll horizontally | Middle click |
@@ -73,7 +75,9 @@ For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleC
 
 1. In Debug Dial, turn on **About → Use Dial Simulator** or launch with `--dial-simulator`. This replaces physical input for this session. Simulator input runs real actions by default. Turn on **Use Debug Actions** to try the HUD with simulated or physical input without running commands. Open Input Inspector to observe gestures only.
 2. Run `cd Tools/DialSimulator && xcodegen generate`, then run the **DialSimulator** scheme. No Virtual HID approval is needed. Drag around the rim or scroll to rotate. Click or hold the center; drag sideways while pressing to turn. Select a preset or open a recording and press **Play**. The haptic indicator shows the reports Dial sends back, not a physical vibration.
-3. For automation, disconnect the panel first. Run `DialSimulator.app/Contents/MacOS/DialSimulator ipc pressTurn` with any preset or recording path. `inspect` prints packets offline. Switch off **Use Dial Simulator** to return to hardware.
+3. For automation, disconnect the panel first. Run `DialSimulator.app/Contents/MacOS/DialSimulator ipc pressTurn` with any preset or recording path. Switch off **Use Dial Simulator** to return to hardware.
+
+Use `inspect recording.json` to see the original Touch bit and position bytes alongside rotation normalized to tenths of a degree. `analyze recording.json` summarizes motion segments offline: `tenths` is signed net movement, `travel` is total movement in tenths, and `touch` counts reports with the bit set, not finger taps. Debug Dial’s `Dial sample:` log in the HID category also counts feedback writes. Recordings contain input only.
 
 The separate CoreHID commands (`send`, `verify`, `descriptor`) do not participate in IPC. Creating a system device still requires [Virtual HID](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.hid.virtual.device) authorization and signing with `DialSimulator.entitlements`.
 

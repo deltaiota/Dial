@@ -71,6 +71,8 @@ For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleC
 {"version":1,"frames":[{"offsetUS":0,"bytes":[1,0,211,255]}]}
 ```
 
+To compare reporting rates, launch Debug Dial with `--dial-inspect-resolution 360` (120, 180, 360 or 3600 units per turn). It opens the inspector and verifies the device setting with automatic feedback off. Turn one full circle at each speed, pausing at least three seconds between turns. Compare `tenths` in the HID `Dial sample:` logs, not gesture counts. Relaunch without the flag to restore normal precision.
+
 ### Virtual Dial
 
 1. In Debug Dial, turn on **About → Use Dial Simulator** or launch with `--dial-simulator`. This replaces physical input for this session. Simulator input runs real actions by default. Turn on **Use Debug Actions** to try the HUD with simulated or physical input without running commands. Open Input Inspector to observe gestures only.

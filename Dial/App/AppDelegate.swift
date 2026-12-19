@@ -74,6 +74,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ActionRouter.shared.reloadActions()
         }
         AdapterRegistry.shared.start()
+        #if DEBUG
+            if HIDDeviceManager.inspectionResolution != nil {
+                DialInputInspectorController.shared.show()
+                return
+            }
+        #endif
         if LaunchAtLogin.wasLaunchedAtLogin {
             SettingsWindowManager.shared.close()
         } else {

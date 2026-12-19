@@ -35,6 +35,20 @@ final class HIDDeviceManager: @unchecked Sendable {
     static let vendorID = 0x045E
     static let productID = 0x091B
 
+    #if DEBUG
+        static let inspectionResolution: SurfaceDialReport.Resolution? = {
+            let arguments = CommandLine.arguments
+            guard let index = arguments.firstIndex(of: "--dial-inspect-resolution"),
+                  let value = arguments.dropFirst(index + 1).first, let units = Int(value)
+            else { return nil }
+            return SurfaceDialReport.Resolution(rawValue: units)
+        }()
+
+        private let liveResolution: SurfaceDialReport.Resolution = inspectionResolution ?? .tenths
+    #else
+        private let liveResolution: SurfaceDialReport.Resolution = .tenths
+    #endif
+
     var eventHandler: (@Sendable (Event) -> Void)?
 
     private let queue = DispatchQueue(label: "d.iota.Dial.hid", qos: .userInteractive)
@@ -247,7 +261,7 @@ final class HIDDeviceManager: @unchecked Sendable {
                 restartOnQueue()
             }
         }
-        submit(.configure, to: device)
+        submit(.configure(liveResolution), to: device)
     }
 
     fileprivate func didRemove(_ device: IOHIDDevice) {
@@ -343,7 +357,7 @@ final class HIDDeviceManager: @unchecked Sendable {
             finishSample(reason: reason.rawValue, at: now)
         #endif
         logger.notice("Cycling Dial resolution: \(reason.rawValue, privacy: .public)")
-        submit(.resetResolution, to: device)
+        submit(.resetResolution(liveResolution == .tenths ? .degrees : .tenths), to: device)
     }
 
     private func deliver(_ report: SurfaceDialReport) {
@@ -429,19 +443,19 @@ final class HIDDeviceManager: @unchecked Sendable {
                     logger.notice("Dial feedback: \(String(describing: command), privacy: .public)")
                 }
             #endif
-        case .resetResolution:
+        case let .resetResolution(temporary):
             // Even a timed-out write may have reached the device. Always restore the live scale.
-            if result == kIOReturnSuccess { parser.resolution = .degrees }
-            submit(.restoreResolution, to: device)
+            if result == kIOReturnSuccess { parser.resolution = temporary }
+            submit(.restoreResolution(liveResolution), to: device)
             return
-        case .configure, .restoreResolution:
+        case let .configure(resolution), let .restoreResolution(resolution):
             guard result == kIOReturnSuccess else {
                 clearDevice()
                 handleFailure(.featureReport, result)
                 return
             }
-            parser.resolution = .tenths
-            logger.notice("Surface Dial configured: 3600 units/turn")
+            parser.resolution = resolution
+            logger.notice("Surface Dial configured: \(resolution.rawValue, privacy: .public) units/turn")
             if case .configure = write.request { eventHandler?(.connected(identity(for: device))) }
         }
         if isRunning {

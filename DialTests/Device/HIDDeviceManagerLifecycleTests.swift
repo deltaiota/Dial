@@ -55,8 +55,11 @@ struct HIDDeviceManagerLifecycleTests {
 
         #expect(Int(rotation[1]) | (Int(rotation[2]) << 8) == 3600)
         #expect(rotation[4] == 0)
-        #expect(HIDReportWrite.Request.resetResolution.bytes == [1, 104, 1, 0, 2, 5, 80, 0])
-        #expect(HIDReportWrite.Request.restoreResolution.bytes == rotation)
+        #expect(HIDReportWrite.Request.resetResolution(.degrees).bytes == [1, 104, 1, 0, 2, 5, 80, 0])
+        #expect(HIDReportWrite.Request.restoreResolution(.tenths).bytes == rotation)
+        let wholeDegrees = HIDReportWrite.Request.configure(.degrees).bytes
+        #expect(wholeDegrees == [1, 104, 1, 0, 0, 5, 80, 0])
+        #expect(HIDReportWrite.Request.restoreResolution(.degrees).bytes == wholeDegrees)
         #expect(continuousRotation == [0x01, 0x00, 0x04, 0x00, 0x00])
         #expect(steppedPulse == [0x01, 0x00, 0x03, 0x00, 0x00])
         #expect(stoppedRotation == [0x01, 0x00, 0x02, 0x00, 0x00])
@@ -255,6 +258,8 @@ struct HIDDeviceManagerLifecycleTests {
             #expect(result.contains("feedbackWrites=1"))
             let press = try parser.parse(Data([1, 1, 0, 0]))
             let release = try parser.parse(Data([1, 0, 0, 0]))
+            let coarse = try SurfaceDialReportParser().parse(Data([1, 1, 1, 0]))
+            #expect(sample.boundary(before: coarse, at: start + .milliseconds(60)) == "resolution")
             #expect(sample.boundary(before: release, at: start + .milliseconds(60)) == "button")
             #expect(sample.boundary(before: press, at: start + .seconds(4)) == "idle")
             sample.record(press, at: start + .milliseconds(60))

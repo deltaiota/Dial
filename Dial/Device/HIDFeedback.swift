@@ -29,9 +29,9 @@ struct HapticPlayback {
     /// Native smooth mode: no automatic detents, 5 s cutoff, 80 ms retrigger period.
     static let configuration = feature(.tenths)
 
-    static func feature(_ resolution: SurfaceDialReport.Resolution) -> [UInt8] {
+    static func feature(_ resolution: SurfaceDialReport.Resolution, stopPlayback: Bool = false) -> [UInt8] {
         let units = resolution.rawValue
-        return [1, UInt8(truncatingIfNeeded: units), UInt8(units >> 8), 0, resolution == .tenths ? 0 : 2, 5, 80, 0]
+        return [1, UInt8(truncatingIfNeeded: units), UInt8(units >> 8), 0, stopPlayback ? 2 : 0, 5, 80, 0]
     }
 
     private var renewAt: ContinuousClock.Instant?
@@ -84,13 +84,15 @@ struct HapticPlayback {
 /// Submitted on the write queue, never on IOKit's input notification queue.
 final class HIDReportWrite: @unchecked Sendable {
     enum Request {
-        case configure, resetResolution, restoreResolution
+        case configure(SurfaceDialReport.Resolution)
+        case resetResolution(SurfaceDialReport.Resolution)
+        case restoreResolution(SurfaceDialReport.Resolution)
         case feedback(HapticPlayback.Command)
 
         var bytes: [UInt8] {
             switch self {
-            case .configure, .restoreResolution: HapticPlayback.configuration
-            case .resetResolution: HapticPlayback.feature(.degrees)
+            case let .configure(resolution), let .restoreResolution(resolution): HapticPlayback.feature(resolution)
+            case let .resetResolution(resolution): HapticPlayback.feature(resolution, stopPlayback: true)
             case let .feedback(command): command.bytes
             }
         }
@@ -111,6 +113,18 @@ final class HIDReportWrite: @unchecked Sendable {
 
     func submit() -> IOReturn {
         let bytes = request.bytes
-        return IOHIDDeviceSetReport(device, request.type, 1, bytes, bytes.count)
+        let result = IOHIDDeviceSetReport(device, request.type, 1, bytes, bytes.count)
+        #if DEBUG
+            // A successful write alone doesn't establish the scale for a hardware comparison.
+            if case .configure = request, HIDDeviceManager.inspectionResolution != nil, result == kIOReturnSuccess {
+                var actual = [UInt8](repeating: 0, count: bytes.count)
+                actual[0] = 1
+                var length = actual.count
+                let status = IOHIDDeviceGetReport(device, kIOHIDReportTypeFeature, 1, &actual, &length)
+                guard status == kIOReturnSuccess else { return status }
+                guard length == bytes.count, actual == bytes else { return kIOReturnIOError }
+            }
+        #endif
+        return result
     }
 }

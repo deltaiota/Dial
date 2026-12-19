@@ -78,13 +78,15 @@
             let legacy = DialInputTrace.Frame(offsetUS: 10, bytes: [1, 2, 1, 0, 10, 11, 12, 13, 58])
             #expect(try peer.send(raw.simulatorPacket()))
             #expect(try peer.send(legacy.simulatorPacket()))
+            let coarse = DialInputTrace.Frame(offsetUS: 20, bytes: raw.bytes, unitsPerTurn: .threeDegrees)
+            #expect(try peer.send(coarse.simulatorPacket()))
             #expect(peer.send(Data([1, 0, 0, 0])))
-            try await waitFor { frames.count == 3 }
+            try await waitFor { frames.count == 4 }
             #expect(frames.first?.bytes == Data(raw.bytes))
-            #expect(frames.map(\.touchBit) == [true, true, false])
+            #expect(frames.map(\.touchBit) == [true, true, true, false])
             #expect(frames.allSatisfy { $0.buttonState == .released })
-            #expect(frames.map(\.rotationDegrees) == [-0.2, 1, 0])
-            #expect(device.physicalRotationDegrees == 0.8)
+            #expect(frames.map(\.rotationDegrees) == [-0.2, 1, -6, 0])
+            #expect(device.physicalRotationDegrees == -5.2)
         }
 
         @Test func rotationAndFeedbackResumeAfterStoppingAndReconnecting() async throws {

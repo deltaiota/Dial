@@ -3,6 +3,8 @@ import Foundation
 
 struct SurfaceDialReport: Equatable {
     enum Resolution: Int, Codable {
+        case threeDegrees = 120
+        case twoDegrees = 180
         case degrees = 360
         case tenths = 3600
     }
@@ -18,7 +20,7 @@ struct SurfaceDialReport: Equatable {
     let bytes: Data
     var resolution: Resolution = .degrees
 
-    var rotationTenths: Int { resolution == .tenths ? rotationDelta : rotationDelta * 10 }
+    var rotationTenths: Int { rotationDelta * (Resolution.tenths.rawValue / resolution.rawValue) }
     var rotationDegrees: Double { Double(rotationTenths) / 10 }
 
     /// Raw Digitizer/Touch on the BLE puck, not a screen contact or a hand-presence signal.

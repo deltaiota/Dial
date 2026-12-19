@@ -5,6 +5,38 @@ import Testing
 
 @MainActor
 struct SurfaceDialDeviceTests {
+    #if DEBUG
+        @Test(arguments: [(1512, 15900), (677, 3795), (150, 1278)], [SurfaceDialReport.Resolution.tenths, .degrees, .twoDegrees, .threeDegrees])
+        func completeTurnSurvivesDifferentReportDensities(
+            sweep: (frames: Int, milliseconds: Int), resolution: SurfaceDialReport.Resolution
+        ) async throws {
+            let parser = SurfaceDialReportParser(resolution: resolution)
+            let device = SurfaceDialDevice(directionReversedProvider: { false })
+            let recognizer = DialGestureRecognizer()
+            var recognized = 0
+            recognizer.handler = { gesture in
+                if case let .rotation(delta, _) = gesture { recognized += delta }
+            }
+            device.onReport = { recognizer.process($0) }
+            let frames = sweep.frames
+            let intervalNS = UInt64(sweep.milliseconds * 1_000_000 / frames)
+            var previous = 0
+            for index in 1 ... frames {
+                let position = -resolution.rawValue * index / frames
+                let delta = Int16(position - previous)
+                previous = position
+                let bytes = Data([
+                    1, 2, UInt8(truncatingIfNeeded: delta), UInt8(truncatingIfNeeded: delta >> 8), 10, 11, 12, 13, 58
+                ])
+                let time = AudioConvertNanosToHostTime(UInt64(index) * intervalNS)
+                try device.process(parser.parse(bytes, reportID: 1, timestamp: time), receivedAt: time)
+            }
+            await recognizer.finishReplay()
+            #expect(device.physicalRotationDegrees == -360)
+            #expect(recognized == -360)
+        }
+    #endif
+
     @Test func retainsLatestPhysicalRotationAcrossZeroReports() {
         let device = SurfaceDialDevice()
         defer { device.stop() }

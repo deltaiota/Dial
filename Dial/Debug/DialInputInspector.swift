@@ -99,7 +99,7 @@
 
         private var nextRawReportID = 0
         private var nextActionID = 0
-        private let entryLimit = 300
+        private let entryLimit = 5000
         var resetLiveInput: (() -> Void)?
         var selectedSample: DialInputTrace.Sample? = .turn
         var errorMessage: String?

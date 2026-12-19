@@ -10,19 +10,20 @@
         @Test func roundTripPreservesRawInputTimingBeyondVisibleHistory() throws {
             let model = DialInputInspectorModel()
             model.startRecording()
-            for index in 0 ... 305 {
+            for index in 0 ... 5005 {
                 let time = AudioConvertNanosToHostTime(UInt64(index + 1000) * 1_000_000)
                 try model.receiveLiveReport(SurfaceDialReportParser().parse(Data([1, 0, 255, 255]), timestamp: time))
             }
             model.stop()
+            #expect(model.rawReports.count == 5000)
             model.clear()
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             defer { try? FileManager.default.removeItem(at: url) }
             try model.selectedTrace.save(url)
             let saved = try DialInputTrace.load(url)
-            #expect(saved.frames.count == 306)
+            #expect(saved.frames.count == 5006)
             #expect(saved.frames.first?.offsetUS == 0)
-            #expect(saved.frames.last?.offsetUS == 305_000)
+            #expect(saved.frames.last?.offsetUS == 5_005_000)
             #expect(saved.frames.last?.bytes == [1, 0, 255, 255])
         }
 

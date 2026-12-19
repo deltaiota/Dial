@@ -12,6 +12,21 @@ nonisolated struct ActionProfile: Codable, Defaults.Serializable, Equatable {
         activeIDs = actions.compactMap { enabled.contains($0.id) ? $0.id : nil }
     }
 
+    @discardableResult
+    mutating func insert(_ action: DialAction, enabled: Bool = true, at index: Int = 0) -> Bool {
+        guard !actions.contains(where: { $0.id == action.id }) else { return false }
+        let index = min(max(index, actions.startIndex), actions.endIndex)
+        actions.insert(action, at: index)
+        if enabled { activeIDs.insert(action.id, at: min(index, activeIDs.endIndex)) }
+        return true
+    }
+
+    mutating func remove(ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        actions.removeAll { ids.contains($0.id) }
+        activeIDs.removeAll { ids.contains($0) }
+    }
+
     @MainActor func availableActions(for identifier: String?, previewAll: Bool = false) -> [DialAction] {
         var result: [DialAction] = []
         result.reserveCapacity(min(activeIDs.count, DialRingLayout.capacity))

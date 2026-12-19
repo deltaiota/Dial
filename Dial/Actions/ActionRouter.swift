@@ -29,6 +29,7 @@ final class ActionRouter {
     private enum TurnOwner { case action, appSwitcher }
     @ObservationIgnored private var interruptedTurn = false
     @ObservationIgnored private lazy var turn = RotationSession<TurnOwner> { [weak self] _ in
+        self?.systemExecutor.finishTurn()
         self?.interruptedTurn = false
         self?.applyFrontmostApplication()
     }
@@ -136,6 +137,7 @@ final class ActionRouter {
         func finishReplay() async {
             systemExecutor.media.finishTurn()
             await systemExecutor.volume.drain()
+            await systemExecutor.brightness.drain()
             await systemExecutor.media.drain()
             await adapterExecutor.drain()
         }

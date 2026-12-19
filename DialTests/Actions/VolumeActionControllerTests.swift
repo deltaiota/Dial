@@ -112,7 +112,7 @@ struct VolumeActionControllerTests {
     @Test func fastReportsDuringSlowIOAreMergedWithoutLosingTheLastTurn() async {
         let (requests, received) = AsyncStream<[DialGesture]>.makeStream()
         let (replies, send) = AsyncStream<VolumeFeedback>.makeStream()
-        let controller = VolumeActionController { batch in
+        let controller = LevelAdjustmentQueue<VolumeFeedback> { batch, _ in
             received.yield(batch)
             var iterator = replies.makeAsyncIterator()
             return await iterator.next()
@@ -139,7 +139,7 @@ struct VolumeActionControllerTests {
     @Test func switchingActionsRejectsLateAudioFeedback() async throws {
         let (started, markStarted) = AsyncStream<Void>.makeStream()
         let (gate, resume) = AsyncStream<Void>.makeStream()
-        let controller = VolumeActionController { _ in
+        let controller = LevelAdjustmentQueue<VolumeFeedback> { _, _ in
             markStarted.yield()
             var iterator = gate.makeAsyncIterator()
             _ = await iterator.next()

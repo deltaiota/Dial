@@ -39,6 +39,7 @@ struct ActionDetailsView: View {
     @State private var adapterRegistry = AdapterRegistry.shared
     @Default(.globalDirectionReversed) private var globalDirectionReversed
     @Default(.actionsDirectionReversed) private var actionsDirectionReversed
+    @Default(.steppedActionStepsPerRotation) private var globalDetentsPerRotation
 
     private let onActionChange: (DialAction) -> Void
 
@@ -59,7 +60,9 @@ struct ActionDetailsView: View {
     @Environment(\.luminareAnimation) private var animation
 
     private var tabs: [Tab] {
-        configurationFields.isEmpty ? [.input, .compatibility] : [.input, .settings, .compatibility]
+        configurationFields.isEmpty && !action.isCustomShortcut
+            ? [.input, .compatibility]
+            : [.input, .settings, .compatibility]
     }
 
     private var adapterMetadata: DialAdapterMetadata? {
@@ -100,7 +103,9 @@ struct ActionDetailsView: View {
                 case .input:
                     inputSettings
                 case .settings:
-                    if let adapterMetadata {
+                    if action.isCustomShortcut {
+                        ShortcutConfigurationView(action: $action, includesIdentity: true)
+                    } else if let adapterMetadata {
                         AdapterActionConfigurationSettings(
                             action: $action,
                             metadata: adapterMetadata,
@@ -115,9 +120,13 @@ struct ActionDetailsView: View {
             Divider()
 
             Button(TK.Action.done) {
+                if action.isCustomShortcut {
+                    action.name = action.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
                 isPresented = false
             }
             .buttonStyle(.luminare(overrideUseMainStyle: true))
+            .disabled(action.isCustomShortcut && action.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .luminareCornerRadius(8)
             .frame(height: 32)
             .padding(16)
@@ -153,6 +162,26 @@ struct ActionDetailsView: View {
                 in: 0.1 ... 10,
                 format: .number.precision(.fractionLength(1))
             )
+
+            if supportsSteppedInput {
+                DialToggle("Custom detents", isOn: customDetentsEnabled)
+
+                if action.detentsPerRotation != nil {
+                    LuminareSlider(
+                        value: detentsPerRotation,
+                        in: SteppedRotationConfiguration.supportedStepsPerRotation,
+                        step: 1,
+                        format: .number.precision(.fractionLength(0))
+                    ) { value in
+                        HStack(spacing: 4) {
+                            value
+                            Text("steps").fontDesign(.monospaced)
+                        }
+                    } label: {
+                        Text("Detents per rotation")
+                    }
+                }
+            }
 
             DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
                 .luminareRoundingBehavior(bottom: true)
@@ -201,6 +230,27 @@ struct ActionDetailsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 2)
         }
+    }
+
+    private var supportsSteppedInput: Bool {
+        action.rotationInputMode(pressed: false) == .stepped
+            || action.rotationInputMode(pressed: true) == .stepped
+    }
+
+    private var customDetentsEnabled: Binding<Bool> {
+        Binding(
+            get: { action.detentsPerRotation != nil },
+            set: { enabled in
+                action.detentsPerRotation = enabled ? globalDetentsPerRotation : nil
+            }
+        )
+    }
+
+    private var detentsPerRotation: Binding<Double> {
+        Binding(
+            get: { action.detentsPerRotation ?? globalDetentsPerRotation },
+            set: { action.detentsPerRotation = $0 }
+        )
     }
 
     private var rotationDirectionDescription: String {

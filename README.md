@@ -26,12 +26,15 @@ If another app takes focus during a turn, pause briefly before turning to contro
 | Scroll | Scroll vertically, or hold and turn to scroll horizontally | Middle click |
 | Volume | Adjust output volume | Mute or unmute |
 | Brightness | Adjust display brightness | Toggle keyboard illumination |
+| Adjust Under Cursor | Adjust the slider under the pointer | — |
 | Media | Seek backward or forward | Play or pause; double-click to skip |
 | Applications | Switch apps | Next window in the current app; double-click for the previous one |
 
 If a single click feels delayed, check the double-click interval. Actions with mutually exclusive single and double clicks wait to see whether you click again.
 
 Enable up to 24 actions. With more than eight, the ring shows seven full-size actions. Smaller icons preview the next actions without adding steps. The rotation setting applies to the menu, adapter selectors and color wheels. When the ring rotates, turn clockwise to bring the next item or a higher channel value to twelve o’clock.
+
+Brightness uses the main display if it supports native adjustment, otherwise the active built-in display. If neither is available, Dial uses brightness keys. For **Adjust Under Cursor**, point at a writable slider before turning. Pause briefly before targeting another slider. Hold and turn for finer adjustments.
 
 ## The Phonebook
 

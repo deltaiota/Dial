@@ -1,13 +1,17 @@
 import AppKit
+import ApplicationServices
 import Defaults
+import SFSafeSymbols
+import TranslateKit
 
 @MainActor
 final class SystemActionExecutor {
     private let device: SurfaceDialDevice
     private let scroll: ScrollActionController
-    let volume: VolumeActionController
-    private var brightness = BrightnessActionController()
+    let volume: LevelAdjustmentQueue<VolumeFeedback>
+    let brightness: LevelAdjustmentQueue<BrightnessFeedback>
     private var brightnessKeys = BrightnessKeyStepper()
+    private var adjustUnderCursor: AdjustUnderCursorActionController
     let media: MediaActionController
     var onHUDChange: ((ActionHUD?) -> Void)?
     private var stepPosition = 0
@@ -15,7 +19,9 @@ final class SystemActionExecutor {
 
     init(
         device: SurfaceDialDevice = .shared,
-        volume: VolumeActionController = .init(),
+        volume: LevelAdjustmentQueue<VolumeFeedback> = .init(),
+        brightness: LevelAdjustmentQueue<BrightnessFeedback> = .init(),
+        adjustUnderCursor: AdjustUnderCursorActionController = .init(),
         media: MediaActionController = .init(),
         applications: ApplicationsActionController = .init(
             postKey: { SystemKeyController.postKey($0, flags: $1) },
@@ -27,6 +33,11 @@ final class SystemActionExecutor {
         self.scroll = ScrollActionController(device: device)
         self.media = media
         self.volume = volume
+        self.brightness = brightness
+        self.adjustUnderCursor = adjustUnderCursor
+        brightness.onFeedback = { [weak self] feedback, hapticsEnabled in
+            self?.showBrightness(feedback, hapticsEnabled: hapticsEnabled)
+        }
         volume.onFeedback = { [weak self] feedback, hapticsEnabled in
             if feedback.reachedLimit, hapticsEnabled { self?.device.playSteppedHaptic() }
             self?.onHUDChange?(.gauge(.volume(level: feedback.level, muted: feedback.muted)))
@@ -52,24 +63,13 @@ final class SystemActionExecutor {
                 onHUDChange?(.symbol(action.symbol, label: action.name))
                 return
             }
-            guard rotation != nil else {
-                if gesture == .interactionEnded { brightnessKeys = BrightnessKeyStepper() }
-                return
-            }
-            let outcome = brightness.perform(gesture, on: SystemBrightnessOutput())
-            if outcome != .unsupported { brightnessKeys = BrightnessKeyStepper() }
-            switch outcome {
-            case let .measured(value):
-                if hapticsEnabled, mode != .stepped, brightness.reachedLimit { device.playSteppedHaptic() }
-                onHUDChange?(.gauge(.init(value: value, icon: .symbol(action.symbol))))
-            case .unmeasured:
-                onHUDChange?(.symbol(action.symbol, label: action.name))
-            case .unsupported:
-                let count = SteppedRotationConfiguration.normalizedStepsPerRotation(Defaults[.steppedActionStepsPerRotation])
-                guard brightnessKeys.takeStep(gesture, stepsPerRotation: count) else { return }
-                if hapticsEnabled { device.playSteppedHaptic() }
-                SystemKeyController.performBrightnessKey(gesture)
-                onHUDChange?(.symbol(action.symbol, label: action.name))
+            brightness.perform(gesture, hapticsEnabled: hapticsEnabled)
+        case .adjustUnderCursor:
+            if let value = adjustUnderCursor.perform(gesture) {
+                onHUDChange?(.gauge(.init(value: Float(value), icon: .symbol(action.symbol), label: adjustUnderCursor.label)))
+            } else if rotation != nil, adjustUnderCursor.shouldShowHint {
+                let hint = AXIsProcessTrusted() ? #tk("Point at a slider") : #tk("Allow Accessibility")
+                onHUDChange?(.symbol(action.symbol, label: hint))
             }
         case .media: media.perform(gesture)
         case .missionControl: applications.perform(gesture)
@@ -89,9 +89,37 @@ final class SystemActionExecutor {
         }
     }
 
+    private func showBrightness(_ feedback: BrightnessFeedback, hapticsEnabled: Bool) {
+        switch feedback {
+        case let .measured(value, reachedLimit):
+            if reachedLimit, hapticsEnabled { device.playSteppedHaptic() }
+            onHUDChange?(.gauge(.init(value: value, icon: .symbol(.sunMaxFill))))
+            return
+        case .unmeasured: break
+        case let .keys(gestures, beginsTurn):
+            if beginsTurn { brightnessKeys = BrightnessKeyStepper() }
+            let count = SteppedRotationConfiguration.normalizedStepsPerRotation(Defaults[.steppedActionStepsPerRotation])
+            var emitted = false
+            for gesture in gestures where brightnessKeys.takeStep(gesture, stepsPerRotation: count) {
+                SystemKeyController.performBrightnessKey(gesture)
+                emitted = true
+            }
+            guard emitted else { return }
+            if hapticsEnabled { device.playSteppedHaptic() }
+        }
+        onHUDChange?(.symbol(.sunMaxFill, label: #tk("Brightness")))
+    }
+
+    func finishTurn() {
+        adjustUnderCursor.reset()
+        brightness.finishTurn()
+    }
+
     func cancelAll() {
         stepPosition = 0
         brightnessKeys = BrightnessKeyStepper()
+        adjustUnderCursor.reset()
+        brightness.cancel()
         volume.cancel()
         media.cancel()
         scroll.cancel()

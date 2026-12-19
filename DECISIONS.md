@@ -62,6 +62,8 @@ Start with explicit shortcuts, per-action detents and proportional brush adjustm
 
 ## Action HUD
 
+Volume and brightness share a rate-limited [level adjustment queue](Dial/Actions/System/LevelAdjustmentQueue.swift). Brightness prefers the main display, then an active built-in panel with native readback. Never fall through to brightness keys after a successful native adjustment in the same turn. Adjust Under Cursor pins both a hit and a miss until release, cancellation or the free-turn idle deadline; do not search neighboring controls.
+
 Drive gauge visibility from live rotation, not just successful output updates. A missing readback is not a dismissal. [Volume](Dial/Actions/System/VolumeActionController.swift) serializes Core Audio calls off the main actor and folds a burst into one write per 1/60 s. Apply limits in input order so the first reverse tick immediately leaves a boundary. A real cancellation invalidates pending writes and late feedback.
 
 Action HUD (heads-up display) shows feedback for the current action. Dial Menu selects an action. On timelines, the gap is the playhead; embedded dots prioritize the previous and next markers on each side.

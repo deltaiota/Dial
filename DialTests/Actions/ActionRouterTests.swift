@@ -41,7 +41,7 @@ struct ActionRouterTests {
     @Test func volumeGaugeSurvivesReadbackGapsAndDelayedInputButExpiresAfterStopping() async throws {
         Defaults[.globalHapticsEnabled] = false
         Defaults[.activeActionIDs] = [SystemActionCatalog.volumeID]
-        let volume = VolumeActionController { gestures in
+        let volume = LevelAdjustmentQueue<VolumeFeedback> { gestures, _ in
             guard let delta = gestures.last?.rotation?.delta, abs(delta) > 1 else { return nil }
             return .init(level: delta > 0 ? 1 : 0.8, muted: false, reachedLimit: false)
         }

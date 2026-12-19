@@ -48,11 +48,8 @@ struct DialActionTests {
         )
 
         #expect(!available.contains(where: { existingIDs.contains($0.id) }))
-        #expect(available.map(\.id) == [
-            SystemActionCatalog.volumeID,
-            SystemActionCatalog.brightnessID,
-            SystemActionCatalog.missionControlID
-        ])
+        let expected = SystemActionCatalog.defaults.map(\.id).filter { !existingIDs.contains($0) }
+        #expect(available.map(\.id) == expected)
     }
 
     @Test func availableActionSearchSupportsSubsequenceMatches() {
@@ -298,6 +295,7 @@ struct DialActionTests {
         var object = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         object.removeValue(forKey: "directionReversed")
         object.removeValue(forKey: "sensitivity")
+        object.removeValue(forKey: "detentsPerRotation")
         object.removeValue(forKey: "hapticsEnabled")
         object.removeValue(forKey: "defaultApplicationCompatibility")
         object.removeValue(forKey: "applicationCompatibilityOverride")
@@ -310,6 +308,7 @@ struct DialActionTests {
 
         #expect(!decoded.directionReversed)
         #expect(decoded.sensitivity == 1)
+        #expect(decoded.detentsPerRotation == nil)
         #expect(decoded.hapticsEnabled)
         #expect(decoded.applicationCompatibility == .allApplications)
         #expect(decoded.inputDescriptions.count == 1)
@@ -382,6 +381,27 @@ struct DialActionTests {
             #expect(steppedScroll.rotationInputMode(pressed: pressed) == .stepped)
             #expect(applications.rotationInputMode(pressed: pressed) == .stepped)
         }
+    }
+
+    @Test func perActionDetentsOverrideTheGlobalValueAndRoundTrip() throws {
+        var action = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        action.detentsPerRotation = 12
+        let restored = try JSONDecoder().decode(DialAction.self, from: JSONEncoder().encode(action))
+        var transformer = ActionInputTransformer(stepsPerRotation: 4)
+
+        var total = 0
+        for _ in 1 ... 360 {
+            if case let .rotation(delta, _) = transformer.transform(
+                .rotation(delta: 1, velocity: 0),
+                for: restored,
+                actionsDirectionReversed: false
+            ) {
+                total += delta
+            }
+        }
+
+        #expect(restored.detentsPerRotation == 12)
+        #expect(total == 12)
     }
 
     @Test(arguments: [4, 6, 7, 8, 19, 36])

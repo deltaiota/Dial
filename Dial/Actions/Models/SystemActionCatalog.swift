@@ -7,6 +7,7 @@ nonisolated enum SystemActionCatalog {
     static let scrollID = UUID(uuidString: "9E0BE888-B5AE-4C3E-891C-1586629A374D")!
     static let volumeID = UUID(uuidString: "E744E397-DA81-416C-AF85-872C8CD80CBC")!
     static let brightnessID = UUID(uuidString: "988840A7-FD62-445B-99DE-8E179C03B12C")!
+    static let adjustUnderCursorID = UUID(uuidString: "25781864-EFF6-480D-9E9B-7641A17D9729")!
     static let mediaID = UUID(uuidString: "51E48576-2170-4029-B81F-6B8C6B4D6386")!
     static let missionControlID = UUID(uuidString: "BB756843-77D6-4301-9850-A4B12996D264")!
 
@@ -56,6 +57,18 @@ nonisolated enum SystemActionCatalog {
                 .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Raise the display brightness in smaller increments.")),
                 .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Lower the display brightness in smaller increments.")),
                 .init(input: .click, title: #tk("Click"), description: #tk("Toggle keyboard illumination."))
+            ]
+        ),
+        .init(
+            id: adjustUnderCursorID,
+            name: #tk("Adjust Under Cursor"),
+            symbol: .sliderHorizontal3,
+            kind: .adjustUnderCursor,
+            inputDescriptions: [
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Increase the slider under the cursor.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Decrease the slider under the cursor.")),
+                .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Increase the slider under the cursor in smaller increments.")),
+                .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Decrease the slider under the cursor in smaller increments."))
             ]
         ),
         .init(

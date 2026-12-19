@@ -14,6 +14,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case scroll(ScrollConfiguration)
         case volume
         case brightness
+        case adjustUnderCursor
         case media
         case missionControl
         case keyboard(KeyboardConfiguration)
@@ -131,6 +132,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     var inputDescriptions: [DialActionInputDescription]
     var directionReversed: Bool
     var sensitivity: Double
+    var detentsPerRotation: Double?
     var hapticsEnabled: Bool
     var defaultApplicationCompatibility: ApplicationCompatibility
     var applicationCompatibilityOverride: ApplicationCompatibility?
@@ -143,6 +145,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         inputDescriptions: [DialActionInputDescription],
         directionReversed: Bool = false,
         sensitivity: Double = 1,
+        detentsPerRotation: Double? = nil,
         hapticsEnabled: Bool = true,
         defaultApplicationCompatibility: ApplicationCompatibility = .allApplications,
         applicationCompatibilityOverride: ApplicationCompatibility? = nil
@@ -159,6 +162,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.kind = kind
         self.directionReversed = directionReversed
         self.sensitivity = sensitivity
+        self.detentsPerRotation = detentsPerRotation
         self.hapticsEnabled = hapticsEnabled
         self.defaultApplicationCompatibility = defaultApplicationCompatibility
         self.applicationCompatibilityOverride = applicationCompatibilityOverride
@@ -166,6 +170,51 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
 
     var symbol: SFSymbol {
         SFSymbol(rawValue: symbolName)
+    }
+
+    var isCustomShortcut: Bool {
+        if case .keyboard = kind { true } else { false }
+    }
+
+    var keyboardConfiguration: KeyboardConfiguration? {
+        get {
+            guard case let .keyboard(configuration) = kind else { return nil }
+            return configuration
+        }
+        set {
+            guard let newValue, isCustomShortcut else { return }
+            kind = .keyboard(newValue)
+        }
+    }
+
+    var shortcutSymbol: SFSymbol {
+        get { symbol }
+        set {
+            guard isCustomShortcut else { return }
+            symbolName = newValue.rawValue
+        }
+    }
+
+    static func customShortcut(
+        id: UUID = UUID(),
+        name: String = #tk("Shortcut"),
+        symbol: SFSymbol = .keyboard,
+        configuration: KeyboardConfiguration = .init()
+    ) -> Self {
+        Self(
+            id: id,
+            name: name,
+            symbol: symbol,
+            kind: .keyboard(configuration),
+            inputDescriptions: [
+                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Send the assigned shortcut.")),
+                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Send the assigned shortcut.")),
+                .init(input: .click, title: #tk("Click"), description: #tk("Send the assigned shortcut.")),
+                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Send the assigned shortcut.")),
+                .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Send the assigned shortcut.")),
+                .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Send the assigned shortcut."))
+            ]
+        )
     }
 
     init(from decoder: any Decoder) throws {
@@ -190,6 +239,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.inputDescriptions = inputDescriptions
         self.directionReversed = try container.decodeIfPresent(Bool.self, forKey: .directionReversed) ?? false
         self.sensitivity = try container.decodeIfPresent(Double.self, forKey: .sensitivity) ?? 1
+        self.detentsPerRotation = try container.decodeIfPresent(Double.self, forKey: .detentsPerRotation)
         self.hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
         self.defaultApplicationCompatibility = try container.decodeIfPresent(
             ApplicationCompatibility.self,
@@ -210,6 +260,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         try container.encode(inputDescriptions, forKey: .inputDescriptions)
         try container.encode(directionReversed, forKey: .directionReversed)
         try container.encode(sensitivity, forKey: .sensitivity)
+        try container.encodeIfPresent(detentsPerRotation, forKey: .detentsPerRotation)
         try container.encode(hapticsEnabled, forKey: .hapticsEnabled)
         try container.encode(defaultApplicationCompatibility, forKey: .defaultApplicationCompatibility)
         try container.encodeIfPresent(applicationCompatibilityOverride, forKey: .applicationCompatibilityOverride)
@@ -227,7 +278,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
             configuration.doublePress == nil ? .singleOnly : .exclusiveDoubleClick
         case let .adapter(configuration):
             configuration.clickPolicy
-        case .scroll, .volume, .brightness, .none:
+        case .scroll, .volume, .brightness, .adjustUnderCursor, .none:
             .singleOnly
         }
     }
@@ -251,7 +302,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
             .stepped
         case let .adapter(configuration):
             configuration.rotationMode == .stepped ? .stepped : .continuous
-        case .brightness, .volume, .none:
+        case .brightness, .volume, .adjustUnderCursor, .none:
             .continuous
         }
     }
@@ -264,6 +315,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case kind
         case directionReversed
         case sensitivity
+        case detentsPerRotation
         case hapticsEnabled
         case defaultApplicationCompatibility
         case applicationCompatibilityOverride

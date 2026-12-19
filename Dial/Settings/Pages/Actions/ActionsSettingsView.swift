@@ -2,6 +2,7 @@ import Defaults
 import Luminare
 import SFSafeSymbols
 import SwiftUI
+import TranslateKit
 
 nonisolated enum ActionsSettingsModel {
     static func replacing(_ action: DialAction, in actions: [DialAction]) -> [DialAction] {
@@ -69,6 +70,8 @@ private struct ActionListEditor: View {
     @Binding var previewedActionID: UUID?
     @State private var selectedActions: Set<DialAction> = []
     @State private var isActionPickerPresented = false
+    @State private var isShortcutEditorPresented = false
+    @State private var shortcutDraft = DialAction.customShortcut()
     private let adapterRegistry = AdapterRegistry.shared
     private var actions: [DialAction] { profile.actions }
     private var activeActionIDs: [UUID] { profile.activeIDs }
@@ -89,16 +92,19 @@ private struct ActionListEditor: View {
                             .font(.caption)
                     }
                 }
-                .disabled(availableProviders.isEmpty || activeActionIDs.count >= DialRingLayout.capacity)
+                .accessibilityIdentifier("actions-add")
+                .disabled(activeActionIDs.count >= DialRingLayout.capacity)
                 .luminarePopover(
                     isPresented: $isActionPickerPresented,
                     arrowEdge: .top,
                     shouldHideAnchor: true,
                     shouldAnimate: false
                 ) {
-                    AvailableActionPickerView(providers: availableProviders) { action in
+                    AvailableActionPickerView(
+                        providers: availableProviders,
+                        onCreateShortcut: beginCreatingShortcut
+                    ) { action in
                         addAction(action)
-                        isActionPickerPresented = false
                     }
                 }
 
@@ -143,6 +149,15 @@ private struct ActionListEditor: View {
             .onChange(of: selectedActions) { _, selection in selectionChanged(selection) }
             .onChange(of: activeActionIDs) { selectionChanged(selectedActions) }
         }
+        .luminareModal(isPresented: $isShortcutEditorPresented) {
+            ShortcutActionEditorView(
+                action: $shortcutDraft,
+                onCancel: { isShortcutEditorPresented = false },
+                onSave: finishCreatingShortcut
+            )
+            .frame(width: 440, height: 520)
+        }
+        .luminareModalClosesOnDefocus(false)
     }
 
     private var availableProviders: [ActionProvider] {
@@ -158,15 +173,24 @@ private struct ActionListEditor: View {
         else { return }
 
         var updated = profile
-        updated.actions.insert(action, at: 0)
-        updated.activeIDs.insert(action.id, at: 0)
+        guard updated.insert(action) else { return }
         profile = updated
         selectedActions = [action]
     }
 
+    private func beginCreatingShortcut() {
+        shortcutDraft = .customShortcut()
+        isShortcutEditorPresented = true
+    }
+
+    private func finishCreatingShortcut(_ action: DialAction) {
+        addAction(action)
+        isShortcutEditorPresented = false
+    }
+
     private func removeSelectedActions() {
         let selectedIDs = Set(selectedActions.map(\.id))
-        profile.actions.removeAll { selectedIDs.contains($0.id) }
+        profile.remove(ids: selectedIDs)
         selectedActions = []
     }
 

@@ -9,9 +9,11 @@ struct VolumeActionControllerTests {
         var muted: Bool? = false
         var writable = true
         var rounded = false
+        var writes: [Float] = []
         func setMuted(_ value: Bool) { muted = value }
         func setVolume(_ value: Float) -> Bool {
             guard writable else { return false }
+            writes.append(value)
             volume = rounded ? (value * 10).rounded() / 10 : value
             return true
         }
@@ -19,15 +21,19 @@ struct VolumeActionControllerTests {
 
     @Test func gaugeFollowsHardwareAndPreservesMutedLevel() throws {
         let output = Output()
-        let audible = try #require(ActionGauge.volume(output))
-        output.muted = true
-        let muted = try #require(ActionGauge.volume(output))
+        var mixer = VolumeMixer()
+        let unmutedResult = mixer.apply([.click, .click], on: output)
+        let audible = try #require(unmutedResult)
+        let mutedResult = mixer.apply([.click], on: output)
+        let muted = try #require(mutedResult)
         #expect(!audible.muted && muted.muted)
-        #expect(VolumeGlyph(level: audible.value, muted: audible.muted).strength > 0)
-        #expect(VolumeGlyph(level: muted.value, muted: muted.muted).strength == 0)
-        #expect(muted.value == 0.5)
+        #expect(VolumeGlyph(level: audible.level, muted: audible.muted).strength > 0)
+        #expect(VolumeGlyph(level: muted.level, muted: muted.muted).strength == 0)
+        #expect(muted.level == 0.5)
         output.volume = nil
-        #expect(ActionGauge.volume(output) == nil)
+        let unavailable = mixer.apply([.rotation(delta: 12, velocity: 0)], on: output)
+        #expect(unavailable == nil)
+        #expect(output.muted == true)
     }
 
     @Test func speakerWavesGrowInOrderAndResetOnMute() {
@@ -47,17 +53,17 @@ struct VolumeActionControllerTests {
 
     @Test func turnsAndBoundaries() {
         let output = Output()
-        var controller = VolumeActionController()
+        var mixer = VolumeMixer()
         func turn(_ degrees: Int) -> Bool {
-            controller.perform(.rotation(delta: degrees, velocity: 0), on: output)
+            mixer.apply([.rotation(delta: degrees, velocity: 0)], on: output)?.reachedLimit == true
         }
-        let clickPulse = controller.perform(.click, on: output)
-        #expect(!clickPulse)
+        let click = mixer.apply([.click], on: output)
+        #expect(click?.reachedLimit == false)
         #expect(output.muted == true)
         #expect(!turn(90))
         #expect(output.volume == 0.75 && output.muted == false)
-        let finePulse = controller.perform(.pressRotation(delta: -360, velocity: 0), on: output)
-        #expect(!finePulse)
+        let fine = mixer.apply([.pressRotation(delta: -360, velocity: 0)], on: output)
+        #expect(fine?.reachedLimit == false)
         #expect(output.volume == 0.55)
         #expect(turn(360))
         #expect(!turn(1))
@@ -69,9 +75,9 @@ struct VolumeActionControllerTests {
     @Test func roundedOutputAndExternalChanges() {
         let output = Output()
         output.rounded = true
-        var controller = VolumeActionController()
+        var mixer = VolumeMixer()
         func turn(_ degrees: Int) {
-            _ = controller.perform(.rotation(delta: degrees, velocity: 0), on: output)
+            _ = mixer.apply([.rotation(delta: degrees, velocity: 0)], on: output)
         }
         for _ in 0 ..< 36 { turn(1) }
         #expect(output.volume == 0.6)
@@ -83,8 +89,74 @@ struct VolumeActionControllerTests {
         turn(36)
         #expect(output.volume == 0.4)
         output.writable = false
-        let failedPulse = controller.perform(.rotation(delta: 360, velocity: 0), on: output)
-        #expect(!failedPulse)
+        let failed = mixer.apply([.rotation(delta: 360, velocity: 0)], on: output)
+        #expect(failed == nil)
         #expect(output.volume == 0.4)
+    }
+
+    @Test func burstClampsBeforeReversalAndWritesOnlyFinalLevel() {
+        let output = Output()
+        var mixer = VolumeMixer()
+        let result = mixer.apply([
+            .rotation(delta: 270, velocity: 0), .rotation(delta: -36, velocity: 0),
+            .click, .pressRotation(delta: 90, velocity: 0)
+        ], on: output)
+        #expect(output.writes == [0.95])
+        #expect(result?.muted == false)
+        #expect(result?.reachedLimit == true)
+        let silent = mixer.apply([.rotation(delta: 36, velocity: 0), .click], on: output)
+        #expect(silent?.muted == true)
+        #expect(silent?.level == 1)
+    }
+
+    @Test func fastReportsDuringSlowIOAreMergedWithoutLosingTheLastTurn() async {
+        let (requests, received) = AsyncStream<[DialGesture]>.makeStream()
+        let (replies, send) = AsyncStream<VolumeFeedback>.makeStream()
+        let controller = VolumeActionController { batch in
+            received.yield(batch)
+            var iterator = replies.makeAsyncIterator()
+            return await iterator.next()
+        }
+        var values: [Float] = []
+        controller.onFeedback = { value, _ in values.append(value.level) }
+        var iterator = requests.makeAsyncIterator()
+        let step = DialGesture.rotation(delta: 1, velocity: 240)
+        controller.perform(step, hapticsEnabled: false)
+        let first = await iterator.next()
+        #expect(first == [step])
+        for _ in 0 ..< 120 { controller.perform(step, hapticsEnabled: false) }
+        let reverse = DialGesture.rotation(delta: -17, velocity: -180)
+        controller.perform(reverse, hapticsEnabled: false)
+        send.yield(.init(level: 0.3, muted: false, reachedLimit: false))
+        let second = await iterator.next()
+        #expect(second == Array(repeating: step, count: 120) + [reverse])
+        send.yield(.init(level: 0.59, muted: false, reachedLimit: false))
+        send.finish()
+        await controller.drain()
+        #expect(values == [0.3, 0.59])
+    }
+
+    @Test func switchingActionsRejectsLateAudioFeedback() async throws {
+        let (started, markStarted) = AsyncStream<Void>.makeStream()
+        let (gate, resume) = AsyncStream<Void>.makeStream()
+        let controller = VolumeActionController { _ in
+            markStarted.yield()
+            var iterator = gate.makeAsyncIterator()
+            _ = await iterator.next()
+            return .init(level: 1, muted: false, reachedLimit: true)
+        }
+        let executor = SystemActionExecutor(volume: controller)
+        let action = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.volumeID })
+        var feedback = false
+        executor.onHUDChange = { _ in feedback = true }
+        executor.perform(.rotation(delta: 180, velocity: 0), for: action, hapticsEnabled: false)
+        var iterator = started.makeAsyncIterator()
+        _ = await iterator.next()
+        Task { @MainActor in
+            executor.cancelAll()
+            resume.finish()
+        }
+        await controller.drain()
+        #expect(!feedback)
     }
 }

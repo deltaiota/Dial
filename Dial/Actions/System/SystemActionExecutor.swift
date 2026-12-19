@@ -5,7 +5,7 @@ import Defaults
 final class SystemActionExecutor {
     private let device: SurfaceDialDevice
     private let scroll: ScrollActionController
-    private var volume = VolumeActionController()
+    let volume: VolumeActionController
     private var brightness = BrightnessActionController()
     private var brightnessKeys = BrightnessKeyStepper()
     let media: MediaActionController
@@ -15,6 +15,7 @@ final class SystemActionExecutor {
 
     init(
         device: SurfaceDialDevice = .shared,
+        volume: VolumeActionController = .init(),
         media: MediaActionController = .init(),
         applications: ApplicationsActionController = .init(
             postKey: { SystemKeyController.postKey($0, flags: $1) },
@@ -25,6 +26,11 @@ final class SystemActionExecutor {
         self.device = device
         self.scroll = ScrollActionController(device: device)
         self.media = media
+        self.volume = volume
+        volume.onFeedback = { [weak self] feedback, hapticsEnabled in
+            if feedback.reachedLimit, hapticsEnabled { self?.device.playSteppedHaptic() }
+            self?.onHUDChange?(.gauge(.volume(level: feedback.level, muted: feedback.muted)))
+        }
         media.onHUDChange = { [weak self] hud in self?.onHUDChange?(hud) }
     }
 
@@ -39,9 +45,7 @@ final class SystemActionExecutor {
         scroll.cancel()
         switch action.kind {
         case .volume:
-            guard rotation != nil || gesture == .click, let output = SystemVolumeOutput() else { return }
-            if volume.perform(gesture, on: output), hapticsEnabled { device.playSteppedHaptic() }
-            onHUDChange?(ActionGauge.volume(output).map(ActionHUD.gauge))
+            volume.perform(gesture, hapticsEnabled: hapticsEnabled)
         case .brightness:
             if gesture == .click {
                 SystemKeyController.toggleKeyboardIllumination()
@@ -88,6 +92,7 @@ final class SystemActionExecutor {
     func cancelAll() {
         stepPosition = 0
         brightnessKeys = BrightnessKeyStepper()
+        volume.cancel()
         media.cancel()
         scroll.cancel()
         applications.cancel()

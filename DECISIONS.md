@@ -62,6 +62,8 @@ Start with explicit shortcuts, per-action detents and proportional brush adjustm
 
 ## Action HUD
 
+Drive gauge visibility from live rotation, not just successful output updates. A missing readback is not a dismissal. [Volume](Dial/Actions/System/VolumeActionController.swift) serializes Core Audio calls off the main actor and folds a burst into one write per 1/60 s. Apply limits in input order so the first reverse tick immediately leaves a boundary. A real cancellation invalidates pending writes and late feedback.
+
 Action HUD (heads-up display) shows feedback for the current action. Dial Menu selects an action. On timelines, the gap is the playhead; embedded dots prioritize the previous and next markers on each side.
 
 The host draws action feedback and the menu on the same glass stage. Bounded values use an arc, cyclic detents use a single selected dot, and hue uses the full outer plate. Track the input directly rather than animating through intermediate values. A command symbol confirms what was sent, not an unverified player state. Adapter timecodes appear during the action; replies from a previous session cannot reopen the HUD.

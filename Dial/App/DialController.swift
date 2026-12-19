@@ -55,8 +55,21 @@ final class DialController {
         device.onDisconnect = { [weak recognizer] in
             recognizer?.cancel()
         }
-        device.onInputDelay = { [weak recognizer] in
-            recognizer?.cancel()
+        device.onInputDelay = { [weak self] in
+            guard let self else { return }
+            #if DEBUG
+                if debugCapture != nil {
+                    recognizer.cancel()
+                    return
+                }
+            #endif
+            if recognizer.isPressed {
+                recognizer.cancel()
+            } else {
+                // Drop stale commands without flashing the last valid gauge between live batches.
+                recognizer.discardPendingInput()
+                router.cancelTurn(preserveGauge: true)
+            }
         }
         applicationObserver.didChange = { [weak self] application in
             guard let self else { return }

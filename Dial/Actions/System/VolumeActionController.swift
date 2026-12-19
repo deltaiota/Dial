@@ -1,7 +1,7 @@
 import AudioToolbox
 import CoreAudio
+import Foundation
 
-@MainActor
 protocol VolumeOutput {
     var id: AudioDeviceID { get }
     var volume: Float? { get }
@@ -10,8 +10,7 @@ protocol VolumeOutput {
     func setMuted(_ value: Bool)
 }
 
-@MainActor
-struct SystemVolumeOutput: VolumeOutput {
+private struct SystemVolumeOutput: VolumeOutput {
     let id: AudioDeviceID
     private let level = kAudioHardwareServiceDeviceProperty_VirtualMainVolume
 
@@ -54,31 +53,119 @@ struct SystemVolumeOutput: VolumeOutput {
     }
 }
 
-@MainActor
-struct VolumeActionController {
+struct VolumeFeedback: Sendable {
+    let level: Float
+    let muted: Bool
+    let reachedLimit: Bool
+}
+
+struct VolumeMixer {
     private var deviceID: AudioDeviceID?
     private var lastReadback: Float?
     private var target = 0.0
 
-    /// Keep sub-step motion on devices that round writes to hardware levels.
-    mutating func perform(_ gesture: DialGesture, on output: any VolumeOutput) -> Bool {
-        if gesture == .click {
-            if let muted = output.muted { output.setMuted(!muted) }
-            return false
-        }
-        guard let turn = gesture.rotation, turn.delta != 0, let current = output.volume else { return false }
-        if deviceID != output.id || lastReadback != current {
+    mutating func apply(_ gestures: [DialGesture], on output: any VolumeOutput) -> VolumeFeedback? {
+        let current = output.volume
+        let muted = output.muted
+        var nextMute = muted
+        if let current, current.isFinite, deviceID != output.id || lastReadback != current {
             deviceID = output.id
             target = Double(current)
         }
-        let previous = target
-        let next = min(1, max(0, previous + Double(turn.delta) / (turn.isPressed ? 1800 : 360)))
-        if next != previous {
-            guard output.setVolume(Float(next)) else { return false }
-            target = next
-            lastReadback = output.volume
+        var next = target
+        var reachedLimit = false
+        for gesture in gestures {
+            if gesture == .click {
+                nextMute?.toggle()
+            } else if let turn = gesture.rotation, current?.isFinite == true {
+                // Clamp in input order: overshooting a limit must not absorb the first reverse tick.
+                let previous = next
+                next = min(1, max(0, next + Double(turn.delta) / (turn.isPressed ? 1800 : 360)))
+                if previous != next, next == 0 || next == 1 { reachedLimit = true }
+                if turn.delta > 0, nextMute == true { nextMute = false }
+            }
         }
-        if turn.delta > 0, output.muted == true { output.setMuted(false) }
-        return next != previous && (next == 0 || next == 1)
+
+        var level = current
+        guard !Task.isCancelled else { return nil }
+        if next != target {
+            guard output.setVolume(Float(next)) else { return nil }
+            // Keep sub-step motion on devices that round writes to hardware levels.
+            target = next
+            level = output.volume
+            lastReadback = level
+        }
+        var actualMute = muted
+        if let nextMute, nextMute != muted, !Task.isCancelled {
+            output.setMuted(nextMute)
+            actualMute = output.muted
+        }
+        guard let level, level.isFinite else { return nil }
+        return VolumeFeedback(level: level, muted: actualMute == true, reachedLimit: reachedLimit)
     }
+}
+
+private actor SystemVolumeMixer {
+    private var mixer = VolumeMixer()
+
+    func apply(_ gestures: [DialGesture]) -> VolumeFeedback? {
+        guard !Task.isCancelled, let output = SystemVolumeOutput(), !Task.isCancelled else { return nil }
+        return mixer.apply(gestures, on: output)
+    }
+}
+
+@MainActor
+final class VolumeActionController {
+    private let apply: @Sendable ([DialGesture]) async -> VolumeFeedback?
+    private var pending: [DialGesture] = []
+    private var worker: Task<Void, Never>?
+    private var nextWrite = ContinuousClock.now
+    private var hapticsEnabled = false
+    var onFeedback: ((VolumeFeedback, Bool) -> Void)?
+
+    convenience init() {
+        let mixer = SystemVolumeMixer()
+        self.init { await mixer.apply($0) }
+    }
+
+    init(apply: @escaping @Sendable ([DialGesture]) async -> VolumeFeedback?) {
+        self.apply = apply
+    }
+
+    func perform(_ gesture: DialGesture, hapticsEnabled: Bool) {
+        guard gesture.rotation != nil || gesture == .click else { return }
+        pending.append(gesture)
+        self.hapticsEnabled = hapticsEnabled
+        guard worker == nil else { return }
+        worker = Task { [weak self] in await self?.flush() }
+    }
+
+    private func flush() async {
+        var batch: [DialGesture] = []
+        while !Task.isCancelled, !pending.isEmpty {
+            if nextWrite > .now {
+                try? await Task.sleep(until: nextWrite, clock: .continuous)
+                guard !Task.isCancelled else { return }
+            }
+            swap(&batch, &pending)
+            let pulse = hapticsEnabled
+            nextWrite = .now + .seconds(1.0 / 60)
+            let result = await apply(batch)
+            guard !Task.isCancelled else { return }
+            if let result { onFeedback?(result, pulse) }
+            batch.removeAll(keepingCapacity: true)
+        }
+        if !Task.isCancelled { worker = nil }
+    }
+
+    func cancel() {
+        worker?.cancel()
+        worker = nil
+        pending.removeAll()
+        nextWrite = .now
+    }
+
+    #if DEBUG
+        func drain() async { await worker?.value }
+    #endif
 }

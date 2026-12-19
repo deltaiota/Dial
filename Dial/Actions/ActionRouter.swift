@@ -135,6 +135,7 @@ final class ActionRouter {
 
         func finishReplay() async {
             systemExecutor.media.finishTurn()
+            await systemExecutor.volume.drain()
             await systemExecutor.media.drain()
             await adapterExecutor.drain()
         }
@@ -147,11 +148,12 @@ final class ActionRouter {
                 return .action
             }
             guard !interruptedTurn else { return }
+            presentation?.rotationContinued()
         }
         defer {
             switch gesture {
             case .interactionEnded: turn.finish()
-            case .cancelled, .menuCommitted: applyFrontmostApplication()
+            case .menuCommitted: applyFrontmostApplication()
             default: break
             }
         }
@@ -182,17 +184,7 @@ final class ActionRouter {
             else { return }
             device.playSteppedHaptic()
         case .cancelled:
-            turn.cancel()
-            interruptedTurn = false
-            if menuIsPresented, !actions.isEmpty {
-                selectionPosition = menuStartPosition
-                selectedIndex = (selectionPosition % actions.count + actions.count) % actions.count
-            }
-            inputTransformer.reset()
-            menuIsPresented = false
-            systemExecutor.cancelAll()
-            adapterExecutor.endSession(cancelled: true)
-            presentation?.cancel()
+            cancelTurn(preserveGauge: false)
         default:
             guard let currentAction,
                   let transformedGesture = inputTransformer.transform(
@@ -232,6 +224,21 @@ final class ActionRouter {
                 )
             }
         }
+    }
+
+    func cancelTurn(preserveGauge: Bool) {
+        turn.cancel()
+        interruptedTurn = false
+        if menuIsPresented, !actions.isEmpty {
+            selectionPosition = menuStartPosition
+            selectedIndex = (selectionPosition % actions.count + actions.count) % actions.count
+        }
+        inputTransformer.reset()
+        menuIsPresented = false
+        systemExecutor.cancelAll()
+        adapterExecutor.endSession(cancelled: true)
+        if !preserveGauge || presentation?.rotationContinued() != true { presentation?.cancel() }
+        applyFrontmostApplication()
     }
 
     func selectAction(id: UUID) {

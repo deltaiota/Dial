@@ -38,6 +38,40 @@ struct ActionRouterTests {
         #expect(reopened.actions.map(\.id) == [SystemActionCatalog.mediaID])
     }
 
+    @Test func volumeGaugeSurvivesReadbackGapsAndDelayedInputButExpiresAfterStopping() async throws {
+        Defaults[.globalHapticsEnabled] = false
+        Defaults[.activeActionIDs] = [SystemActionCatalog.volumeID]
+        let volume = VolumeActionController { gestures in
+            guard let delta = gestures.last?.rotation?.delta, abs(delta) > 1 else { return nil }
+            return .init(level: delta > 0 ? 1 : 0.8, muted: false, reachedLimit: false)
+        }
+        let router = ActionRouter(systemExecutor: .init(volume: volume))
+        let controller = DialMenuController(router: router)
+        controller.start()
+        defer { controller.stop() }
+        router.handle(.rotation(delta: 180, velocity: 360))
+        await volume.drain()
+        try await Task.sleep(for: .milliseconds(350))
+        try #require(controller.isContentPresentedForTesting)
+        router.cancelTurn(preserveGauge: true)
+        #expect(controller.isContentPresentedForTesting)
+        for _ in 0 ..< 3 {
+            for _ in 0 ..< 36 { router.handle(.rotation(delta: 1, velocity: 360)) }
+            await volume.drain()
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(controller.isContentPresentedForTesting)
+        }
+        router.handle(.rotation(delta: -72, velocity: -360))
+        await volume.drain()
+        guard case let .gauge(gauge) = controller.hudForTesting else {
+            Issue.record("The last volume gauge vanished during reversal")
+            return
+        }
+        #expect(gauge.value == 0.8)
+        try await Task.sleep(for: .milliseconds(1000))
+        #expect(!controller.isPanelVisibleForTesting)
+    }
+
     @Test func fastMenuSweepsKeepEverySelectionButDoNotQueueClicks() {
         var feedback = MenuDetentFeedback()
         let start = ContinuousClock.now

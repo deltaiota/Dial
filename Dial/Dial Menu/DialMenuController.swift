@@ -13,6 +13,7 @@ final class DialMenuController {
     private var sizingObservationTask: Task<Void, Never>?
     private var transitionTask: Task<Void, Never>?
     private var idleTask: Task<Void, Never>?
+    private var idleDeadline = ContinuousClock.now
     private var anchor: CGPoint?
     #if DEBUG
         private var testPresentationPoint: CGPoint?
@@ -62,7 +63,7 @@ final class DialMenuController {
         visibility.buttonDown = pressed
         guard visibility.hud != nil, panel?.isVisible == true else { return }
         if pressed {
-            idleTask?.cancel()
+            cancelDismissal()
             transitionTask?.cancel()
             visibility.isPresented = true
         } else {
@@ -77,6 +78,13 @@ final class DialMenuController {
             return
         }
         let continuing = visibility.hud != nil && panel?.isVisible == true
+        if continuing, visibility.isPresented,
+           case let .gauge(current) = visibility.hud, case let .gauge(next) = hud,
+           case .volume = current.icon, case .volume = next.icon,
+           current.value == next.value, current.muted == next.muted {
+            scheduleDismissal()
+            return
+        }
         visibility.hud = hud
         if !continuing {
             let panel = panel ?? makePanel()
@@ -94,18 +102,34 @@ final class DialMenuController {
         scheduleDismissal()
     }
 
-    private func scheduleDismissal() {
+    @discardableResult
+    func rotationContinued() -> Bool {
+        guard visibility.isPresented, case .gauge = visibility.hud else { return false }
+        scheduleDismissal()
+        return true
+    }
+
+    private func cancelDismissal() {
         idleTask?.cancel()
+        idleTask = nil
+    }
+
+    private func scheduleDismissal() {
         guard !visibility.buttonDown else { return }
+        idleDeadline = .now + .milliseconds(700)
+        guard idleTask == nil else { return }
         idleTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(700))
+            while let deadline = self?.idleDeadline, deadline > .now {
+                try? await Task.sleep(until: deadline, clock: .continuous)
+                guard !Task.isCancelled else { return }
+            }
             guard !Task.isCancelled else { return }
             self?.close()
         }
     }
 
     func openMenu() {
-        idleTask?.cancel()
+        cancelDismissal()
         let panel = panel ?? makePanel()
         let target = targetPoint()
         let inPlace = visibility.hud != nil && panel.isVisible && panel.screen?.frame.contains(target) == true
@@ -131,7 +155,7 @@ final class DialMenuController {
 
     func close() {
         cursorHider.stop()
-        idleTask?.cancel()
+        cancelDismissal()
         transitionTask?.cancel()
         visibility.isPresented = false
         transitionTask = Task { [weak self] in
@@ -144,7 +168,7 @@ final class DialMenuController {
     func cancel() {
         visibility.buttonDown = false
         cursorHider.stop()
-        idleTask?.cancel()
+        cancelDismissal()
         transitionTask?.cancel()
         visibility.isPresented = false
         panel?.orderOut(nil)

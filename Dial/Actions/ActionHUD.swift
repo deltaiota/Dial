@@ -95,12 +95,6 @@ struct ActionGauge {
         return value == 0 || value.sign != previous.sign
     }
 
-    @MainActor
-    static func volume(_ output: any VolumeOutput) -> Self? {
-        guard let level = output.volume, level.isFinite else { return nil }
-        return volume(level: level, muted: output.muted == true)
-    }
-
     static func volume(level: Float, muted: Bool) -> Self {
         Self(value: min(1, max(0, level)), icon: .volume(muted: muted))
     }

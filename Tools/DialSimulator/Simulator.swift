@@ -4,7 +4,7 @@ import Foundation
 struct Simulator {
     private static let usage = """
     Usage: DialSimulator [descriptor]
-           DialSimulator (ipc|inspect|send|verify) (turn|pressTurn|doubleClick|menu|recording.json)
+           DialSimulator (ipc|inspect|analyze|send|verify) (turn|pressTurn|doubleClick|menu|recording.json)
     """
 
     @MainActor
@@ -19,16 +19,21 @@ struct Simulator {
                 FileHandle.standardOutput.write(VirtualDial.descriptor)
                 return
             }
-            guard arguments.count == 3, ["ipc", "inspect", "send", "verify"].contains(arguments[1]) else {
+            guard arguments.count == 3, ["ipc", "inspect", "analyze", "send", "verify"].contains(arguments[1]) else {
                 throw SimulatorError(usage)
             }
             let input = arguments[2]
             let trace = try DialInputTrace.Sample(rawValue: input)?.trace
                 ?? DialInputTrace.load(URL(fileURLWithPath: input))
             try trace.validate()
+            if arguments[1] == "analyze" {
+                try analyze(trace)
+                return
+            }
             if arguments[1] == "inspect" {
                 for frame in trace.frames {
-                    try print("\(frame.offsetUS) us input \(Array(packet(frame)))")
+                    let packet = try frame.simulatorPacket()
+                    print("\(frame.offsetUS) us input \(Array(packet)) touch=\(packet[1] & 2 != 0)")
                 }
                 return
             }
@@ -45,13 +50,29 @@ struct Simulator {
         }
     }
 
+    private static func analyze(_ trace: DialInputTrace) throws {
+        let start = ContinuousClock.now
+        var sample = HIDMotionSample()
+        var time = start
+        func finish(_ reason: String) {
+            guard !sample.isEmpty else { return }
+            print("end=\(reason) \(sample.summary(at: time, live: false))")
+            sample = HIDMotionSample()
+        }
+        for frame in trace.frames {
+            time = start + .microseconds(frame.offsetUS)
+            let report = try frame.report()
+            if let reason = sample.boundary(before: report, at: time) { finish(reason) }
+            sample.record(report, at: time)
+            if sample.touchEnded { finish("touch-cleared") }
+        }
+        finish("recording")
+    }
+
     static func packet(_ frame: DialInputTrace.Frame) throws -> Data {
-        let report = try frame.report()
-        guard let tenths = Int16(exactly: report.rotationTenths) else { throw DialInputTrace.Failure.invalidTrace }
-        return Data([
-            1, report.buttonState == .pressed ? 1 : 0,
-            UInt8(truncatingIfNeeded: tenths), UInt8(truncatingIfNeeded: tenths >> 8)
-        ])
+        // CoreHID's virtual descriptor only declares the button and encoder, unlike physical IPC traces.
+        let packet = try frame.simulatorPacket()
+        return Data([1, packet[1] & 1, packet[2], packet[3]])
     }
 }
 

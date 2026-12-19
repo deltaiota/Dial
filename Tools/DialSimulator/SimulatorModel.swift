@@ -108,20 +108,19 @@ final class SimulatorModel {
         let ticks = Int(Int16(clamping: Int(fractionalTicks.rounded())))
         guard ticks != 0 else { return }
         fractionalTicks -= Double(ticks)
-        transmit(pressed: pressed, tenths: ticks)
+        transmit(Data([1, pressed ? 1 : 0, UInt8(truncatingIfNeeded: ticks), UInt8(truncatingIfNeeded: ticks >> 8)]))
     }
 
     func press(_ down: Bool) {
         guard canTurn, pressed != down else { return }
         fractionalTicks = 0
-        transmit(pressed: down, tenths: 0)
+        transmit(Data([1, down ? 1 : 0, 0, 0]))
     }
 
-    private func transmit(pressed: Bool, tenths: Int) {
-        let data = Data([1, pressed ? 1 : 0, UInt8(truncatingIfNeeded: tenths), UInt8(truncatingIfNeeded: tenths >> 8)])
+    private func transmit(_ data: Data) {
         guard connection?.send(data) == true else { return }
-        self.pressed = pressed
-        angleTenths += tenths
+        pressed = data[1] & 1 != 0
+        angleTenths += Int(Int16(bitPattern: UInt16(data[2]) | UInt16(data[3]) << 8))
         if logging { print("input \(Array(data))") }
     }
 
@@ -175,9 +174,7 @@ final class SimulatorModel {
         for frame in trace.frames {
             try await Task.sleep(until: start.advanced(by: .microseconds(frame.offsetUS)), clock: .suspending)
             try Task.checkCancellation()
-            let report = try frame.report()
-            guard Int16(exactly: report.rotationTenths) != nil else { throw DialInputTrace.Failure.invalidTrace }
-            transmit(pressed: report.buttonState == .pressed, tenths: report.rotationTenths)
+            try transmit(frame.simulatorPacket())
             guard connected else { throw SimulatorError("Dial disconnected") }
         }
     }

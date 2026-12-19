@@ -55,6 +55,18 @@ struct SurfaceDialReportParserTests {
         #expect(report.rotationDelta == -1)
     }
 
+    @Test(arguments: [UInt8(0), 1, 2, 3]) func realContactAndButtonBitsAreIndependent(flags: UInt8) throws {
+        let raw = Data([1, flags, 0xFE, 0xFF, 10, 11, 12, 13, 58])
+        let parser = SurfaceDialReportParser(resolution: .tenths)
+        let framed = try parser.parse(raw, reportID: 1)
+        let unframed = try parser.parse(Data(raw.dropFirst()), reportID: 1)
+        #expect(unframed == framed)
+        #expect(framed.bytes == raw)
+        #expect(framed.rotationDegrees == -0.2)
+        #expect(framed.buttonState == (flags == 1 || flags == 3 ? .pressed : .released))
+        #expect(framed.touchBit == (flags == 2 || flags == 3))
+    }
+
     @Test func rejectsTruncatedReports() {
         #expect(throws: SurfaceDialReportError.reportTooShort(2)) {
             try parser.parse(Data([0x01, 0x00]))

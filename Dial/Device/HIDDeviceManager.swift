@@ -58,7 +58,7 @@ final class HIDDeviceManager: @unchecked Sendable {
     private var rotationCheck: DispatchWorkItem?
     private var pressWatchdog: PressedReportWatchdog?
     #if DEBUG
-        private var pressedSweep = PressedSweepSample()
+        private var motionSample = HIDMotionSample()
         private var inputCount = 0
         private var rotationCount = 0
         private var rotationTenths = 0
@@ -91,7 +91,7 @@ final class HIDDeviceManager: @unchecked Sendable {
                             eventHandler?(.simulatorCancelled)
                             return
                         }
-                        guard data.count == 4, data[1] <= 1,
+                        guard data.count == 4 || data.count == 9, data[1] <= 3,
                               let report = try? parser.parse(data, timestamp: mach_absolute_time())
                         else { return peer.close() }
                         deliver(report)
@@ -268,7 +268,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         rotationStream = RotationStreamHealth()
         parser.resolution = .tenths
         #if DEBUG
-            pressedSweep = PressedSweepSample()
+            finishSample(reason: "disconnected", at: .now)
             inputCount = 0
             rotationCount = 0
             rotationTenths = 0
@@ -296,11 +296,23 @@ final class HIDDeviceManager: @unchecked Sendable {
         deliver(parsed)
         let now = ContinuousClock.now
         #if DEBUG
-            pressedSweep.record(parsed, at: now)
+            if let reason = motionSample.boundary(before: parsed, at: now) {
+                finishSample(reason: reason, at: now)
+            }
+            motionSample.record(parsed, at: now)
+            if motionSample.touchEnded { finishSample(reason: "touch-cleared", at: now) }
         #endif
         rotationStream.record(parsed, at: now, delayed: parsed.isDelayed(at: mach_absolute_time()))
         checkRotation(at: now)
     }
+
+    #if DEBUG
+        private func finishSample(reason: String, at now: ContinuousClock.Instant) {
+            guard !motionSample.isEmpty else { return }
+            logger.notice("Dial sample: end=\(reason, privacy: .public) \(self.motionSample.summary(at: now), privacy: .public)")
+            motionSample = HIDMotionSample()
+        }
+    #endif
 
     private func cancelRotationCheck() {
         rotationCheck?.cancel()
@@ -328,8 +340,7 @@ final class HIDDeviceManager: @unchecked Sendable {
         guard pendingWrite == nil, let reason = rotationStream.takeRecovery(at: now) else { return }
         cancelRotationCheck()
         #if DEBUG
-            logger.notice("Pressed sweep: \(self.pressedSweep.summary(at: now), privacy: .public)")
-            pressedSweep = PressedSweepSample()
+            finishSample(reason: reason.rawValue, at: now)
         #endif
         logger.notice("Cycling Dial resolution: \(reason.rawValue, privacy: .public)")
         submit(.resetResolution, to: device)
@@ -382,6 +393,9 @@ final class HIDDeviceManager: @unchecked Sendable {
             feedback = HapticPlayback()
             return
         }
+        #if DEBUG
+            motionSample.recordFeedback(at: .now)
+        #endif
         submit(.feedback(command), to: device)
     }
 
@@ -480,37 +494,6 @@ final class PressedReportWatchdog: @unchecked Sendable {
         }
     }
 }
-
-#if DEBUG
-    struct PressedSweepSample {
-        private var first: ContinuousClock.Instant?
-        private var last: ContinuousClock.Instant?
-        private var frames = 0
-        private var trailingZeroes = 0
-        private var tenths = 0
-
-        mutating func record(_ report: SurfaceDialReport, at now: ContinuousClock.Instant) {
-            guard report.buttonState == .pressed else {
-                if first != nil { self = Self() }
-                return
-            }
-            if report.rotationDelta != 0 {
-                if first == nil { first = now }
-                last = now
-                tenths += report.rotationTenths
-                trailingZeroes = 0
-            } else if first != nil {
-                trailingZeroes += 1
-            }
-            if first != nil { frames += 1 }
-        }
-
-        func summary(at now: ContinuousClock.Instant) -> String {
-            guard let first, let last else { return "no motion since release" }
-            return "motion=\(last - first) tenths=\(tenths) frames=\(frames - trailingZeroes) zeroes=\(trailingZeroes) silence=\(now - last)"
-        }
-    }
-#endif
 
 struct RotationStreamHealth {
     enum Reason: String {

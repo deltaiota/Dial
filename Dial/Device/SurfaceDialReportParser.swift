@@ -22,7 +22,8 @@ struct SurfaceDialReportParser {
             throw SurfaceDialReportError.unexpectedReportID(UInt8(truncatingIfNeeded: reportID))
         }
 
-        if report.first == UInt8(reportID), report.count >= 4 {
+        // An unframed eight-byte payload can start with 1 (button down, Touch clear).
+        if report.first == UInt8(reportID), report.count >= 4, report.count != 8 {
             return try parse(report, timestamp: timestamp)
         }
 

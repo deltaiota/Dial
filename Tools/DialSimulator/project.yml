@@ -13,6 +13,7 @@ targets:
       - SimulatorModel.swift
       - ../../Dial/Debug/DialSimulatorIPC.swift
       - ../../Dial/Debug/DialInputTrace.swift
+      - ../../Dial/Debug/HIDMotionSample.swift
       - ../../Dial/Device/HIDDeviceManager.swift
       - ../../Dial/Device/HIDFeedback.swift
       - ../../Dial/Device/SurfaceDialReport.swift

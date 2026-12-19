@@ -21,6 +21,9 @@ struct SurfaceDialReport: Equatable {
     var rotationTenths: Int { resolution == .tenths ? rotationDelta : rotationDelta * 10 }
     var rotationDegrees: Double { Double(rotationTenths) / 10 }
 
+    /// Raw Digitizer/Touch on the BLE puck, not a screen contact or a hand-presence signal.
+    var touchBit: Bool { bytes.count >= 2 && bytes[bytes.startIndex + 1] & 0x02 != 0 }
+
     /// Queued Bluetooth reports still describe physical movement, but no longer represent live gestures.
     func isDelayed(at now: UInt64) -> Bool {
         timestamp > 0 && now > timestamp && now - timestamp > Self.maximumAge

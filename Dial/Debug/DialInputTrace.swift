@@ -11,6 +11,15 @@
             func report(timestamp: UInt64 = 0) throws -> SurfaceDialReport {
                 try SurfaceDialReportParser(resolution: unitsPerTurn ?? .degrees).parse(Data(bytes), timestamp: timestamp)
             }
+
+            func simulatorPacket() throws -> Data {
+                let input = try report()
+                guard let ticks = Int16(exactly: input.rotationTenths) else { throw Failure.invalidTrace }
+                if unitsPerTurn == .tenths, bytes.count == 4 || bytes.count == 9 { return input.bytes }
+                var packet = Data([1, bytes[1], UInt8(truncatingIfNeeded: ticks), UInt8(truncatingIfNeeded: ticks >> 8)])
+                if bytes.count == 9 { packet.append(contentsOf: bytes.dropFirst(4)) }
+                return packet
+            }
         }
 
         enum Failure: LocalizedError {

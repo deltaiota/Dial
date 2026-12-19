@@ -60,6 +60,33 @@
             try await waitFor { !FileManager.default.fileExists(atPath: url.path) }
         }
 
+        @Test func physicalTracePreservesTouchWithoutCreatingAClick() async throws {
+            let socket = FileManager.default.temporaryDirectory.appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
+            let manager = HIDDeviceManager()
+            let device = SurfaceDialDevice(manager: manager, directionReversedProvider: { false })
+            var frames: [SurfaceDialReport] = []
+            device.onReport = { frames.append($0) }
+            manager.useSimulator(at: socket)
+            defer { device.stop() }
+            try await waitFor { FileManager.default.fileExists(atPath: socket.path) }
+            let peer = try DialSimulatorIPC.connect(to: socket)
+            defer { peer.close() }
+            var ready = false
+            peer.receive(packet: { _ in ready = true }, closed: {})
+            try await waitFor { ready }
+            let raw = DialInputTrace.Frame(offsetUS: 0, bytes: [1, 2, 0xFE, 0xFF, 10, 11, 12, 13, 58], unitsPerTurn: .tenths)
+            let legacy = DialInputTrace.Frame(offsetUS: 10, bytes: [1, 2, 1, 0, 10, 11, 12, 13, 58])
+            #expect(try peer.send(raw.simulatorPacket()))
+            #expect(try peer.send(legacy.simulatorPacket()))
+            #expect(peer.send(Data([1, 0, 0, 0])))
+            try await waitFor { frames.count == 3 }
+            #expect(frames.first?.bytes == Data(raw.bytes))
+            #expect(frames.map(\.touchBit) == [true, true, false])
+            #expect(frames.allSatisfy { $0.buttonState == .released })
+            #expect(frames.map(\.rotationDegrees) == [-0.2, 1, 0])
+            #expect(device.physicalRotationDegrees == 0.8)
+        }
+
         @Test func rotationAndFeedbackResumeAfterStoppingAndReconnecting() async throws {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
             let manager = HIDDeviceManager()

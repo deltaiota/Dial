@@ -236,29 +236,29 @@ struct HIDDeviceManagerLifecycleTests {
     }
 
     #if DEBUG
-        @Test func pressedSweepSeparatesMotionFromTheZeroTailAndDropsOldPresses() {
-            var sample = PressedSweepSample()
+        @Test func motionSampleDistinguishesReversalFromZeroInputAndCountsTouchIndependently() throws {
+            var sample = HIDMotionSample()
+            let parser = SurfaceDialReportParser(resolution: .tenths)
             let start = ContinuousClock.now
-            func record(_ delta: Int, _ ms: Int, pressed: Bool = true) {
-                let report = SurfaceDialReport(
-                    buttonState: pressed ? .pressed : .released,
-                    rotationDelta: delta,
-                    timestamp: 0,
-                    bytes: Data(),
-                    resolution: .tenths
-                )
-                sample.record(report, at: start + .milliseconds(ms))
+            for (index, delta) in [0, -12, 0, 8, 0, 0].enumerated() {
+                let flags: UInt8 = index == 0 ? 1 : 3
+                let report = try parser.parse(Data([1, flags, UInt8(truncatingIfNeeded: delta), delta < 0 ? 255 : 0, 10, 11, 12, 13, 58]))
+                let now = start + .milliseconds(index * 10)
+                #expect(sample.boundary(before: report, at: now) == nil)
+                sample.record(report, at: now)
+                if index == 2 { sample.recordFeedback(at: now) }
             }
-            record(31, 0)
-            record(0, 20, pressed: false)
-            record(0, 30)
-            record(-12, 50)
-            record(0, 60)
-            record(-8, 70)
-            record(0, 80)
-            record(0, 90)
-            let result = sample.summary(at: start + .milliseconds(90))
-            #expect(result.contains("tenths=-20 frames=3 zeroes=2"))
+            let result = sample.summary(at: start + .milliseconds(50))
+            #expect(result.contains("tenths=-4 travel=20"))
+            #expect(result.contains("frames=6 moving=2 trailingZeroes=2"))
+            #expect(result.contains("touch=5 transitions=1"))
+            #expect(result.contains("feedbackWrites=1"))
+            let press = try parser.parse(Data([1, 1, 0, 0]))
+            let release = try parser.parse(Data([1, 0, 0, 0]))
+            #expect(sample.boundary(before: release, at: start + .milliseconds(60)) == "button")
+            #expect(sample.boundary(before: press, at: start + .seconds(4)) == "idle")
+            sample.record(press, at: start + .milliseconds(60))
+            #expect(sample.touchEnded)
         }
     #endif
 

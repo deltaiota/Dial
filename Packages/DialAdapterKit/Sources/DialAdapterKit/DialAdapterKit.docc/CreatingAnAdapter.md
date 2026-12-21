@@ -84,6 +84,8 @@ Renaming an identifier during development creates a new extension or action iden
 
 Return ``DialAdapterMetadata`` for the metadata request. Metadata needs at least one ``DialAdapterAction`` to expose actions in Dial. Each action needs a stable identifier, localized name, SFSafeSymbols symbol, and one or more uniquely identified ``DialActionInputDescription`` values. Input descriptions tell people exactly what turning, clicking, pressing, or press-turning does.
 
+Set `developer` to the person or organization that publishes the adapter. Dial shows this optional credit in adapter details alongside the version, description, supported applications and actions. It is not a code signing identity.
+
 Use ``DialAdapterApplicationCompatibility/whitelist(_:)`` for actions intended only for known bundle identifiers. Use ``DialAdapterApplicationCompatibility/blacklist(_:)`` with an empty list for actions, such as Counter, that work in every application. Dial uses this as the default action availability, but people can override compatibility in action settings. The handler must still validate each incoming session rather than treating metadata as authorization.
 
 Choose a rotation mode based on the operation:

@@ -10,20 +10,20 @@ struct ActionProfilePicker: View {
     @State private var applications: [MockApplication] = []
     @State private var icons: [String: NSImage] = [:]
 
+    private func selected(_ id: String?) -> Binding<Bool> {
+        Binding(get: { selection == id }, set: { if $0 { selection = id } })
+    }
+
     var body: some View {
         LuminareCompose("Profile") {
             Menu {
-                Picker("", selection: $selection) {
-                    Text("Global").tag(String?.none)
-                    ForEach(applications) { app in
-                        HStack {
-                            if let icon = icons[app.id] { Image(nsImage: icon) }
-                            Text(verbatim: app.name)
-                        }
-                        .tag(app.bundleIdentifier)
+                Toggle("Global", isOn: selected(nil))
+                ForEach(applications) { app in
+                    Toggle(isOn: selected(app.id)) {
+                        if let icon = icons[app.id] { Image(nsImage: icon) }
+                        Text(verbatim: app.name)
                     }
                 }
-                .pickerStyle(.inline)
                 Divider()
                 Button("Add Application…") {
                     Task { @MainActor in
@@ -47,16 +47,18 @@ struct ActionProfilePicker: View {
                     } else {
                         Text("Global")
                     }
+                    Spacer(minLength: 6)
                     Image(systemSymbol: .chevronUpChevronDown)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
+                .padding(.horizontal, 10)
+                .frame(width: 180)
             }
             .accessibilityLabel("Profile")
             .luminareContentSize(contentMode: .fit, hasFixedHeight: true)
             .luminareRoundingBehavior(top: true, bottom: true)
             .luminareMinHeight(26)
-            .frame(maxWidth: 200, alignment: .trailing)
         }
         .onChange(of: Set(router.profiles.applications.keys), initial: true) { _, identifiers in
             applications = MockApplicationCatalog.applications(

@@ -129,6 +129,7 @@ extension CommonAdapterHandler {
         identifier: "d.iota.Dial.CommonAdapter",
         name: String(localized: "The Phonebook", bundle: .module),
         version: "0.1.0",
+        developer: "deltaiota",
         symbol: .bookClosed,
         description: String(localized: "Count, zoom, undo and redo, switch tabs, or turn pages.", bundle: .module),
         actions: [

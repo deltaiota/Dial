@@ -37,6 +37,7 @@ struct DialAdapterProtocolTests {
             identifier: "example.adapter",
             name: "Example",
             version: "1.0",
+            developer: "Example Studio",
             symbol: .filmStack,
             description: "Controls an editor timeline.",
             applicationCompatibility: .whitelist(["com.example.Editor"]),
@@ -91,6 +92,7 @@ struct DialAdapterProtocolTests {
         )
 
         #expect(decoded.applicationCompatibility == .blacklist([]))
+        #expect(decoded.developer == nil)
     }
 
     @Test func adapterActionRejectsMissingInputDescriptions() throws {

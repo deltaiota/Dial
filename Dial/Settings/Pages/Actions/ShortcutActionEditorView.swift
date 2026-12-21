@@ -13,7 +13,7 @@ struct ShortcutActionEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             LuminareForm {
-                ShortcutConfigurationView(action: $action, includesIdentity: true)
+                ShortcutConfigurationView(action: $action)
             }
 
             Divider()
@@ -49,7 +49,7 @@ struct ShortcutConfigurationView: View {
     private enum Field: Hashable { case name }
 
     @Binding var action: DialAction
-    var includesIdentity = false
+    @State private var choosingIcon = false
     @FocusState private var focusedField: Field?
 
     private static let symbols: [SFSymbol] = [
@@ -61,36 +61,39 @@ struct ShortcutConfigurationView: View {
 
     var body: some View {
         Group {
-            if includesIdentity {
-                LuminareSection("Shortcut") {
-                    LuminareCompose {
+            LuminareSection("Shortcut") {
+                LuminareCompose("Name") {
+                    HStack(spacing: 8) {
+                        Button { choosingIcon = true } label: {
+                            Image(systemSymbol: action.shortcutSymbol)
+                                .frame(width: 30, height: 24)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.luminare)
+                        .luminareContentSize(contentMode: .fit, hasFixedHeight: true)
+                        .luminareRoundingBehavior(top: true, bottom: true)
+                        .accessibilityLabel("Icon")
+                        .accessibilityIdentifier("shortcut-editor-icon")
+                        .luminarePopover(isPresented: $choosingIcon, arrowEdge: .top, shouldHideAnchor: true) {
+                            ShortcutIconGrid(symbols: Self.symbols, selection: $action.shortcutSymbol) {
+                                choosingIcon = false
+                            }
+                        }
+
                         TextField("Name", text: $action.name)
                             .textFieldStyle(.roundedBorder)
                             .focused($focusedField, equals: .name)
                             .accessibilityIdentifier("shortcut-editor-name")
                             .frame(width: 190)
-                    } label: {
-                        Text("Name")
                     }
-                    .luminareRoundingBehavior(top: true)
-
-                    LuminareCompose {
-                        Picker("", selection: $action.shortcutSymbol) {
-                            ForEach(Self.symbols, id: \.self) { symbol in
-                                Image(systemSymbol: symbol).tag(symbol)
-                            }
-                        }
-                        .labelsHidden()
-                        .accessibilityLabel("Icon")
-                        .frame(width: 190)
-                    } label: {
-                        Text("Icon")
-                    }
-                    .luminareRoundingBehavior(bottom: true)
                 }
+                .luminareRoundingBehavior(top: true, bottom: true)
             }
 
-            LuminareSection("Dial Shortcuts") {
+            LuminareSection(
+                "Dial Shortcuts",
+                "Hold or tap each modifier, then press the final key. Press Esc to cancel."
+            ) {
                 shortcutRow("Rotate clockwise", chord: chord(\.clockwise), top: true)
                 shortcutRow("Rotate counterclockwise", chord: chord(\.counterclockwise))
                 shortcutRow("Click", chord: chord(\.press))
@@ -100,7 +103,6 @@ struct ShortcutConfigurationView: View {
             }
         }
         .task {
-            guard includesIdentity else { return }
             // Luminare makes its hosting view first responder when the panel becomes key.
             await Task.yield()
             focusedField = .name
@@ -150,6 +152,51 @@ struct ShortcutConfigurationView: View {
     }
 }
 
+private struct ShortcutIconGrid: View {
+    let symbols: [SFSymbol]
+    @Binding var selection: SFSymbol
+    let dismiss: () -> Void
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 4), count: 6), spacing: 4) {
+            ForEach(symbols, id: \.self) { symbol in
+                let selected = selection == symbol
+                Button {
+                    selection = symbol
+                    dismiss()
+                } label: {
+                    Image(systemSymbol: symbol)
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: 32, height: 32)
+                        .background(.tint.opacity(selected ? 0.22 : 0), in: .rect(cornerRadius: 8))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(selected ? Color.accentColor : .primary)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("shortcut-icon-\(symbol.rawValue)")
+            }
+        }
+        .frame(width: 212)
+        .padding(10)
+    }
+}
+
+struct ShortcutRecording {
+    private(set) var modifiers: NSEvent.ModifierFlags = []
+    private var held: NSEvent.ModifierFlags = []
+
+    mutating func flagsChanged(_ flags: NSEvent.ModifierFlags) {
+        let down = flags.intersection([.command, .option, .shift, .control, .function])
+        modifiers.formSymmetricDifference(down.subtracting(held))
+        held = down
+    }
+
+    @MainActor func chord(keyCode: UInt16, flags: NSEvent.ModifierFlags) -> KeyChord? {
+        SystemKeyController.recordedChord(keyCode: keyCode, modifierFlags: flags.union(modifiers))
+    }
+}
+
 private struct KeyChordRecorder: NSViewRepresentable {
     @Binding var chord: KeyChord?
 
@@ -165,7 +212,7 @@ private struct KeyChordRecorder: NSViewRepresentable {
 
     func updateNSView(_ button: RecorderButton, context: Context) {
         context.coordinator.parent = self
-        button.title = button.isRecording ? #tk("Type shortcut…") : chord.map(SystemKeyController.displayName) ?? #tk("Record Shortcut")
+        context.coordinator.updateTitle(button)
     }
 
     @MainActor
@@ -175,43 +222,53 @@ private struct KeyChordRecorder: NSViewRepresentable {
         init(_ parent: KeyChordRecorder) { self.parent = parent }
 
         @objc func beginRecording(_ sender: RecorderButton) {
-            sender.isRecording = true
-            sender.title = #tk("Type shortcut…")
-            sender.window?.makeFirstResponder(sender)
+            guard sender.window?.makeFirstResponder(sender) == true else { return }
+            sender.recording = ShortcutRecording()
+            updateTitle(sender)
+        }
+
+        func updateTitle(_ sender: RecorderButton) {
+            if let recording = sender.recording {
+                let prefix = SystemKeyController.modifierLabel(for: recording.modifiers)
+                sender.title = prefix.isEmpty ? #tk("Type shortcut…") : prefix + "…"
+            } else {
+                sender.title = parent.chord.map(SystemKeyController.displayName) ?? #tk("Record Shortcut")
+            }
         }
 
         func record(_ event: NSEvent, sender: RecorderButton) {
-            guard !event.isARepeat else { return }
-            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            if event.keyCode == UInt16(kVK_Escape), flags.isEmpty {
+            guard !event.isARepeat, let recording = sender.recording else { return }
+            if event.keyCode == UInt16(kVK_Escape), event.modifierFlags.intersection([.command, .control, .shift, .option]).isEmpty {
                 sender.finishRecording()
                 return
             }
-            guard let chord = SystemKeyController.recordedChord(keyCode: event.keyCode, modifierFlags: flags) else { return }
+            guard let chord = recording.chord(keyCode: event.keyCode, flags: event.modifierFlags) else { return }
             parent.chord = chord
             sender.finishRecording()
-        }
-
-        func stopped(_ sender: RecorderButton) {
-            sender.title = parent.chord.map(SystemKeyController.displayName) ?? #tk("Record Shortcut")
         }
     }
 }
 
 private final class RecorderButton: NSButton {
     weak var coordinator: KeyChordRecorder.Coordinator?
-    var isRecording = false
+    var recording: ShortcutRecording?
 
     override var acceptsFirstResponder: Bool { true }
 
+    override func flagsChanged(with event: NSEvent) {
+        guard recording != nil else { return super.flagsChanged(with: event) }
+        recording?.flagsChanged(event.modifierFlags)
+        coordinator?.updateTitle(self)
+    }
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard isRecording, window?.firstResponder === self else { return super.performKeyEquivalent(with: event) }
+        guard recording != nil, window?.firstResponder === self else { return super.performKeyEquivalent(with: event) }
         coordinator?.record(event, sender: self)
         return true
     }
 
     override func keyDown(with event: NSEvent) {
-        guard isRecording else {
+        guard recording != nil else {
             super.keyDown(with: event)
             return
         }
@@ -220,9 +277,9 @@ private final class RecorderButton: NSButton {
 
     override func resignFirstResponder() -> Bool {
         guard super.resignFirstResponder() else { return false }
-        if isRecording {
-            isRecording = false
-            coordinator?.stopped(self)
+        if recording != nil {
+            recording = nil
+            coordinator?.updateTitle(self)
         }
         return true
     }

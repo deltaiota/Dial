@@ -5,6 +5,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
     public let identifier: String
     public let name: String
     public let version: String
+    public let developer: String?
     private let symbolName: String
     public let description: String?
     public let link: URL?
@@ -16,6 +17,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         identifier: String,
         name: String,
         version: String,
+        developer: String? = nil,
         symbol: SFSymbol = .puzzlepieceExtensionFill,
         description: String? = nil,
         applicationCompatibility: DialAdapterApplicationCompatibility = .blacklist([]),
@@ -26,6 +28,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         self.identifier = identifier
         self.name = name
         self.version = version
+        self.developer = developer
         self.symbolName = symbol.rawValue
         self.description = description
         self.applicationCompatibility = applicationCompatibility
@@ -43,6 +46,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         self.identifier = try container.decode(String.self, forKey: .identifier)
         self.name = try container.decode(String.self, forKey: .name)
         self.version = try container.decode(String.self, forKey: .version)
+        self.developer = try container.decodeIfPresent(String.self, forKey: .developer)
         self.symbolName = try container.decodeIfPresent(String.self, forKey: .symbolName)
             ?? SFSymbol.puzzlepieceExtensionFill.rawValue
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
@@ -63,6 +67,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         try container.encode(identifier, forKey: .identifier)
         try container.encode(name, forKey: .name)
         try container.encode(version, forKey: .version)
+        try container.encodeIfPresent(developer, forKey: .developer)
         try container.encode(symbolName, forKey: .symbolName)
         try container.encode(applicationCompatibility, forKey: .applicationCompatibility)
         try container.encode(actions, forKey: .actions)
@@ -75,6 +80,7 @@ public struct DialAdapterMetadata: Codable, Equatable, Sendable {
         case identifier
         case name
         case version
+        case developer
         case symbolName
         case applicationCompatibility
         case actions

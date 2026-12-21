@@ -15,6 +15,7 @@ public extension KritaAdapterHandler {
         identifier: "d.iota.Dial.KritaAdapter",
         name: String(localized: "Krita", bundle: .module),
         version: "0.1.0",
+        developer: "deltaiota",
         symbol: .paintpaletteFill,
         description: String(localized: "Adjust colors, brush parameters, tools, and the canvas through Dial Bridge.", bundle: .module),
         applicationCompatibility: .whitelist(["org.krita", "org.kde.krita"]),

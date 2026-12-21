@@ -96,6 +96,32 @@ struct CustomShortcutTests {
     }
 
     @MainActor
+    @Test func modifierTapsComposeOneShortcutWithoutHoldingSystemKeys() {
+        var recording = ShortcutRecording()
+        for flag: NSEvent.ModifierFlags in [.command, .shift, .option] {
+            recording.flagsChanged(flag)
+            recording.flagsChanged([])
+        }
+        let key = UInt16(kVK_ANSI_K)
+        #expect(recording.chord(keyCode: key, flags: []) == KeyChord(keyCode: key, modifiers: [.command, .shift, .option]))
+        recording.flagsChanged(.shift)
+        recording.flagsChanged([])
+        #expect(recording.chord(keyCode: key, flags: [.control])?.modifiers == [.command, .option, .control])
+        #expect(ShortcutRecording().chord(keyCode: key, flags: [])?.modifiers == [])
+    }
+
+    @MainActor
+    @Test func releasingOverlappingModifiersDoesNotToggleHeldKeys() {
+        var recording = ShortcutRecording()
+        recording.flagsChanged([.command, .capsLock])
+        recording.flagsChanged([.command, .control, .capsLock])
+        recording.flagsChanged(.control)
+        recording.flagsChanged([])
+        #expect(recording.chord(keyCode: UInt16(kVK_Space), flags: [])?.modifiers == [.command, .control])
+        #expect(recording.chord(keyCode: UInt16(kVK_Option), flags: .option) == nil)
+    }
+
+    @MainActor
     @Test func zeroRotationDoesNotDispatchEitherDirectionalShortcut() {
         let configuration = DialAction.KeyboardConfiguration(
             clockwise: .init(keyCode: UInt16(kVK_RightArrow)),

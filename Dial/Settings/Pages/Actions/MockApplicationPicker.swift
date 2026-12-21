@@ -64,7 +64,7 @@ enum MockApplicationCatalog {
         return image
     }
 
-    private static func displayName(for bundleIdentifier: String) -> String {
+    static func displayName(for bundleIdentifier: String) -> String {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
             return bundleIdentifier
         }

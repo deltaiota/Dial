@@ -22,7 +22,7 @@
             updates.continuation.finish()
             registry.didUpdate = nil
             for adapter in registry.adapters {
-                let actions = adapter.metadata?.actions.map(\.id).joined(separator: ", ") ?? ""
+                let actions = adapter.metadata?.actions.map { "\($0.id): \($0.name)" }.joined(separator: ", ") ?? ""
                 print("\(adapter.id): \(adapter.state) [\(actions)]")
             }
             if registry.adapters.isEmpty { print(received ? "No enabled adapters" : "Discovery timed out") }

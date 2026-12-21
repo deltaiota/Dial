@@ -43,7 +43,9 @@ The Counter template is a useful isolation check because it needs no target app.
 
 ## Inspect discovery logs
 
-From the Debug build products directory, run `Dial.app/Contents/MacOS/Dial --dial-adapters`. This negotiates metadata without connecting to a physical dial or invoking actions. For the unmodified template, look for `com.example.Dial.CounterAdapter.Extension: ready [counter.value]`. An empty list means no extensions were reported as enabled; it is not a successful Counter test.
+From the Debug build products directory, run `Dial.app/Contents/MacOS/Dial --dial-adapters`. This negotiates metadata without connecting to a physical dial or invoking actions. For the unmodified template in English, look for `com.example.Dial.CounterAdapter.Extension: ready [counter.value: Counter Value]`. An empty list means no extensions were reported as enabled; it is not a successful Counter test.
+
+Check the returned action names in each supported language. If the names fall back to English, check the package bundle inside the installed app’s `Contents/Extensions/*.appex/Contents/Resources`, not just the standalone bundle in the build products. Rebuild the container app and restart Dial to refresh the extension connection.
 
 Dial logs extension discovery under subsystem `d.iota.Dial`, category `Adapters`. Stream those messages while enabling or relaunching an adapter:
 

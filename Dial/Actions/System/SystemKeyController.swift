@@ -98,6 +98,10 @@ enum SystemKeyController {
 
     static func recordedChord(keyCode: UInt16, modifierFlags: NSEvent.ModifierFlags) -> KeyChord? {
         guard !modifierKeyCodes.contains(keyCode) else { return nil }
+        return KeyChord(keyCode: keyCode, modifiers: modifiers(for: modifierFlags))
+    }
+
+    private static func modifiers(for modifierFlags: NSEvent.ModifierFlags) -> DialKeyModifiers {
         let flags = modifierFlags.intersection(.deviceIndependentFlagsMask)
         var modifiers: DialKeyModifiers = []
         if flags.contains(.command) { modifiers.insert(.command) }
@@ -105,18 +109,25 @@ enum SystemKeyController {
         if flags.contains(.option) { modifiers.insert(.option) }
         if flags.contains(.shift) { modifiers.insert(.shift) }
         if flags.contains(.function) { modifiers.insert(.function) }
-        return KeyChord(keyCode: keyCode, modifiers: modifiers)
+        return modifiers
+    }
+
+    static func modifierLabel(for flags: NSEvent.ModifierFlags) -> String {
+        modifierLabel(modifiers(for: flags))
+    }
+
+    private static func modifierLabel(_ modifiers: DialKeyModifiers) -> String {
+        var result = ""
+        if modifiers.contains(.control) { result += "⌃" }
+        if modifiers.contains(.option) { result += "⌥" }
+        if modifiers.contains(.shift) { result += "⇧" }
+        if modifiers.contains(.command) { result += "⌘" }
+        if modifiers.contains(.function) { result += "fn " }
+        return result
     }
 
     static func displayName(for chord: KeyChord) -> String {
-        var result = ""
-        if chord.modifiers.contains(.control) { result += "⌃" }
-        if chord.modifiers.contains(.option) { result += "⌥" }
-        if chord.modifiers.contains(.shift) { result += "⇧" }
-        if chord.modifiers.contains(.command) { result += "⌘" }
-        if chord.modifiers.contains(.function) { result += "fn " }
-        result += keyNames[chord.keyCode] ?? #tk("Key \(chord.keyCode)")
-        return result
+        modifierLabel(chord.modifiers) + (keyNames[chord.keyCode] ?? #tk("Key \(chord.keyCode)"))
     }
 
     private static let modifierKeyCodes: Set<UInt16> = [

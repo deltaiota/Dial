@@ -76,6 +76,7 @@ struct AdapterClientTests {
             identifier: "test.adapter",
             name: "Test Adapter",
             version: "1.0",
+            developer: "Example Studio",
             symbol: .filmStack,
             description: "Controls the active timeline.",
             applicationCompatibility: .whitelist(["com.example.Editor"]),
@@ -117,7 +118,8 @@ struct AdapterClientTests {
         #expect(item.symbol == .filmStack)
         #expect(item.version == "1.0")
         #expect(item.actionCount == 1)
-        #expect(item.description == "Controls the active timeline.")
+        #expect(client.metadata?.developer == "Example Studio")
+        #expect(client.metadata?.description == "Controls the active timeline.")
         #expect(item.link == URL(string: "https://example.com/editor-adapter"))
     }
 
@@ -152,6 +154,13 @@ struct AdapterClientTests {
         ))
     }
 
+    @Test func adapterDetailsDistinguishGlobalExcludedAndUnsupportedApps() {
+        #expect(AdapterApplicationScope(.blacklist([])) == .all)
+        #expect(AdapterApplicationScope(.whitelist([])) == .none)
+        #expect(AdapterApplicationScope(.whitelist(["org.example.App"])) == .only(["org.example.App"]))
+        #expect(AdapterApplicationScope(.blacklist(["org.example.App"])) == .except(["org.example.App"]))
+    }
+
     @Test func adapterSettingsSortProviderRows() {
         let items = AdapterSettingsPresentation.sorted(items: [
             .init(
@@ -161,7 +170,6 @@ struct AdapterClientTests {
                 version: nil,
                 actionCount: nil,
                 symbol: .puzzlepieceExtensionFill,
-                description: nil,
                 link: nil
             ),
             .init(
@@ -171,7 +179,6 @@ struct AdapterClientTests {
                 version: nil,
                 actionCount: nil,
                 symbol: .puzzlepieceExtensionFill,
-                description: nil,
                 link: nil
             ),
             .init(
@@ -181,7 +188,6 @@ struct AdapterClientTests {
                 version: nil,
                 actionCount: nil,
                 symbol: .puzzlepieceExtensionFill,
-                description: nil,
                 link: nil
             )
         ])

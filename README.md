@@ -17,6 +17,8 @@ Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace]
 
 Dial remembers the last action you selected in each app. To customize an app’s list, choose **Actions → Profile → Add Application…**. The new profile starts as a copy of **Global**. Changes to its order, enabled actions and individual action settings stay in that profile. Compatibility rules still apply. **Remove Profile…** returns the app to the global list. Use **Preview as** while editing Global to see an app’s effective menu without switching to it.
 
+For a custom shortcut, choose **Actions → Add → Create Shortcut…**. Click the icon beside the name to change it. Record a chord normally or tap and release each modifier before the final key to avoid triggering a system shortcut. Tap a modifier again to remove it, or press Escape to cancel. Click an adapter in **Adapters** to see its actions and supported applications.
+
 ## Choose an Action
 
 Hold the dial still until the circular menu appears. Turn to highlight an action, then release to select it. Turning **before** the menu opens sends a press-and-turn gesture instead. Change the delay in **General → Gesture Recognition**.
@@ -94,7 +96,7 @@ The separate CoreHID commands (`send`, `verify`, `descriptor`) do not participat
 
 ### Tests
 
-Run the Debug executable with `--dial-adapters` to list enabled extension identifiers, connection states and action IDs without opening the Dial or sending gestures.
+Run the Debug executable with `--dial-adapters` to list enabled extension identifiers, connection states, action IDs and localized names without opening the Dial or sending gestures.
 
 Use **Product → Test** with the Dial scheme for host tests. Run the SDK, adapter and bridge tests separately:
 

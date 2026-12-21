@@ -327,36 +327,36 @@
         }
       }
     },
-    "ActionDetailsPresentation.RotationDirectionDescription.finalRotationIsOppositeThePhysicalRotationDirection" : {
+    "ActionDetailsPresentation.RotationDirectionDescription.thisActionCurrentlyMovesOppositeToTheDialsRotation" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Final rotation is opposite the physical rotation direction."
+            "value" : "This action currently moves opposite to the dial’s rotation."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "实际操作方向与旋钮转动方向相反。"
+            "value" : "当前实际操作方向与旋钮转动方向相反。"
           }
         }
       }
     },
-    "ActionDetailsPresentation.RotationDirectionDescription.finalRotationMatchesThePhysicalRotationDirection" : {
+    "ActionDetailsPresentation.RotationDirectionDescription.thisActionCurrentlyFollowsTheDialsRotation" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Final rotation matches the physical rotation direction."
+            "value" : "This action currently follows the dial’s rotation."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "实际操作方向与旋钮转动方向一致。"
+            "value" : "当前实际操作方向与旋钮转动方向一致。"
           }
         }
       }
@@ -4428,7 +4428,7 @@
         }
       }
     },
-    "KeyChordRecorder.Coordinator.BeginRecording.typeShortcutDots" : {
+    "KeyChordRecorder.Coordinator.UpdateTitle.typeShortcutDots" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -4445,7 +4445,7 @@
         }
       }
     },
-    "KeyChordRecorder.Coordinator.Stopped.recordShortcut" : {
+    "KeyChordRecorder.Coordinator.UpdateTitle.recordShortcut" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
@@ -4462,36 +4462,102 @@
         }
       }
     },
-    "KeyChordRecorder.UpdateNSView.recordShortcut" : {
-      "extractionState" : "extracted_with_value",
+    "Hold or tap each modifier, then press the final key. Press Esc to cancel." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record Shortcut"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "录制快捷键"
+            "value" : "按住或依次轻按修饰键，再按主键。按 Esc 取消。"
           }
         }
       }
     },
-    "KeyChordRecorder.UpdateNSView.typeShortcutDots" : {
-      "extractionState" : "extracted_with_value",
+    "Developer" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type shortcut…"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "键入快捷键…"
+            "value" : "开发者"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %@"
+          }
+        }
+      }
+    },
+    "Supported Applications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持的应用"
+          }
+        }
+      }
+    },
+    "All Applications Except" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持除以下应用外的所有应用"
+          }
+        }
+      }
+    },
+    "All Applications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有应用"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        }
+      }
+    },
+    "Supported Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持的操作"
+          }
+        }
+      }
+    },
+    "Show adapter details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看适配器详情"
+          }
+        }
+      }
+    },
+    "Open website" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开网站"
           }
         }
       }

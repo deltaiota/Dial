@@ -141,6 +141,7 @@ public extension ResolveAdapterHandler {
         identifier: "d.iota.Dial.ResolveAdapter",
         name: String(localized: "Resolve", bundle: .module),
         version: "0.1.0",
+        developer: "deltaiota",
         symbol: .filmStack,
         description: String(
             localized: "Navigate the DaVinci Resolve timeline by frame or marker.",

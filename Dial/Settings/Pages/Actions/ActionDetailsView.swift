@@ -104,7 +104,7 @@ struct ActionDetailsView: View {
                     inputSettings
                 case .settings:
                     if action.isCustomShortcut {
-                        ShortcutConfigurationView(action: $action, includesIdentity: true)
+                        ShortcutConfigurationView(action: $action)
                     } else if action.isBrightness {
                         LuminareSection {
                             BrightnessTargetPicker(selection: $action.brightnessTarget)
@@ -377,8 +377,8 @@ nonisolated enum ActionDetailsPresentation {
             actionsDirectionReversed: actionsDirectionReversed,
             actionDirectionReversed: actionDirectionReversed
         )
-            ? #tk("Final rotation is opposite the physical rotation direction.")
-            : #tk("Final rotation matches the physical rotation direction.")
+            ? #tk("This action currently moves opposite to the dial’s rotation.")
+            : #tk("This action currently follows the dial’s rotation.")
     }
 }
 

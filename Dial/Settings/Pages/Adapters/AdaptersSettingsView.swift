@@ -11,7 +11,6 @@ nonisolated struct AdapterListItem: Hashable, Identifiable {
     let version: String?
     let actionCount: Int?
     let symbol: SFSymbol
-    let description: String?
     let link: URL?
 }
 
@@ -32,7 +31,6 @@ enum AdapterSettingsPresentation {
                 version: readyMetadata?.version,
                 actionCount: readyMetadata?.actions.count,
                 symbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill,
-                description: adapter.metadata?.description,
                 link: adapter.metadata?.link
             )
         })
@@ -46,7 +44,7 @@ enum AdapterSettingsPresentation {
     }
 
     @MainActor
-    private static func status(_ adapter: AdapterClient) -> String {
+    static func status(_ adapter: AdapterClient) -> String {
         switch adapter.state {
         case .idle: #tk("Idle")
         case .connecting: #tk("Connecting…")
@@ -60,6 +58,11 @@ struct AdaptersSettingsView: View {
     @Bindable private var registry = AdapterRegistry.shared
     @State private var isManagingAdapters = false
     @State private var selection: Set<AdapterListItem> = []
+    @State private var inspectedAdapter: AdapterClient?
+
+    private var showingDetails: Binding<Bool> {
+        Binding(get: { inspectedAdapter != nil }, set: { if !$0 { inspectedAdapter = nil } })
+    }
 
     private var adapters: [AdapterListItem] {
         AdapterSettingsPresentation.items(adapters: registry.adapters)
@@ -80,7 +83,10 @@ struct AdaptersSettingsView: View {
                     selection: $selection,
                     id: \.id
                 ) { adapter in
-                    AdapterListRow(adapter: adapter.wrappedValue)
+                    let item = adapter.wrappedValue
+                    AdapterListRow(adapter: item) {
+                        inspectedAdapter = registry.adapters.first { $0.id == item.id }
+                    }
                 } emptyView: {
                     HStack {
                         Spacer()
@@ -100,7 +106,15 @@ struct AdaptersSettingsView: View {
                 .id(adapters)
                 .luminareRoundingBehavior(bottom: true)
                 .luminareListFixedHeight(until: .infinity)
+                .luminareModal(isPresented: showingDetails) {
+                    if let inspectedAdapter {
+                        AdapterDetailsView(adapter: inspectedAdapter, isPresented: showingDetails)
+                    }
+                }
             }
+        }
+        .onChange(of: registry.adapters.map(\.id)) { _, ids in
+            if let inspectedAdapter, !ids.contains(inspectedAdapter.id) { self.inspectedAdapter = nil }
         }
         .luminareModal(isPresented: $isManagingAdapters) {
             ExtensionBrowserSheet(isPresented: $isManagingAdapters)
@@ -112,36 +126,31 @@ struct AdaptersSettingsView: View {
 
 private struct AdapterListRow: View {
     let adapter: AdapterListItem
+    let showDetails: () -> Void
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        if let description = adapter.description {
-            rowContent
-                .luminareToolTip(arrowEdge: .trailing) {
-                    Text(description)
-                        .multilineTextAlignment(.leading)
-                        .frame(width: 240, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(8)
+        HStack(spacing: 8) {
+            Button(action: showDetails) {
+                HStack(spacing: 10) {
+                    Image(systemSymbol: adapter.symbol)
+                        .font(.title3)
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(adapter.providerName).lineLimit(1)
+                        subtitle
+                    }
+                    Spacer()
+                    Image(systemSymbol: .infoCircle)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
-        } else {
-            rowContent
-        }
-    }
-
-    private var rowContent: some View {
-        HStack(spacing: 10) {
-            Image(systemSymbol: adapter.symbol)
-                .font(.title3)
-                .frame(width: 28, height: 28)
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(adapter.providerName)
-                    .lineLimit(1)
-                subtitle
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(.rect)
             }
-
-            Spacer()
+            .buttonStyle(.plain)
+            .accessibilityHint("Show adapter details")
+            .accessibilityIdentifier("adapter-details-\(adapter.id)")
 
             if let link = adapter.link {
                 Button {
@@ -154,6 +163,7 @@ private struct AdapterListRow: View {
                 .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
                 .luminareRoundingBehavior(top: true, bottom: true)
                 .luminareSurfaceStyle(.flat)
+                .accessibilityLabel("Open website")
             }
         }
         .padding(.horizontal, 12)

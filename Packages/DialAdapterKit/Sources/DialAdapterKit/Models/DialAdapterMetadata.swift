@@ -282,17 +282,28 @@ public struct DialAdapterConfigurationField: Codable, Equatable, Identifiable, S
     public let name: String
     public let description: String?
     public let kind: Kind
+    /// Localized labels keyed by the stable values of a choice field.
+    public let choiceLabels: [String: String]?
 
     public init(
         id: String,
         name: String,
         description: String? = nil,
-        kind: Kind
+        kind: Kind,
+        choiceLabels: [String: String]? = nil
     ) {
         self.id = id
         self.name = name
         self.description = description
         self.kind = kind
+        self.choiceLabels = choiceLabels
+    }
+
+    public func label(forChoice value: String) -> String {
+        guard let label = choiceLabels?[value], !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return value
+        }
+        return label
     }
 
     fileprivate var isValid: Bool {

@@ -1,9 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "In Dial, enable The Phonebook under Adapters → Manage Adapters, then add the actions you want under Actions." : {},
-    "Shortcuts require Accessibility access for Dial and work in apps that support them." : {},
-    "The Phonebook" : {}
+    "In Dial, enable The Phonebook under Adapters → Manage Adapters, then add the actions you want under Actions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Dial 中，前往“适配器”→“管理适配器”启用 The Phonebook，然后在“操作”中添加所需操作。"
+          }
+        }
+      }
+    },
+    "Shortcuts require Accessibility access for Dial and work in apps that support them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键需要为 Dial 授予辅助功能权限，并且仅在支持相应快捷键的应用中有效。"
+          }
+        }
+      }
+    },
+    "The Phonebook" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Phonebook"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

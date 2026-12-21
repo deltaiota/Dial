@@ -16,7 +16,7 @@ struct KritaAdapterApp: App {
 }
 
 private struct KritaSetupView: View {
-    @State private var status: LocalizedStringKey = "Not checked"
+    @State private var status = String(localized: "Not checked")
     @State private var checking = false
     @State private var exportError: String?
 
@@ -49,12 +49,12 @@ private struct KritaSetupView: View {
     private func check() async {
         checking = true
         defer { checking = false }
-        status = "Checking…"
+        status = String(localized: "Checking…")
         do {
             let result = try await KritaBridge().status()
-            status = result.hasView ? "Connected" : "Connected · Open a document"
+            status = result.hasView ? String(localized: "Connected") : String(localized: "Connected · Open a document")
         } catch {
-            status = "Dial Bridge unavailable"
+            status = String(localized: "Dial Bridge unavailable: \(error.localizedDescription)")
         }
     }
 

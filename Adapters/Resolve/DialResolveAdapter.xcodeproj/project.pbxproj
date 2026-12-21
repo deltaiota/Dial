@@ -7,7 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D2B8525F5954494AA88AC1C5 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D9984155749041BAA0B744A1 /* InfoPlist.xcstrings */; };
+		BB7B0E09342A4582AE67CA59 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0237FE133BBD415BAE165529 /* InfoPlist.xcstrings */; };
 		0E3B7BFD52EFA9D52D74B03E /* ResolveAdapterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 245790B090DCF6A84F55C112 /* ResolveAdapterApp.swift */; };
+		A11C0CA10BCA11A10CA11A10 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A11C0CA20BCA11A10CA11A10 /* Localizable.xcstrings */; };
 		2BD1C43DC26F5EFDFF900147 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3626A33491B39B275DAF2689 /* DialAdapterKit */; };
 		2C22B74EA1E6CE0D2868BF3C /* ResolveAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */; };
 		4D49A4ABE57EBBBFE861495A /* ResolveAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACE7B4FBB4FA70321A99CEEE /* ResolveAdapterCore */; };
@@ -42,7 +45,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D9984155749041BAA0B744A1 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		0237FE133BBD415BAE165529 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		245790B090DCF6A84F55C112 /* ResolveAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolveAdapterApp.swift; sourceTree = "<group>"; };
+		A11C0CA20BCA11A10CA11A10 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		4854617F055A6D84E9C6D3CA /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
 		5ADF9F93D909E1D5C5BC20FC /* ResolveAdapterCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ResolveAdapterCore; path = Packages/ResolveAdapterCore; sourceTree = SOURCE_ROOT; };
 		6EFF1AA5B70B18D4282FAACB /* Dial Resolve Adapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dial Resolve Adapter.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -87,6 +93,8 @@
 			isa = PBXGroup;
 			children = (
 				245790B090DCF6A84F55C112 /* ResolveAdapterApp.swift */,
+				D9984155749041BAA0B744A1 /* InfoPlist.xcstrings */,
+				A11C0CA20BCA11A10CA11A10 /* Localizable.xcstrings */,
 			);
 			path = ResolveAdapterApp;
 			sourceTree = "<group>";
@@ -107,6 +115,7 @@
 			children = (
 				86548445E6BC5A78DFC346B5 /* ResolveAdapterExtension.entitlements */,
 				9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */,
+				0237FE133BBD415BAE165529 /* InfoPlist.xcstrings */,
 			);
 			path = ResolveAdapterExtension;
 			sourceTree = "<group>";
@@ -151,6 +160,7 @@
 			buildConfigurationList = F1F0A3253D42AD70CC35EA70 /* Build configuration list for PBXNativeTarget "ResolveAdapterExtension" */;
 			buildPhases = (
 				891268F8C9BF0CA09659D3A7 /* Sources */,
+				8EDF1853714D462895C4C2F1 /* Resources */,
 				E0F383D2BCF05F15704FAB3E /* Frameworks */,
 			);
 			buildRules = (
@@ -183,6 +193,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 67D1E71E008C96B2D1FBFE13;
 			minimizedProjectReferenceProxies = 1;
@@ -203,11 +214,21 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		8EDF1853714D462895C4C2F1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB7B0E09342A4582AE67CA59 /* InfoPlist.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A41F8AAD0284C02C58D9A8AD /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				B3DE9D0C07DA7B079DA5B219 /* Bridge in Resources */,
+				A11C0CA10BCA11A10CA11A10 /* Localizable.xcstrings in Resources */,
+				D2B8525F5954494AA88AC1C5 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -343,7 +343,14 @@ struct DeviceSettingsView: View {
         case .stopped: #tk("The device service is not running.")
         case .discovering: #tk("Pair the dial in Bluetooth settings.")
         case let .connected(identity): identity.serialNumber ?? identity.product
-        case let .failed(failure): #tk("\(failure.operation.rawValue): IOKit \(failure.code)")
+        case let .failed(failure):
+            switch failure.operation {
+            case .createManager: #tk("Couldn’t create HID manager (IOKit \(failure.code))")
+            case .openManager: #tk("Couldn’t open HID manager (IOKit \(failure.code))")
+            case .featureReport: #tk("Couldn’t configure Dial (IOKit \(failure.code))")
+            case .outputReport: #tk("Couldn’t send feedback (IOKit \(failure.code))")
+            case .inputReport: #tk("Couldn’t read input (IOKit \(failure.code))")
+            }
         }
     }
 

@@ -1,40 +1,346 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Add the configured increment." : {},
-    "Click" : {},
-    "Count, zoom, undo and redo, switch tabs, or turn pages." : {},
-    "Counter" : {},
-    "Increment" : {},
-    "Invalid counter increment." : {},
-    "Move down one page." : {},
-    "Move up one page." : {},
-    "Page Up / Down" : {},
-    "Page Up / Page Down" : {},
-    "Redo" : {},
-    "Redo the last change." : {},
-    "Reset the counter to zero." : {},
-    "Reset zoom." : {},
-    "Rotate clockwise" : {},
-    "Rotate counterclockwise" : {},
-    "Select the next tab." : {},
-    "Select the previous tab." : {},
-    "Start an action before sending input." : {},
-    "Subtract the configured increment." : {},
-    "Switch Tabs" : {},
-    "The counter reached its numeric limit." : {},
-    "The Phonebook" : {},
-    "This action is unavailable." : {},
-    "Turn to count · Click to reset" : {},
-    "Undo" : {},
-    "Undo / Redo" : {},
-    "Undo the last change." : {},
-    "Zoom" : {},
-    "Zoom in." : {},
-    "Zoom out." : {},
-    "⇧⌃Tab / ⌃Tab" : {},
-    "⌘Z / ⇧⌘Z" : {},
-    "⌘− / ⌘+ · Click for ⌘0" : {}
+    "Add the configured increment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按配置的增量增加计数值。"
+          }
+        }
+      }
+    },
+    "Click" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击"
+          }
+        }
+      }
+    },
+    "Count, zoom, undo and redo, switch tabs, or turn pages." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数、缩放、撤销和重做、切换标签页或翻页。"
+          }
+        }
+      }
+    },
+    "Counter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器"
+          }
+        }
+      }
+    },
+    "Increment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增量"
+          }
+        }
+      }
+    },
+    "Invalid counter increment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器增量无效。"
+          }
+        }
+      }
+    },
+    "Move down one page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向下翻一页。"
+          }
+        }
+      }
+    },
+    "Move up one page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向上翻一页。"
+          }
+        }
+      }
+    },
+    "Page Up / Down" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向上/向下翻页"
+          }
+        }
+      }
+    },
+    "Page Up / Page Down" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上页 / 下页"
+          }
+        }
+      }
+    },
+    "Redo" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重做"
+          }
+        }
+      }
+    },
+    "Redo the last change." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重做上次更改。"
+          }
+        }
+      }
+    },
+    "Reset the counter to zero." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将计数器重置为零。"
+          }
+        }
+      }
+    },
+    "Reset zoom." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置缩放。"
+          }
+        }
+      }
+    },
+    "Rotate clockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顺时针旋转"
+          }
+        }
+      }
+    },
+    "Rotate counterclockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逆时针旋转"
+          }
+        }
+      }
+    },
+    "Select the next tab." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择下一个标签页。"
+          }
+        }
+      }
+    },
+    "Select the previous tab." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择上一个标签页。"
+          }
+        }
+      }
+    },
+    "Start an action before sending input." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先启动操作，再发送输入。"
+          }
+        }
+      }
+    },
+    "Subtract the configured increment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按配置的增量减少计数值。"
+          }
+        }
+      }
+    },
+    "Switch Tabs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换标签页"
+          }
+        }
+      }
+    },
+    "The counter reached its numeric limit." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器已达到数值上限。"
+          }
+        }
+      }
+    },
+    "The Phonebook" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Phonebook"
+          }
+        }
+      }
+    },
+    "This action is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作不可用。"
+          }
+        }
+      }
+    },
+    "Turn to count · Click to reset" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转以计数 · 单击以重置"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
+          }
+        }
+      }
+    },
+    "Undo / Redo" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销/重做"
+          }
+        }
+      }
+    },
+    "Undo the last change." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销上次更改。"
+          }
+        }
+      }
+    },
+    "Zoom" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩放"
+          }
+        }
+      }
+    },
+    "Zoom in." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大。"
+          }
+        }
+      }
+    },
+    "Zoom out." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小。"
+          }
+        }
+      }
+    },
+    "⇧⌃Tab / ⌃Tab" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⇧⌃Tab / ⌃Tab"
+          }
+        }
+      }
+    },
+    "⌘Z / ⇧⌘Z" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘Z / ⇧⌘Z"
+          }
+        }
+      }
+    },
+    "⌘− / ⌘+ · Click for ⌘0" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘− / ⌘+ · 单击使用 ⌘0"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

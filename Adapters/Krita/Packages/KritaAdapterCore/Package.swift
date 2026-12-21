@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "KritaAdapterCore",
+    defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     products: [.library(name: "KritaAdapterCore", targets: ["KritaAdapterCore"])],
     dependencies: [
@@ -11,7 +12,11 @@ let package = Package(
         .package(url: "https://github.com/SFSafeSymbols/SFSafeSymbols", from: "7.0.0")
     ],
     targets: [
-        .target(name: "KritaAdapterCore", dependencies: ["DialAdapterKit", "SFSafeSymbols"]),
+        .target(
+            name: "KritaAdapterCore",
+            dependencies: ["DialAdapterKit", "SFSafeSymbols"],
+            resources: [.process("Resources")]
+        ),
         .testTarget(name: "KritaAdapterCoreTests", dependencies: ["KritaAdapterCore", "DialAdapterKit"])
     ]
 )

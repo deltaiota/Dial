@@ -44,10 +44,10 @@ public struct KritaBridge: Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .invalidReply: String(localized: "Invalid reply from Dial Bridge.")
-            case .offline: String(localized: "Enable Dial Bridge in Krita and restart Krita.")
-            case .wrongProcess: String(localized: "Dial Bridge is running in another Krita process.")
-            case let .remote(message): message
+            case .invalidReply: String(localized: "Invalid reply from Dial Bridge.", bundle: .module)
+            case .offline: String(localized: "Enable Dial Bridge in Krita and restart Krita.", bundle: .module)
+            case .wrongProcess: String(localized: "Dial Bridge is running in another Krita process.", bundle: .module)
+            case let .remote(message): String(localized: String.LocalizationValue(message), bundle: .module)
             }
         }
     }
@@ -68,7 +68,7 @@ public struct KritaBridge: Sendable {
             throw Failure.invalidReply
         }
         guard response.pid > 0, request.pid == nil || response.pid == request.pid else { throw Failure.wrongProcess }
-        guard response.ok else { throw Failure.remote(response.error ?? String(localized: "Krita operation failed.")) }
+        guard response.ok else { throw Failure.remote(response.error ?? String(localized: "Krita operation failed.", bundle: .module)) }
         return response
     }
 }

@@ -269,7 +269,7 @@ final class ActionRouter {
     }
 
     private func refreshedCatalog(_ storedCatalog: [DialAction]) -> [DialAction] {
-        var catalog = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: storedCatalog)
+        var catalog = SystemActionCatalog.refreshingLocalizedText(in: storedCatalog)
         for index in catalog.indices {
             guard case var .adapter(config) = catalog[index].kind,
                   let metadata = AdapterRegistry.shared.adapters.first(where: { $0.id == config.extensionBundleIdentifier })?.metadata,
@@ -279,6 +279,7 @@ final class ActionRouter {
             config.clickPolicy = definition.clickPolicy
             config.configuration = metadata.configurationValues(for: config.actionID, overrides: config.configuration)
             catalog[index].kind = .adapter(config)
+            catalog[index].name = definition.name
             catalog[index].inputDescriptions = definition.inputDescriptions
         }
         return catalog

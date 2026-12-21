@@ -116,6 +116,7 @@ Use integer frame offsets from the start timecode, not elapsed seconds. Only a c
 - Optional window effects are isolated in [WindowEffects.swift](Dial/Private%20APIs/WindowEffects.swift). Device handling, focus and actions must work without private APIs.
 - Request Accessibility access only after a user action. Refresh authorization when macOS reports a change and when Dial becomes active.
 - Use Defaults for typed preferences, LaunchAtLogin for the login item and SFSafeSymbols for symbol names. SwiftUI literals and TranslateKit’s `#tk` cover visible text. Never localize bundle IDs, adapter IDs, symbol names or protocol values.
+- Ship English and Simplified Chinese (`zh-Hans`) through native string catalogs. Package-owned strings resolve in `Bundle.module`; each adapter supplies its own translated metadata. Refresh names and gesture descriptions for saved actions without changing user-defined shortcut names or choice values.
 
 ## Dependencies and References
 

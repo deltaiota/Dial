@@ -57,6 +57,24 @@ struct DialAdapterConfigurationTests {
         #expect(metadata.configurationFields(for: "missing").isEmpty)
     }
 
+    @Test func translatedChoiceLabelsNeverReplaceStoredValues() throws {
+        let field = DialAdapterConfigurationField(
+            id: "mode", name: "模式", kind: .choice(defaultValue: "normal", options: ["normal", "fine"]),
+            choiceLabels: ["normal": "正常", "fine": "精细"]
+        )
+        let data = try JSONEncoder().encode(field)
+        let decoded = try JSONDecoder().decode(DialAdapterConfigurationField.self, from: data)
+        #expect(decoded.label(forChoice: "fine") == "精细")
+        let metadata = makeMetadata(sharedConfiguration: [], actionConfiguration: [decoded])
+        let values = metadata.configurationValues(for: "timeline", overrides: ["mode": .string("fine")])
+        #expect(values["mode"] == .string("fine"))
+
+        var legacy = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        legacy.removeValue(forKey: "choiceLabels")
+        let old = try JSONDecoder().decode(DialAdapterConfigurationField.self, from: JSONSerialization.data(withJSONObject: legacy))
+        #expect(old.label(forChoice: "fine") == "fine")
+    }
+
     @Test func configurationValuesApplyDefaultsAndNormalizeStoredOverrides() {
         let metadata = makeMetadata(
             sharedConfiguration: [

@@ -1,0 +1,22 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial controls playback and adjusts the playhead in the media player you choose."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial 需要控制你选择的播放器，以便播放、暂停和调整播放进度。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

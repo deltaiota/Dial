@@ -10,7 +10,7 @@ struct CounterAdapterHandlerTests {
         let response = await handler.handle(turn(3))
         let output = try #require(response.output)
         #expect(output.displayValue == "12")
-        #expect(output.displaySubtitle == "Counter")
+        #expect(output.displaySubtitle == CounterAdapterHandler.metadata.name)
         #expect(output.haptic == .detent)
     }
 

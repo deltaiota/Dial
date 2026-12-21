@@ -4,6 +4,8 @@
 
 Dial is a macOS menu bar app for Microsoft Surface Dial. Turn the dial to scroll, adjust volume or brightness, control playback or switch apps. Optional adapters control Krita brushes and navigate DaVinci Resolve timelines.
 
+Dial supports English and Simplified Chinese. To override your system language, add Dial in **System Settings → General → Language & Region → Applications**, choose a language, then reopen Dial. Standalone adapters use their own language settings.
+
 ## Run from Source
 
 Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) for the host and optional adapters. Choose the **Dial** scheme, select **My Mac** and run. The host works without any adapters.

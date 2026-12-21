@@ -98,7 +98,7 @@ Choose a ``DialClickPolicy`` only when the action supports the corresponding eve
 
 Define settings globally in ``DialAdapterMetadata/configuration`` or for one action in ``DialAdapterAction/configuration``. Dial renders ``DialAdapterConfigurationField/Kind`` as a toggle, number slider, choice picker, or text field. At session start it combines global fields with action fields, applies defaults, clamps and step-normalizes numbers, rejects values of the wrong type, and sends the normalized ``DialAdapterConfigurationValue`` dictionary.
 
-Field identifiers must be nonempty and unique across the effective global and action fields. Don't rely on invalid or duplicate fields: Dial filters them, with a global field taking precedence over a same-ID action field. Choice options are persisted machine values; keep them stable and unlocalized until the API offers separate option labels. Localize the field name and description instead.
+Field identifiers must be nonempty and unique across the effective global and action fields. Don't rely on invalid or duplicate fields: Dial filters them, with a global field taking precedence over a same-ID action field. Keep choice options stable across languages. Pass `choiceLabels` keyed by those values, for example `["fine": String(localized: "Fine", bundle: .module)]`. Dial displays the original value for options without a label.
 
 Put shared-package strings in its `Resources/Localizable.xcstrings` and use the package bundle explicitly:
 
@@ -106,4 +106,4 @@ Put shared-package strings in its `Resources/Localizable.xcstrings` and use the 
 String(localized: "Increment", bundle: .module)
 ```
 
-Keep container-app strings in that target's `Localizable.xcstrings`. Localize metadata names, descriptions, input titles, input explanations, setting labels, output readouts, and failure messages. Never localize bundle identifiers, metadata/action/field identifiers, failure codes, or choice values.
+Keep container-app strings in that target's `Localizable.xcstrings`. Update `CFBundleDisplayName` in **both** `InfoPlist.xcstrings` catalogs when renaming the template. Localize metadata names, descriptions, input titles, input explanations, setting labels, output readouts, and failure messages. Never localize bundle identifiers, metadata/action/field identifiers, failure codes, or choice values.

@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "CommonAdapterCore",
+    defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     products: [.library(name: "CommonAdapterCore", targets: ["CommonAdapterCore"])],
     dependencies: [

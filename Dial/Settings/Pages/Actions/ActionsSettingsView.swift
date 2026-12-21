@@ -2,7 +2,6 @@ import Defaults
 import Luminare
 import SFSafeSymbols
 import SwiftUI
-import TranslateKit
 
 nonisolated enum ActionsSettingsModel {
     static func replacing(_ action: DialAction, in actions: [DialAction]) -> [DialAction] {

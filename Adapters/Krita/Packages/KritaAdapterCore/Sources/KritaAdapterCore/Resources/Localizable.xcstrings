@@ -1,0 +1,740 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ px" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 像素"
+          }
+        }
+      }
+    },
+    "%@°" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@°"
+          }
+        }
+      }
+    },
+    "Adjust colors, brush parameters, tools, and the canvas through Dial Bridge." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Dial 桥接调整颜色、笔刷参数、工具和画布。"
+          }
+        }
+      }
+    },
+    "Adjust the selected brush size, opacity, or flow." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整选中的笔刷大小、不透明度或流量。"
+          }
+        }
+      }
+    },
+    "Adjust the selected channel at one tenth of the normal speed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以正常速度的十分之一调整选中的通道。"
+          }
+        }
+      }
+    },
+    "Adjust the selected parameter at one tenth of the normal speed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以正常速度的十分之一调整选中的参数。"
+          }
+        }
+      }
+    },
+    "Brush Parameters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔刷参数"
+          }
+        }
+      }
+    },
+    "Brush Size" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔刷大小"
+          }
+        }
+      }
+    },
+    "Canvas Rotation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画布旋转"
+          }
+        }
+      }
+    },
+    "Click" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击"
+          }
+        }
+      }
+    },
+    "Color space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "颜色空间"
+          }
+        }
+      }
+    },
+    "Compare with original" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与原始颜色比较"
+          }
+        }
+      }
+    },
+    "Current Tool Size" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前工具大小"
+          }
+        }
+      }
+    },
+    "Decrease size by one Krita step per detent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个刻度按一个 Krita 步长减小大小。"
+          }
+        }
+      }
+    },
+    "Dial Bridge is running in another Krita process." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial 桥接正在另一个 Krita 进程中运行。"
+          }
+        }
+      }
+    },
+    "Enable Dial Bridge in Krita and restart Krita." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Krita 中启用 Dial 桥接并重启 Krita。"
+          }
+        }
+      }
+    },
+    "Flow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "流量"
+          }
+        }
+      }
+    },
+    "Foreground Color" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前景色"
+          }
+        }
+      }
+    },
+    "Include alpha channel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含 Alpha 通道"
+          }
+        }
+      }
+    },
+    "Increase size by one Krita step per detent on supported tools." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对于支持的工具，每个刻度按一个 Krita 步长增大大小。"
+          }
+        }
+      }
+    },
+    "Invalid reply from Dial Bridge." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial 桥接返回了无效响应。"
+          }
+        }
+      }
+    },
+    "Krita" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krita"
+          }
+        }
+      }
+    },
+    "Krita operation failed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krita 操作失败。"
+          }
+        }
+      }
+    },
+    "Opacity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不透明度"
+          }
+        }
+      }
+    },
+    "Press and rotate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住并旋转"
+          }
+        }
+      }
+    },
+    "Reset the canvas rotation to zero degrees." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将画布旋转重置为零度。"
+          }
+        }
+      }
+    },
+    "Rotate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转"
+          }
+        }
+      }
+    },
+    "Rotate clockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顺时针旋转"
+          }
+        }
+      }
+    },
+    "Rotate counterclockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逆时针旋转"
+          }
+        }
+      }
+    },
+    "Rotate the canvas clockwise or counterclockwise." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顺时针或逆时针旋转画布。"
+          }
+        }
+      }
+    },
+    "Rotate the canvas in tenths of a degree." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以十分之一度为单位旋转画布。"
+          }
+        }
+      }
+    },
+    "Rotation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转"
+          }
+        }
+      }
+    },
+    "Select the next brush parameter without changing it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择下一个笔刷参数，但不更改该参数。"
+          }
+        }
+      }
+    },
+    "Select the next color channel." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择下一个颜色通道。"
+          }
+        }
+      }
+    },
+    "Turn clockwise to enlarge the brush, counterclockwise to shrink it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顺时针旋转可增大笔刷，逆时针旋转可缩小笔刷。"
+          }
+        }
+      }
+    },
+    "Turn clockwise to increase the selected channel, counterclockwise to decrease it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顺时针旋转可增大选中通道的值，逆时针旋转可减小。"
+          }
+        }
+      }
+    },
+    "Krita operation failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krita 操作失败"
+          }
+        }
+      }
+    },
+    "brush flow is unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔刷流量不可用"
+          }
+        }
+      }
+    },
+    "brush opacity is unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔刷不透明度不可用"
+          }
+        }
+      }
+    },
+    "brush size is unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔刷大小不可用"
+          }
+        }
+      }
+    },
+    "canvas rotation is unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画布旋转不可用"
+          }
+        }
+      }
+    },
+    "current tool does not support size steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前工具不支持分步调整大小"
+          }
+        }
+      }
+    },
+    "current tool size step became unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前工具的分步调整大小已不可用"
+          }
+        }
+      }
+    },
+    "delta must be an integer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "delta 必须是整数"
+          }
+        }
+      }
+    },
+    "delta must be between -32 and 32 and nonzero" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "delta 必须介于 -32 和 32 之间且不能为零"
+          }
+        }
+      }
+    },
+    "fine must be a boolean" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fine 必须是布尔值"
+          }
+        }
+      }
+    },
+    "foreground color conversion failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前景色转换失败"
+          }
+        }
+      }
+    },
+    "foreground color is unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前景色不可用"
+          }
+        }
+      }
+    },
+    "foreground color profile is unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前景色配置文件不可用"
+          }
+        }
+      }
+    },
+    "invalid request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求无效"
+          }
+        }
+      }
+    },
+    "no active view" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有活动视图"
+          }
+        }
+      }
+    },
+    "non-finite numbers are not allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不允许使用非有限数值"
+          }
+        }
+      }
+    },
+    "non-local peer rejected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拒绝非本机对等端"
+          }
+        }
+      }
+    },
+    "only one request is allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只允许一个请求"
+          }
+        }
+      }
+    },
+    "pid does not match Krita" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pid 与 Krita 不匹配"
+          }
+        }
+      }
+    },
+    "pid is required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少 pid"
+          }
+        }
+      }
+    },
+    "pid must be a positive integer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pid 必须是正整数"
+          }
+        }
+      }
+    },
+    "request is empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求为空"
+          }
+        }
+      }
+    },
+    "request is not valid UTF-8" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求不是有效的 UTF-8"
+          }
+        }
+      }
+    },
+    "request is too large" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求过大"
+          }
+        }
+      }
+    },
+    "request must be an object" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求必须是对象"
+          }
+        }
+      }
+    },
+    "request timed out" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求超时"
+          }
+        }
+      }
+    },
+    "rgba components must be between 0 and 1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rgba 分量必须介于 0 和 1 之间"
+          }
+        }
+      }
+    },
+    "rgba components must be numbers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rgba 分量必须是数字"
+          }
+        }
+      }
+    },
+    "rgba must contain four components" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rgba 必须包含四个分量"
+          }
+        }
+      }
+    },
+    "unexpected field" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存在意外字段"
+          }
+        }
+      }
+    },
+    "unsupported brush parameter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持的笔刷参数"
+          }
+        }
+      }
+    },
+    "unsupported operation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持的操作"
+          }
+        }
+      }
+    },
+    "unsupported version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持的版本"
+          }
+        }
+      }
+    },
+    "version must be an integer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "version 必须是整数"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

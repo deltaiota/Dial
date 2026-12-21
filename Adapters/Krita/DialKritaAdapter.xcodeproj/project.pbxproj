@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		075A2DAA6697749382C98101 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075A2DAA6697749382C98201 /* Localizable.xcstrings */; };
+		075A2DAA6697749382C98102 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075A2DAA6697749382C98202 /* InfoPlist.xcstrings */; };
+		075A2DAA6697749382C98103 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075A2DAA6697749382C98203 /* InfoPlist.xcstrings */; };
 		2961AB73076F654EA6E85944 /* KritaAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB42BC5B2B4E129B49BB5D7 /* KritaAdapterExtension.swift */; };
 		585AE21EA45F14055FC85B0B /* KritaAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = AE886163DA67DC7FDD56CD92 /* KritaAdapterCore */; };
 		5F74A32058F856C7F2382D5D /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = E05B2CB38D69D7F300542CF4 /* DialAdapterKit */; };
@@ -41,6 +44,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		075A2DAA6697749382C98201 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		075A2DAA6697749382C98202 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		075A2DAA6697749382C98203 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		14398EBC469DAFCC10888581 /* KritaAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KritaAdapterApp.swift; sourceTree = "<group>"; };
 		1BDA4ADC35E61650D9C6C85F /* KritaAdapterExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KritaAdapterExtension.entitlements; sourceTree = "<group>"; };
 		25082C4AF20E6D4A03C4A932 /* Dial Krita Adapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dial Krita Adapter.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -86,6 +92,7 @@
 			isa = PBXGroup;
 			children = (
 				1BDA4ADC35E61650D9C6C85F /* KritaAdapterExtension.entitlements */,
+				075A2DAA6697749382C98203 /* InfoPlist.xcstrings */,
 				FAB42BC5B2B4E129B49BB5D7 /* KritaAdapterExtension.swift */,
 			);
 			path = KritaAdapterExtension;
@@ -103,7 +110,9 @@
 		D426B1D49CC96D5F8CBD4315 /* KritaAdapterApp */ = {
 			isa = PBXGroup;
 			children = (
+				075A2DAA6697749382C98202 /* InfoPlist.xcstrings */,
 				14398EBC469DAFCC10888581 /* KritaAdapterApp.swift */,
+				075A2DAA6697749382C98201 /* Localizable.xcstrings */,
 			);
 			path = KritaAdapterApp;
 			sourceTree = "<group>";
@@ -126,6 +135,7 @@
 			buildPhases = (
 				A116703521CF523BC14EA95C /* Sources */,
 				321618695841E6A97E8E8782 /* Frameworks */,
+				075A2DAA6697749382C98301 /* Resources */,
 				BD871F2AE3B9FAE5F23B4D06 /* Embed ExtensionKit Extensions */,
 				25F35328151C766031E6B9A5 /* Package Dial Bridge */,
 			);
@@ -149,6 +159,7 @@
 			buildPhases = (
 				D00F278287A9191BE320BD0A /* Sources */,
 				A78697C64556CBDA1999E314 /* Frameworks */,
+				075A2DAA6697749382C98302 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -180,6 +191,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 7826B2A8F25AB1DAFFFCCDB7;
 			minimizedProjectReferenceProxies = 1;
@@ -198,6 +210,26 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		075A2DAA6697749382C98301 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				075A2DAA6697749382C98101 /* Localizable.xcstrings in Resources */,
+				075A2DAA6697749382C98102 /* InfoPlist.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		075A2DAA6697749382C98302 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				075A2DAA6697749382C98103 /* InfoPlist.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
 		25F35328151C766031E6B9A5 /* Package Dial Bridge */ = {

@@ -1,21 +1,156 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Add the configured increment." : {},
-    "Amount added or subtracted per detent." : {},
-    "Change a counter with the dial and reset it with a click." : {},
-    "Click" : {},
-    "Counter" : {},
-    "Counter Value" : {},
-    "Increment" : {},
-    "Reset the counter to zero." : {},
-    "Rotate clockwise" : {},
-    "Rotate counterclockwise" : {},
-    "Start a counter session before sending input." : {},
-    "Subtract the configured increment." : {},
-    "The counter increment is invalid." : {},
-    "The counter reached its numeric limit." : {},
-    "The selected counter action is unavailable." : {}
+    "Add the configured increment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按配置的增量增加计数值。"
+          }
+        }
+      }
+    },
+    "Amount added or subtracted per detent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个刻度增加或减少的数值。"
+          }
+        }
+      }
+    },
+    "Change a counter with the dial and reset it with a click." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转 Dial 更改计数器，单击将其重置。"
+          }
+        }
+      }
+    },
+    "Click" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击"
+          }
+        }
+      }
+    },
+    "Counter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器"
+          }
+        }
+      }
+    },
+    "Counter Value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器数值"
+          }
+        }
+      }
+    },
+    "Increment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增量"
+          }
+        }
+      }
+    },
+    "Reset the counter to zero." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将计数器重置为零。"
+          }
+        }
+      }
+    },
+    "Rotate clockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顺时针旋转"
+          }
+        }
+      }
+    },
+    "Rotate counterclockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逆时针旋转"
+          }
+        }
+      }
+    },
+    "Start a counter session before sending input." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先启动计数器操作，再发送输入。"
+          }
+        }
+      }
+    },
+    "Subtract the configured increment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按配置的增量减少计数值。"
+          }
+        }
+      }
+    },
+    "The counter increment is invalid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器增量无效。"
+          }
+        }
+      }
+    },
+    "The counter reached its numeric limit." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器已达到数值上限。"
+          }
+        }
+      }
+    },
+    "The selected counter action is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选计数器操作不可用。"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

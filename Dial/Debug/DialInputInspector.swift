@@ -3,14 +3,7 @@
     import DialAdapterKit
     import Observation
     import SwiftUI
-
-    enum DialInputInspectorTone {
-        case rotation
-        case click
-        case press
-        case menu
-        case lifecycle
-    }
+    import TranslateKit
 
     @MainActor
     @Observable
@@ -31,7 +24,7 @@
             case menu
             case lifecycle
 
-            var title: String {
+            var title: LocalizedStringKey {
                 switch self {
                 case .rotation: "Rotations"
                 case .pressedRotation: "Pressed rotations"
@@ -45,21 +38,11 @@
 
         struct ActionEntry: Identifiable {
             let id: Int
-            let title: String
-            let detail: String
+            let title: LocalizedStringKey
+            let detail: LocalizedStringKey
             let systemImage: String
-            let tone: DialInputInspectorTone
+            let category: ActionCategory
             let rotationDelta: Int?
-
-            var category: ActionCategory {
-                switch tone {
-                case .rotation: title == "Pressed rotation" ? .pressedRotation : .rotation
-                case .click: .click
-                case .press: .press
-                case .menu: .menu
-                case .lifecycle: .lifecycle
-                }
-            }
         }
 
         struct ActionGroup: Identifiable {
@@ -71,18 +54,15 @@
                 entries[entries.index(before: entries.endIndex)]
             }
 
-            var summary: String {
+            var netDelta: Int { entries.reduce(0) { $0 + ($1.rotationDelta ?? 0) } }
+
+            var summary: LocalizedStringKey {
                 switch category {
                 case .rotation, .pressedRotation:
-                    let netDelta = entries.compactMap(\.rotationDelta).reduce(0, +)
-                    return "\(entries.count.formatted()) events · net \(Self.signed(netDelta))°"
+                    "\(entries.count) events · net \(netDelta, format: .number.sign(strategy: .always()))°"
                 case .click, .press, .menu, .lifecycle:
-                    return "\(entries.count.formatted()) events · latest: \(latest.detail)"
+                    "\(entries.count) events · latest: \(Text(latest.detail))"
                 }
-            }
-
-            private static func signed(_ value: Int) -> String {
-                value >= 0 ? "+\(value)" : value.formatted()
             }
         }
 
@@ -322,14 +302,14 @@
             case let .pressRotation(delta, velocity):
                 rotationEntry(id: id, delta: delta, velocity: velocity, isPressed: true)
             case .click:
-                simpleEntry(id: id, title: "Click", detail: "Single click", image: "cursorarrow.click", tone: .click)
+                simpleEntry(id: id, title: "Click", detail: "Single click", image: "cursorarrow.click", category: .click)
             case .doubleClick:
                 simpleEntry(
                     id: id,
                     title: "Double click",
                     detail: "Second click completed",
                     image: "cursorarrow.click.2",
-                    tone: .click
+                    category: .click
                 )
             case let .pressingChanged(isPressed, followsClick):
                 pressEntry(id: id, isPressed: isPressed, followsClick: followsClick)
@@ -339,7 +319,7 @@
                     title: "Click pending",
                     detail: "Awaiting an exclusive double click",
                     image: "clock.badge.questionmark",
-                    tone: .click
+                    category: .click
                 )
             case .menuBegan:
                 simpleEntry(
@@ -347,7 +327,7 @@
                     title: "Dial menu began",
                     detail: "High-priority hold recognized",
                     image: "circle.hexagongrid",
-                    tone: .menu
+                    category: .menu
                 )
             case let .menuChanged(delta):
                 simpleEntry(
@@ -355,7 +335,7 @@
                     title: "Dial menu selection",
                     detail: "step \(signed(delta))",
                     image: "dial.medium",
-                    tone: .menu
+                    category: .menu
                 )
             case .menuCommitted:
                 simpleEntry(
@@ -363,7 +343,7 @@
                     title: "Dial menu committed",
                     detail: "Button released",
                     image: "checkmark.circle",
-                    tone: .menu
+                    category: .menu
                 )
             case .interactionEnded:
                 simpleEntry(
@@ -371,7 +351,7 @@
                     title: "Interaction ended",
                     detail: "Adapter interaction boundary",
                     image: "stop.circle",
-                    tone: .lifecycle
+                    category: .lifecycle
                 )
             case .cancelled:
                 simpleEntry(
@@ -379,7 +359,7 @@
                     title: "Cancelled",
                     detail: "Recognizer state reset",
                     image: "xmark.circle",
-                    tone: .lifecycle
+                    category: .lifecycle
                 )
             }
         }
@@ -395,7 +375,7 @@
                 title: isPressed ? "Pressed rotation" : "Rotation",
                 detail: "delta \(signed(delta))° · \(speed(velocity))°/s",
                 systemImage: isPressed ? "hand.point.up.left.and.text" : "rotate.3d",
-                tone: .rotation,
+                category: isPressed ? .pressedRotation : .rotation,
                 rotationDelta: delta
             )
         }
@@ -406,18 +386,18 @@
                 title: isPressed ? "Press began" : "Press released",
                 detail: followsClick ? "Follows a click" : "Standalone press",
                 image: isPressed ? "button.programmable" : "button.programmable.square",
-                tone: .press
+                category: .press
             )
         }
 
         private static func simpleEntry(
             id: Int,
-            title: String,
-            detail: String,
+            title: LocalizedStringKey,
+            detail: LocalizedStringKey,
             image: String,
-            tone: DialInputInspectorTone
+            category: ActionCategory
         ) -> ActionEntry {
-            .init(id: id, title: title, detail: detail, systemImage: image, tone: tone, rotationDelta: nil)
+            .init(id: id, title: title, detail: detail, systemImage: image, category: category, rotationDelta: nil)
         }
 
         private static func signed(_ value: Int) -> String {
@@ -457,7 +437,7 @@
             window.contentViewController = NSHostingController(rootView: content)
             window.setContentSize(.init(width: 980, height: 680))
             window.contentMinSize = .init(width: 920, height: 600)
-            window.title = "Dial Input Inspector"
+            window.title = #tk("Dial Input Inspector")
             window.delegate = self
             window.isReleasedWhenClosed = false
             window.isRestorable = false

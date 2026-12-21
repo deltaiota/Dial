@@ -26,7 +26,11 @@ public final class DialAdapterService: NSObject, DialAdapterXPCProtocol, Sendabl
             do {
                 let request = try codec.decodeRequest(data)
                 if case let .metadata(version) = request, version != DialAdapterKit.protocolVersion {
-                    response = .failure(.init(code: "protocol-version", message: String(localized: "Incompatible Dial adapter version."), isRecoverable: false))
+                    response = .failure(.init(
+                        code: "protocol-version",
+                        message: String(localized: "Incompatible Dial adapter version.", bundle: .module),
+                        isRecoverable: false
+                    ))
                 } else {
                     response = await handler.handle(request)
                 }

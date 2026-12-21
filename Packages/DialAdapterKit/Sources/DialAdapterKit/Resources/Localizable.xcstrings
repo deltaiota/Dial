@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Incompatible Dial adapter version." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此适配器的版本与 Dial 不兼容。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

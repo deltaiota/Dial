@@ -3,13 +3,13 @@
 <head><meta charset="utf-8"><title>Dial Bridge</title></head>
 <body>
 <h1>Dial Bridge</h1>
-<p>This extension lets Dial read and set the active view's foreground color and control brush size through Krita's native API. It listens only on <code>127.0.0.1:49382</code>.</p>
+<p>This extension lets Dial control the active view’s foreground color, brush parameters, current tool size and canvas rotation through Krita’s native API. It listens only on <code>127.0.0.1:49382</code>.</p>
 <p>Import the plugin ZIP with <b>Tools → Scripts → Import Python Plugin…</b>, restart Krita, enable <b>Dial Bridge</b> under <b>Settings → Configure Krita… → Python Plugin Manager</b>, then restart Krita again.</p>
 <p><b>Controls:</b> Brush Parameters reads size, opacity and flow from the active view. Canvas Rotation changes the view, not the image. Native stepped size actions are also supported for tools that enable Krita's Increase/Decrease Brush Size actions, but those tool-specific values are not reported as brush values.</p>
 <hr>
-<h1 lang="zh-CN">Dial 桥接</h1>
-<p lang="zh-CN">此扩展通过 Krita 原生 API 读取和设置活动视图的前景色，并控制笔刷大小。服务仅监听 <code>127.0.0.1:49382</code>。</p>
-<p lang="zh-CN">在 <b>工具 → 脚本 → 导入 Python 插件…</b> 中导入 ZIP，重启 Krita，然后在 <b>设置 → 配置 Krita… → Python 插件管理器</b> 中启用 <b>Dial 桥接</b>，再次重启 Krita。</p>
-<p lang="zh-CN"><b>操作：</b>笔刷参数组从当前视图读取大小、不透明度和流量。画布旋转只改变视图，不改变图像。支持当前工具已启用的 Krita 原生增大/减小笔刷动作，但不会把无法读回的工具专属值冒充为笔刷数值。</p>
+<h1 lang="zh-Hans">Dial 桥接</h1>
+<p lang="zh-Hans">此扩展通过 Krita 原生 API 控制活动视图的前景色、笔刷参数、当前工具大小和画布旋转。服务仅监听 <code>127.0.0.1:49382</code>。</p>
+<p lang="zh-Hans">在 <b>工具 → 脚本 → 导入 Python 插件…</b> 中导入 ZIP，重启 Krita，然后在 <b>设置 → 配置 Krita… → Python 插件管理器</b> 中启用 <b>Dial 桥接</b>，再次重启 Krita。</p>
+<p lang="zh-Hans"><b>操作：</b>笔刷参数组从当前视图读取大小、不透明度和流量。画布旋转只改变视图，不改变图像。支持当前工具已启用的 Krita 原生增大/减小笔刷操作，但不会把无法读回的工具专属值冒充为笔刷数值。</p>
 </body>
 </html>

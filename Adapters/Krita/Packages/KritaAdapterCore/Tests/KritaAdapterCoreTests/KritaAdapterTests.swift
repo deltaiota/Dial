@@ -237,7 +237,7 @@ struct KritaAdapterTests {
             Issue.record("Missing brush size readout")
             return
         }
-        #expect(size.displaySubtitle == String(localized: "Brush Size"))
+        #expect(size.displaySubtitle == String(localized: "Brush Size", bundle: .module))
         #expect(size.displayValue?.contains(15.formatted()) == true)
         #expect(size.feedback == nil)
 
@@ -248,7 +248,7 @@ struct KritaAdapterTests {
         }
         #expect(opacityProgress == 0.75)
         #expect(opacityValue == 0.75.formatted(.percent.precision(.fractionLength(0 ... 1))))
-        #expect(opacity.displaySubtitle == String(localized: "Opacity"))
+        #expect(opacity.displaySubtitle == String(localized: "Opacity", bundle: .module))
         #expect(opacity.haptic == .detent)
 
         guard case let .handled(fineOpacity) = await adapter.handle(turn(-5, fine: true)),
@@ -265,7 +265,7 @@ struct KritaAdapterTests {
             return
         }
         #expect(flowProgress == 0.5)
-        #expect(flow.displaySubtitle == String(localized: "Flow"))
+        #expect(flow.displaySubtitle == String(localized: "Flow", bundle: .module))
         #expect(flow.haptic == .detent)
 
         guard case let .handled(cycledSize) = await adapter.handle(.handle(.click(timestamp: 0))) else {
@@ -293,7 +293,7 @@ struct KritaAdapterTests {
             return
         }
         #expect(abs(firstProgress - 170.0 / 180) < 0.000_001)
-        #expect(first.displaySubtitle == String(localized: "Rotation"))
+        #expect(first.displaySubtitle == String(localized: "Rotation", bundle: .module))
         #expect(first.haptic == .none)
 
         guard case let .handled(wrapped) = await adapter.handle(turn(20)),
@@ -316,7 +316,7 @@ struct KritaAdapterTests {
             return
         }
         #expect(returnedProgress == 0)
-        #expect(returnedValue == String(localized: "\(0.0.formatted(.number.precision(.fractionLength(0 ... 1))))°"))
+        #expect(returnedValue == String(localized: "\(0.0.formatted(.number.precision(.fractionLength(0 ... 1))))°", bundle: .module))
         #expect(returned.haptic == .detent)
 
         guard case let .handled(fine) = await adapter.handle(turn(1, fine: true)),
@@ -335,6 +335,11 @@ struct KritaAdapterTests {
         #expect(await canvas.rotation == 0)
         #expect(await canvas.rotationDeltas == [170, 20, 175, -5, 1, 0])
         #expect(await canvas.rotationFine == [false, false, false, false, true, false])
+    }
+
+    @Test func remoteFailurePreservesUnknownDetail() {
+        let detail = "host detail: profile conversion refused"
+        #expect(KritaBridge.Failure.remote(detail).errorDescription == detail)
     }
 
     @Test func serviceRejectsIncompatibleHostAndWrongTarget() async throws {

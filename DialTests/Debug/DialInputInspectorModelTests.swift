@@ -35,7 +35,7 @@
             #expect(model.actionGroups.count == 3)
             #expect(model.actionGroups[0].category == .rotation)
             #expect(model.actionGroups[0].entries.count == 2)
-            #expect(model.actionGroups[0].summary == "2 events · net +3°")
+            #expect(model.actionGroups[0].netDelta == 3)
             #expect(model.actionGroups[1].category == .click)
             #expect(model.actionGroups[2].category == .rotation)
             #expect(model.actionGroups[2].entries.count == 1)
@@ -66,7 +66,7 @@
             #expect(model.actionGroups[0].category == .rotation)
             #expect(model.actionGroups[1].category == .pressedRotation)
             #expect(model.actionGroups[1].entries.count == 2)
-            #expect(model.actionGroups[1].summary == "2 events · net +5°")
+            #expect(model.actionGroups[1].netDelta == 5)
         }
     }
 #endif

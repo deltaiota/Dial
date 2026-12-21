@@ -123,7 +123,8 @@ struct ResolveAdapterHandlerTests {
         #expect(statusProgress == 0.5)
         #expect(statusTimecode == "01:00:10:02")
         #expect(statusMarkers == [0.1, 0.2])
-        #expect(status.displaySubtitle == "23.976 fps")
+        let frameRate = String(localized: "\("23.976") fps", bundle: .module)
+        #expect(status.displaySubtitle == frameRate)
         #expect(status.haptic == .none)
 
         guard case let .handled(move) = await adapter.handle(
@@ -133,7 +134,7 @@ struct ResolveAdapterHandlerTests {
             return
         }
         #expect(move.haptic == .detent)
-        #expect(move.displaySubtitle == "23.976 fps")
+        #expect(move.displaySubtitle == frameRate)
 
         guard case let .handled(marker) = await adapter.handle(
             .handle(.rotation(delta: 2, velocity: 0, isPressed: true, timestamp: 3))

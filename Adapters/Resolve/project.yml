@@ -2,6 +2,8 @@ name: DialResolveAdapter
 options:
   deploymentTarget:
     macOS: "15.0"
+  developmentLanguage: en
+  knownRegions: [en, zh-Hans, Base]
   xcodeVersion: "26.3"
 settings:
   base:

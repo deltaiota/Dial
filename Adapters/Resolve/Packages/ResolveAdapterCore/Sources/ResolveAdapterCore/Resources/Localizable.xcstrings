@@ -1,6 +1,246 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ fps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 帧/秒"
+          }
+        }
+      }
+    },
+    "Cannot read this timeline’s timecode." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取此时间线的时间码。"
+          }
+        }
+      }
+    },
+    "Click" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击"
+          }
+        }
+      }
+    },
+    "DaVinci Resolve must be running in the foreground." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DaVinci Resolve 必须正在前台运行。"
+          }
+        }
+      }
+    },
+    "Frames per step" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每步帧数"
+          }
+        }
+      }
+    },
+    "Incompatible Resolve bridge." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve 桥接不兼容。"
+          }
+        }
+      }
+    },
+    "Jump to the next timeline marker." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到下一个时间线标记。"
+          }
+        }
+      }
+    },
+    "Jump to the previous timeline marker." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到上一个时间线标记。"
+          }
+        }
+      }
+    },
+    "Navigate the DaVinci Resolve timeline by frame or marker." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按帧或标记浏览 DaVinci Resolve 时间线。"
+          }
+        }
+      }
+    },
+    "Open a timeline in Resolve." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Resolve 中打开一个时间线。"
+          }
+        }
+      }
+    },
+    "Open Resolve Studio and allow local scripting." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请打开 Resolve Studio 并允许本地脚本。"
+          }
+        }
+      }
+    },
+    "Press and rotate clockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住并顺时针旋转"
+          }
+        }
+      }
+    },
+    "Press and rotate counterclockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住并逆时针旋转"
+          }
+        }
+      }
+    },
+    "Read the current timeline position." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取当前时间线位置。"
+          }
+        }
+      }
+    },
+    "Resolve" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve"
+          }
+        }
+      }
+    },
+    "Resolve could not move the playhead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve 无法移动播放头。"
+          }
+        }
+      }
+    },
+    "Resolve did not return a valid timeline position." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve 未返回有效的时间线位置。"
+          }
+        }
+      }
+    },
+    "Rotate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转"
+          }
+        }
+      }
+    },
+    "Rotate clockwise to move forward and counterclockwise to move back by the configured number of frames." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顺时针旋转可向前移动配置的帧数，逆时针旋转可向后移动配置的帧数。"
+          }
+        }
+      }
+    },
+    "Start the bridge in Dial for DaVinci Resolve." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Dial for DaVinci Resolve 中启动桥接。"
+          }
+        }
+      }
+    },
+    "The number of frames moved for each dial step." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial 每步移动的帧数。"
+          }
+        }
+      }
+    },
+    "The Resolve action configuration is invalid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve 操作配置无效。"
+          }
+        }
+      }
+    },
+    "Timeline" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间线"
+          }
+        }
+      }
+    },
+    "Unsupported timeline frame rate." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此时间线帧率。"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

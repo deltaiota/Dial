@@ -83,8 +83,8 @@ public actor KritaAdapterHandler: DialAdapterHandler {
     private func brushReadout(_ response: KritaBridge.Response, haptic: DialAdapterOutput.Haptic) throws -> DialAdapterOutput {
         guard let size = response.value, size.isFinite, size > 0, response.unit == "px" else { throw KritaBridge.Failure.invalidReply }
         return .init(
-            displayValue: String(localized: "\(size.formatted(.number.precision(.fractionLength(0 ... 2)))) px"),
-            displaySubtitle: String(localized: "Brush Size"), haptic: haptic
+            displayValue: String(localized: "\(size.formatted(.number.precision(.fractionLength(0 ... 2)))) px", bundle: .module),
+            displaySubtitle: String(localized: "Brush Size", bundle: .module), haptic: haptic
         )
     }
 
@@ -111,7 +111,7 @@ public actor KritaAdapterHandler: DialAdapterHandler {
     }
 
     private static func angleText(_ degrees: Double) -> String {
-        String(localized: "\(degrees.formatted(.number.precision(.fractionLength(0 ... 1))))°")
+        String(localized: "\(degrees.formatted(.number.precision(.fractionLength(0 ... 1))))°", bundle: .module)
     }
 
     private static let angleSamples = DialAdapterOutput.ReadoutSamples(values: [angleText(-179.9)])
@@ -131,7 +131,7 @@ public actor KritaAdapterHandler: DialAdapterHandler {
             false
         }
         return .init(
-            displaySubtitle: String(localized: "Rotation"),
+            displaySubtitle: String(localized: "Rotation", bundle: .module),
             readoutSamples: Self.angleSamples,
             haptic: returnedToZero || crossedZero ? .detent : .none,
             feedback: .bipolar(
@@ -193,9 +193,9 @@ private extension KritaBridge.BrushParameter {
 
     var localizedName: String {
         switch self {
-        case .size: String(localized: "Brush Size")
-        case .opacity: String(localized: "Opacity")
-        case .flow: String(localized: "Flow")
+        case .size: String(localized: "Brush Size", bundle: .module)
+        case .opacity: String(localized: "Opacity", bundle: .module)
+        case .flow: String(localized: "Flow", bundle: .module)
         }
     }
 }

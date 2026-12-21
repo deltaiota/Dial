@@ -1,5 +1,7 @@
 name: DialKritaAdapter
 options:
+  developmentLanguage: en
+  knownRegions: [en, zh-Hans, Base]
   bundleIdPrefix: d.iota.Dial
   deploymentTarget:
     macOS: "15.0"

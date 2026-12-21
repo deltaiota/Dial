@@ -157,7 +157,7 @@ public extension ResolveAdapterHandler {
                         input: .rotate,
                         title: String(localized: "Rotate", bundle: .module),
                         description: String(
-                            localized: "Turn clockwise to move forward and counterclockwise to move back by the configured number of frames.",
+                            localized: "Rotate clockwise to move forward and counterclockwise to move back by the configured number of frames.",
                             bundle: .module
                         )
                     ),
@@ -171,12 +171,12 @@ public extension ResolveAdapterHandler {
                     ),
                     .init(
                         input: .pressRotateClockwise,
-                        title: String(localized: "Press and turn clockwise", bundle: .module),
+                        title: String(localized: "Press and rotate clockwise", bundle: .module),
                         description: String(localized: "Jump to the next timeline marker.", bundle: .module)
                     ),
                     .init(
                         input: .pressRotateCounterclockwise,
-                        title: String(localized: "Press and turn counterclockwise", bundle: .module),
+                        title: String(localized: "Press and rotate counterclockwise", bundle: .module),
                         description: String(localized: "Jump to the previous timeline marker.", bundle: .module)
                     )
                 ],

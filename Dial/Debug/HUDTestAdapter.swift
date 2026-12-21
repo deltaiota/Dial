@@ -151,8 +151,8 @@
 
         private static func panReadout(_ value: Double) -> String {
             if value == 0 { return #tk("Center") }
-            let side = value < 0 ? #tk("Left") : #tk("Right")
-            return "\(side) \(percent(abs(value)))"
+            let amount = percent(abs(value))
+            return value < 0 ? #tk("Left \(amount)") : #tk("Right \(amount)")
         }
 
         private static let panSamples = DialAdapterOutput.ReadoutSamples(values: [-1.0, 0, 1].map { panReadout($0) })
@@ -405,6 +405,11 @@
             return .readout(value: value, subtitle: #tk("Canvas zoom"))
         }
 
+        private static func pixels(_ value: Double) -> String {
+            let number = value.formatted(.number.precision(.fractionLength(1)))
+            return #tk("\(number) px")
+        }
+
         private func brushHUD(for gesture: DialGesture) -> ActionHUD? {
             switch gesture {
             case let .rotation(delta, _):
@@ -412,9 +417,9 @@
                 return .gauge(.init(
                     value: Float((brushSize - 1) / 199),
                     icon: .symbol(.paintbrushFill),
-                    readout: String(format: "%.1f px", brushSize),
+                    readout: Self.pixels(brushSize),
                     label: #tk("Brush size"),
-                    readoutSamples: .init(values: ["200.0 px"])
+                    readoutSamples: .init(values: [Self.pixels(200)])
                 ))
             case let .pressRotation(delta, _):
                 brushOpacity = bounded(brushOpacity + Double(delta) / 360)

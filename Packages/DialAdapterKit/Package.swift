@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "DialAdapterKit",
+    defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "DialAdapterKit", targets: ["DialAdapterKit"])
@@ -14,7 +15,8 @@ let package = Package(
     targets: [
         .target(
             name: "DialAdapterKit",
-            dependencies: [.product(name: "SFSafeSymbols", package: "SFSafeSymbols")]
+            dependencies: [.product(name: "SFSafeSymbols", package: "SFSafeSymbols")],
+            resources: [.process("Resources")]
         ),
         .testTarget(name: "DialAdapterKitTests", dependencies: ["DialAdapterKit"])
     ]

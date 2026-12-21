@@ -101,11 +101,15 @@ nonisolated enum SystemActionCatalog {
         )
     ]
 
-    static func refreshingBuiltinInputDescriptions(in actions: [DialAction]) -> [DialAction] {
+    static func refreshingLocalizedText(in actions: [DialAction]) -> [DialAction] {
         var actions = actions
         for index in actions.indices {
-            guard let builtin = defaults.first(where: { $0.id == actions[index].id }) else { continue }
-            actions[index].inputDescriptions = builtin.inputDescriptions
+            if actions[index].isCustomShortcut {
+                actions[index].inputDescriptions = DialAction.shortcutInputDescriptions
+            } else if let builtin = defaults.first(where: { $0.id == actions[index].id }) {
+                actions[index].name = builtin.name
+                actions[index].inputDescriptions = builtin.inputDescriptions
+            }
         }
         return actions
     }

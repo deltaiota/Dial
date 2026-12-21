@@ -53,24 +53,29 @@ struct DialActionTests {
     }
 
     @Test func availableActionSearchSupportsSubsequenceMatches() {
-        let matches = AvailableActionPickerModel.filteredActions(
-            SystemActionCatalog.defaults,
-            query: "brt"
-        )
-
-        #expect(matches.map(\.id) == [SystemActionCatalog.brightnessID])
+        let actions = [DialAction.customShortcut(name: "Brightness"), DialAction.customShortcut(name: "调整亮度")]
+        #expect(AvailableActionPickerModel.filteredActions(actions, query: "brt") == [actions[0]])
+        #expect(AvailableActionPickerModel.filteredActions(actions, query: "调亮") == [actions[1]])
     }
 
     @Test func builtinInputDescriptionsRefreshWithoutReplacingUserSettings() throws {
         var applications = try #require(
             SystemActionCatalog.defaults.first(where: { $0.id == SystemActionCatalog.missionControlID })
         )
+        let localizedName = applications.name
+        applications.name = "Previous language"
         applications.inputDescriptions = inputDescriptions
         applications.sensitivity = 1.5
         applications.hapticsEnabled = false
 
-        let refreshed = SystemActionCatalog.refreshingBuiltinInputDescriptions(in: [applications])
+        var shortcut = DialAction.customShortcut(name: "剪辑 Timeline")
+        shortcut.inputDescriptions = inputDescriptions
+        let refreshed = SystemActionCatalog.refreshingLocalizedText(in: [applications, shortcut])
         let result = try #require(refreshed.first)
+
+        #expect(result.name == localizedName)
+        #expect(refreshed.last?.name == shortcut.name)
+        #expect(refreshed.last?.inputDescriptions == DialAction.customShortcut().inputDescriptions)
 
         #expect(result.inputDescriptions.count == 6)
         #expect(result.sensitivity == 1.5)
@@ -141,26 +146,12 @@ struct DialActionTests {
     }
 
     @Test func directionSubtitleReflectsAllReversalLayers() {
-        #expect(ActionDetailsPresentation.rotationDirectionDescription(
-            globalDirectionReversed: false,
-            actionsDirectionReversed: false,
-            actionDirectionReversed: false
-        ) == "Final rotation matches the physical rotation direction.")
-        #expect(ActionDetailsPresentation.rotationDirectionDescription(
-            globalDirectionReversed: true,
-            actionsDirectionReversed: false,
-            actionDirectionReversed: false
-        ) == "Final rotation is opposite the physical rotation direction.")
-        #expect(ActionDetailsPresentation.rotationDirectionDescription(
-            globalDirectionReversed: true,
-            actionsDirectionReversed: true,
-            actionDirectionReversed: false
-        ) == "Final rotation matches the physical rotation direction.")
-        #expect(ActionDetailsPresentation.rotationDirectionDescription(
-            globalDirectionReversed: true,
-            actionsDirectionReversed: true,
-            actionDirectionReversed: true
-        ) == "Final rotation is opposite the physical rotation direction.")
+        let describe = ActionDetailsPresentation.rotationDirectionDescription
+        let forward = describe(false, false, false)
+        let reversed = describe(true, false, false)
+        #expect(forward != reversed)
+        #expect(describe(true, true, false) == forward)
+        #expect(describe(true, true, true) == reversed)
     }
 
     @Test func perActionSensitivityAccumulatesFractionalRotation() {

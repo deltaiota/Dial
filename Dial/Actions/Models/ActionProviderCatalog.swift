@@ -1,6 +1,7 @@
 import CryptoKit
 import DialAdapterKit
 import Foundation
+import TranslateKit
 
 nonisolated struct ActionProvider: Hashable, Identifiable {
     static let builtinID = "builtin"
@@ -11,7 +12,7 @@ nonisolated struct ActionProvider: Hashable, Identifiable {
     let isBuiltin: Bool
 
     static func builtin(actions: [DialAction] = SystemActionCatalog.defaults) -> Self {
-        Self(id: builtinID, name: "Builtin", actions: actions, isBuiltin: true)
+        Self(id: builtinID, name: #tk("Built-in"), actions: actions, isBuiltin: true)
     }
 }
 

@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "CounterAdapterCore",
+    defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     products: [.library(name: "CounterAdapterCore", targets: ["CounterAdapterCore"])],
     dependencies: [

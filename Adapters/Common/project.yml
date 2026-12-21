@@ -1,5 +1,7 @@
 name: DialCommonAdapter
 options:
+  developmentLanguage: en
+  knownRegions: [en, zh-Hans, Base]
   deploymentTarget:
     macOS: "15.0"
   xcodeVersion: "26.3"

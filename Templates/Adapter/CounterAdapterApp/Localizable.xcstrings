@@ -1,12 +1,66 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Counter" : {},
-    "Dial for Counter" : {},
-    "In Dial, enable Dial for Counter under Adapters → Manage Adapters. Then add Counter Value under Actions." : {},
-    "Set up" : {},
-    "Try it" : {},
-    "Turn one step to count. Click to reset to zero. Change the increment in the action’s settings." : {}
+    "Counter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计数器"
+          }
+        }
+      }
+    },
+    "Dial for Counter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial 计数器"
+          }
+        }
+      }
+    },
+    "In Dial, enable Dial for Counter under Adapters → Manage Adapters. Then add Counter Value under Actions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Dial 中，前往“适配器”→“管理适配器”启用“Dial 计数器”，然后在“操作”中添加“计数器数值”。"
+          }
+        }
+      }
+    },
+    "Set up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
+          }
+        }
+      }
+    },
+    "Try it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试一试"
+          }
+        }
+      }
+    },
+    "Turn one step to count. Click to reset to zero. Change the increment in the action’s settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转一个刻度进行计数。单击重置为零。在操作设置中更改增量。"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

@@ -1,5 +1,7 @@
 name: DialSimulator
 options:
+  developmentLanguage: en
+  knownRegions: [en, zh-Hans, Base]
   deploymentTarget:
     macOS: "15.0"
 targets:
@@ -11,6 +13,7 @@ targets:
       - VirtualDial.swift
       - SimulatorPanel.swift
       - SimulatorModel.swift
+      - Localizable.xcstrings
       - ../../Dial/Debug/DialSimulatorIPC.swift
       - ../../Dial/Debug/DialInputTrace.swift
       - ../../Dial/Debug/HIDMotionSample.swift

@@ -7,6 +7,8 @@
 
     @MainActor
     struct HUDTestAdapterTests {
+        private var chinese: Bool { Bundle.main.preferredLocalizations.first == "zh-Hans" }
+
         @Test func catalogUsesIsolatedInMemoryAdapterActions() throws {
             let first = HUDTestAdapter()
             let second = HUDTestAdapter()
@@ -72,13 +74,13 @@
                 return
             }
             #expect(right.style == .bipolar)
-            #expect(right.readout == "Right 49%")
+            #expect(right.readout == (chinese ? "右 49%" : "Right 49%"))
             guard case let .gauge(center)? = adapter.perform(.click, for: pan) else {
                 Issue.record("Expected the centered pan gauge")
                 return
             }
             #expect(center.value == 0)
-            #expect(center.readout == "Center")
+            #expect(center.readout == (chinese ? "居中" : "Center"))
         }
 
         @Test(arguments: [-1, 1]) func panCanRestOnEitherSideOfZeroAndExitInSingleDegrees(sign: Int) throws {
@@ -91,15 +93,17 @@
             let extreme = try #require(turn(180))
             #expect(extreme.value == Float(sign))
             let near = try #require(turn(-176))
-            #expect(near.readout == (sign > 0 ? "Right 1%" : "Left 1%"))
+            let right = chinese ? "右 1%" : "Right 1%"
+            let left = chinese ? "左 1%" : "Left 1%"
+            #expect(near.readout == (sign > 0 ? right : left))
             for _ in 0 ... 6 {
                 let centered = try #require(turn(-1))
                 #expect(centered.value == 0)
-                #expect(centered.readout == "Center")
+                #expect(centered.readout == (chinese ? "居中" : "Center"))
             }
             let opposite = try #require(turn(-1))
             #expect(opposite.value == -near.value)
-            #expect(opposite.readout == (sign > 0 ? "Left 1%" : "Right 1%"))
+            #expect(opposite.readout == (sign > 0 ? left : right))
         }
 
         @Test func stepsAndEverySelectorWrapInBothDirections() throws {
@@ -138,7 +142,7 @@
                 return
             }
             #expect(items[0].symbol != items[1].symbol)
-            #expect(items.last?.name == "Slot 24")
+            #expect(items.last?.name == (chinese ? "第 24 项" : "Slot 24"))
         }
 
         @Test func newAdapterFeedbackDemosPreserveBoundariesAndUnboundedRotation() throws {
@@ -184,7 +188,7 @@
             }
             #expect(symbol == .rotateRight)
             #expect(clockwiseDegrees == 450)
-            #expect(label == "HUD: Infinite Rotation")
+            #expect(label == rotation.name)
             guard case let .rotation(_, counterclockwiseDegrees, _)? = adapter.perform(.rotation(delta: -900, velocity: 0), for: rotation) else {
                 Issue.record("Expected unbounded counterclockwise rotation")
                 return
@@ -283,7 +287,7 @@
             #expect(progress == 0.2)
             #expect(timecode == "00:00:30:00")
             #expect(markers.count == 6)
-            #expect(subtitle == "24 fps · click to toggle marker")
+            #expect(subtitle == (chinese ? "24 帧/秒 · 单击添加或移除标记" : "24 fps · click to toggle marker"))
             guard case let .timeline(end, endTimecode, _, _, _)? = adapter.perform(.rotation(delta: 10000, velocity: 0), for: timeline) else {
                 Issue.record("Expected clamped timeline")
                 return
@@ -326,26 +330,27 @@
                 return
             }
             #expect(previous == .backwardEndFill)
-            #expect(previousLabel == "Previous track")
+            #expect(previousLabel == (chinese ? "上一首" : "Previous track"))
 
             guard case let .readout(multiplier, subtitle, _)? = adapter.perform(.click, for: readout) else {
                 Issue.record("Expected alternate readout")
                 return
             }
             #expect(multiplier == "1.25×")
-            #expect(subtitle == "Canvas zoom")
+            #expect(subtitle == (chinese ? "画布缩放" : "Canvas zoom"))
 
             guard case let .gauge(size)? = adapter.perform(.rotation(delta: 8, velocity: 0), for: brush) else {
                 Issue.record("Expected brush-size gauge")
                 return
             }
-            #expect(size.label == "Brush size")
-            #expect(size.readout == "34.0 px")
+            #expect(size.label == (chinese ? "笔刷大小" : "Brush size"))
+            let number = 34.0.formatted(.number.precision(.fractionLength(1)))
+            #expect(size.readout == (chinese ? "\(number) 像素" : "\(number) px"))
             guard case let .gauge(opacity)? = adapter.perform(.pressRotation(delta: -36, velocity: 0), for: brush) else {
                 Issue.record("Expected brush-opacity gauge")
                 return
             }
-            #expect(opacity.label == "Brush opacity")
+            #expect(opacity.label == (chinese ? "笔刷不透明度" : "Brush opacity"))
             #expect(opacity.readout == "68%")
             guard case let .selector(tools, selected)? = adapter.perform(.click, for: brush) else {
                 Issue.record("Expected brush tool selector")

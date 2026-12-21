@@ -1,6 +1,8 @@
 name: Dial
 options:
   bundleIdPrefix: d.iota
+  developmentLanguage: en
+  knownRegions: [en, zh-Hans, Base]
   createIntermediateGroups: true
   defaultSourceDirectoryType: syncedFolder
   deploymentTarget:
@@ -54,6 +56,8 @@ targets:
         INFOPLIST_KEY_CFBundleName: Dial
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: Dial controls playback and adjusts the playhead in the media player you choose.
+        SWIFT_EMIT_LOC_STRINGS: YES
         MARKETING_VERSION: 0.1.0
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial
         PRODUCT_NAME: Dial

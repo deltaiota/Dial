@@ -15,6 +15,8 @@
 		8E3C73E49218077DC482AA8A /* CommonAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */; };
 		B38E2CFD7DA16372E69D084A /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 976504191D569BB164070996 /* DialAdapterKit */; };
 		EDC226B084E9B25D9462DEE0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */; };
+		11AA00000000000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 22BB00000000000000000001 /* InfoPlist.xcstrings */; };
+		11AA00000000000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 22BB00000000000000000002 /* InfoPlist.xcstrings */; };
 		FBC9F1A71C07C8D3D8018764 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8FB6B4B175C6EEB03F1F1A15 /* DialAdapterKit */; };
 /* End PBXBuildFile section */
 
@@ -50,6 +52,8 @@
 		BB5C2B0553A901C6F6D7D511 /* CommonAdapterExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = CommonAdapterExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C71621F06999B3377E800441 /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
 		E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		22BB00000000000000000001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		22BB00000000000000000002 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		F9B809B57B55EA864204960B /* CommonAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommonAdapterApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -91,6 +95,7 @@
 			children = (
 				65C06BFB6846158D437811BB /* CommonAdapterExtension.entitlements */,
 				349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */,
+				22BB00000000000000000002 /* InfoPlist.xcstrings */,
 			);
 			path = CommonAdapterExtension;
 			sourceTree = "<group>";
@@ -99,6 +104,7 @@
 			isa = PBXGroup;
 			children = (
 				F9B809B57B55EA864204960B /* CommonAdapterApp.swift */,
+				22BB00000000000000000001 /* InfoPlist.xcstrings */,
 				E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */,
 			);
 			path = CommonAdapterApp;
@@ -130,6 +136,7 @@
 			buildConfigurationList = 9BD19CEF9E0A6C10709A28C3 /* Build configuration list for PBXNativeTarget "CommonAdapterExtension" */;
 			buildPhases = (
 				215B3B80DA136A8DAF061400 /* Sources */,
+				33CC00000000000000000001 /* Resources */,
 				CF07BB71DCBBDFFB2C855C83 /* Frameworks */,
 			);
 			buildRules = (
@@ -186,6 +193,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 29FE95D8506350A77A2771C1;
 			minimizedProjectReferenceProxies = 1;
@@ -206,10 +214,19 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		33CC00000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				11AA00000000000000000002 /* InfoPlist.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6CA0331572531DA1E18C4F3D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				11AA00000000000000000001 /* InfoPlist.xcstrings in Resources */,
 				EDC226B084E9B25D9462DEE0 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

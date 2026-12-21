@@ -172,8 +172,8 @@
         }
 
         private func inspectorPane(
-            title: String,
-            subtitle: String,
+            title: LocalizedStringKey,
+            subtitle: LocalizedStringKey,
             count: Int,
             @ViewBuilder content: () -> some View
         ) -> some View {
@@ -203,7 +203,7 @@
                 HStack {
                     Text("#\(report.id.formatted())")
                         .foregroundStyle(.secondary)
-                    Text(report.buttonState == .pressed ? "PRESSED" : "RELEASED")
+                    Text(report.buttonState == .pressed ? LocalizedStringKey("PRESSED") : LocalizedStringKey("RELEASED"))
                         .foregroundStyle(report.buttonState == .pressed ? .orange : .secondary)
                     Spacer()
                     Text("Δ \(report.rotationDelta, format: .number.sign(strategy: .always()).precision(.fractionLength(0 ... 1)))°")
@@ -233,7 +233,7 @@
                         HStack(spacing: 10) {
                             Image(systemName: group.latest.systemImage)
                                 .font(.body)
-                                .foregroundStyle(color(for: group.latest.tone))
+                                .foregroundStyle(color(for: group.category))
                                 .frame(width: 24)
 
                             VStack(alignment: .leading, spacing: 2) {
@@ -277,7 +277,7 @@
             HStack(spacing: 10) {
                 Image(systemName: action.systemImage)
                     .font(.body)
-                    .foregroundStyle(color(for: action.tone))
+                    .foregroundStyle(color(for: action.category))
                     .frame(width: 24)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -298,7 +298,7 @@
             .background(isNested ? Color.primary.opacity(0.025) : Color.clear)
         }
 
-        private func emptyState(_ title: String, systemImage: String) -> some View {
+        private func emptyState(_ title: LocalizedStringKey, systemImage: String) -> some View {
             ContentUnavailableView(title, systemImage: systemImage)
         }
 
@@ -317,9 +317,9 @@
             }
         }
 
-        private func color(for tone: DialInputInspectorTone) -> Color {
-            switch tone {
-            case .rotation: .cyan
+        private func color(for category: DialInputInspectorModel.ActionCategory) -> Color {
+            switch category {
+            case .rotation, .pressedRotation: .cyan
             case .click: .green
             case .press: .orange
             case .menu: .purple

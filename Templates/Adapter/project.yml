@@ -3,6 +3,8 @@
 # See DialAdapterKit.docc/CreatingAnAdapter.md for the identifier checklist.
 name: DialCounterAdapter
 options:
+  developmentLanguage: en
+  knownRegions: [en, zh-Hans, Base]
   deploymentTarget:
     macOS: "15.0"
   xcodeVersion: "26.3"

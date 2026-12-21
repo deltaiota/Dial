@@ -1,6 +1,7 @@
 import Carbon.HIToolbox
-import CommonAdapterCore
+@testable import CommonAdapterCore
 import DialAdapterKit
+import Foundation
 import Testing
 
 struct CommonAdapterHandlerTests {
@@ -57,8 +58,8 @@ struct CommonAdapterHandlerTests {
             let response = await handler.handle(turn(delta))
             let output = try #require(codec.decodeResponse(codec.encode(response)).output)
             let expected: DialAdapterChoice = delta > 0
-                ? .init(name: "Redo", symbol: .arrowUturnForward)
-                : .init(name: "Undo", symbol: .arrowUturnBackward)
+                ? .init(name: String(localized: "Redo", bundle: .module), symbol: .arrowUturnForward)
+                : .init(name: String(localized: "Undo", bundle: .module), symbol: .arrowUturnBackward)
             #expect(output.symbolOverride == expected)
             #expect(output.feedback == .symbol)
             #expect(output.hostAction == .keyChord(keyCode: UInt16(kVK_ANSI_Z), modifiers: delta > 0 ? 9 : 1))

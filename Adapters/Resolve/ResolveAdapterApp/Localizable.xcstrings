@@ -1,0 +1,156 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Connected · %@ · %@ fps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接 · %1$@ · %2$@ 帧/秒"
+          }
+        }
+      }
+    },
+    "DaVinci Resolve Studio" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DaVinci Resolve Studio"
+          }
+        }
+      }
+    },
+    "Dial for DaVinci Resolve" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dial（DaVinci Resolve）"
+          }
+        }
+      }
+    },
+    "In Dial, enable Dial for DaVinci Resolve under Adapters, then add Timeline under Actions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Dial 的“适配器”中启用“Dial（DaVinci Resolve）”，然后在“操作”中添加“时间线”。"
+          }
+        }
+      }
+    },
+    "In Resolve Studio 21.1 or later, set Preferences → System → General → External scripting to Local. Open a timeline and keep this adapter running." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Resolve Studio 21.1 或更高版本中，将“偏好设置”→“系统”→“常规”→“外部脚本”设为“本地”。打开一个时间线，并保持此适配器运行。"
+          }
+        }
+      }
+    },
+    "Local Bridge" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地桥接"
+          }
+        }
+      }
+    },
+    "ResolvePython not found. Install Resolve Studio 21.1 or later in Applications." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到 ResolvePython。请在“应用程序”中安装 Resolve Studio 21.1 或更高版本。"
+          }
+        }
+      }
+    },
+    "Running" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在运行"
+          }
+        }
+      }
+    },
+    "Start Bridge" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动桥接"
+          }
+        }
+      }
+    },
+    "Starting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在启动…"
+          }
+        }
+      }
+    },
+    "Stop Bridge" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止桥接"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止"
+          }
+        }
+      }
+    },
+    "Test Connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试连接"
+          }
+        }
+      }
+    },
+    "The bridge stopped. Check that no other copy is running and restart it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桥接已停止。请确认没有其他副本正在运行，然后重新启动桥接。"
+          }
+        }
+      }
+    },
+    "The Resolve bridge is missing. Reinstall the adapter." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少 Resolve 桥接。请重新安装适配器。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

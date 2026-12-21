@@ -50,7 +50,7 @@ struct AdapterActionConfigurationSettings: View {
             LuminareCompose {
                 Picker("", selection: stringValue(value, for: field.id)) {
                     ForEach(options, id: \.self) { option in
-                        Text(option).tag(option)
+                        Text(verbatim: field.label(forChoice: option)).tag(option)
                     }
                 }
                 .labelsHidden()

@@ -198,9 +198,11 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         }
     }
 
+    private static let defaultShortcutName = #tk("Shortcut")
+
     static func customShortcut(
         id: UUID = UUID(),
-        name: String = #tk("Shortcut"),
+        name: String = defaultShortcutName,
         symbol: SFSymbol = .keyboard,
         configuration: KeyboardConfiguration = .init()
     ) -> Self {
@@ -209,16 +211,18 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
             name: name,
             symbol: symbol,
             kind: .keyboard(configuration),
-            inputDescriptions: [
-                .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Send the assigned shortcut.")),
-                .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Send the assigned shortcut.")),
-                .init(input: .click, title: #tk("Click"), description: #tk("Send the assigned shortcut.")),
-                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Send the assigned shortcut.")),
-                .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Send the assigned shortcut.")),
-                .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Send the assigned shortcut."))
-            ]
+            inputDescriptions: shortcutInputDescriptions
         )
     }
+
+    static let shortcutInputDescriptions: [DialActionInputDescription] = [
+        .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Send the assigned shortcut.")),
+        .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Send the assigned shortcut.")),
+        .init(input: .click, title: #tk("Click"), description: #tk("Send the assigned shortcut.")),
+        .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Send the assigned shortcut.")),
+        .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Send the assigned shortcut.")),
+        .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Send the assigned shortcut."))
+    ]
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)

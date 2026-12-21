@@ -56,7 +56,7 @@
                     Text("Exclusive").tag(DialClickPolicy.exclusiveDoubleClick)
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 330)
+                .fixedSize(horizontal: true, vertical: false)
                 .disabled(model.isBusy)
 
                 Toggle("Action HUD", isOn: $model.showsActionHUD)

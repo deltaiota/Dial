@@ -5458,12 +5458,32 @@
         }
       }
     },
+    "Reset center diameter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置中心直径"
+          }
+        }
+      }
+    },
     "Reset detents per rotation" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "重置每圈刻度数"
+          }
+        }
+      }
+    },
+    "Reset ring thickness" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置圆环厚度"
           }
         }
       }

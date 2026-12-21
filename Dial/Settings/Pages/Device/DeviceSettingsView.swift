@@ -87,15 +87,18 @@ struct DeviceSettingsView: View {
                         .luminareRoundingBehavior(top: true, bottom: true)
                     }
 
-                    LuminareSection("Input") {
+                    LuminareSection {
                         DialToggle("Reverse direction", isOn: $directionReversed)
                             .luminareRoundingBehavior(top: true)
                         LuminareSlider(
-                            "Sensitivity",
                             value: $sensitivity,
                             in: 0.1 ... 10,
                             format: .number.precision(.fractionLength(1))
-                        )
+                        ) { value in
+                            value
+                        } label: {
+                            ResettableSliderLabel(title: "Sensitivity", resetTitle: "Reset sensitivity", setting: _sensitivity)
+                        }
 
                         LuminareSlider(
                             value: $steppedActionStepsPerRotation,
@@ -108,7 +111,11 @@ struct DeviceSettingsView: View {
                                 Text("steps").fontDesign(.monospaced)
                             }
                         } label: {
-                            detentControlLabel
+                            ResettableSliderLabel(
+                                title: "Detents per rotation",
+                                resetTitle: "Reset detents per rotation",
+                                setting: _steppedActionStepsPerRotation
+                            )
                         }
 
                         LuminareSectionStack(hasDividers: false) {
@@ -128,6 +135,10 @@ struct DeviceSettingsView: View {
                         }
                         .luminareSectionDisableInnerPadding(true)
                         .luminareRoundingBehavior(bottom: true)
+                    } header: {
+                        inputHeader
+                    } footer: {
+                        EmptyView()
                     }
 
                     latestReportView
@@ -146,9 +157,9 @@ struct DeviceSettingsView: View {
         }
     }
 
-    private var detentControlLabel: some View {
+    private var inputHeader: some View {
         HStack(spacing: 6) {
-            Text("Detents per rotation")
+            Text("Input")
 
             Button {
                 detentInfoIsPresented.toggle()
@@ -175,17 +186,17 @@ struct DeviceSettingsView: View {
                 .font(.headline)
 
             rotationModeDescription(
-                systemName: "waveform.path",
+                symbol: .waveformPath,
                 title: #tk("Continuous"),
-                description: #tk("Responds smoothly to every movement. Sensitivity controls the response rate.")
+                description: #tk("Actions like scrolling respond as you turn. Dial adds small movements together and scales the result by the action’s sensitivity.")
             )
 
             Divider()
 
             rotationModeDescription(
-                systemName: "circle.grid.3x3.fill",
+                symbol: .circleGrid3x3Fill,
                 title: #tk("Stepped"),
-                description: #tk("Responds once per detent. This setting controls the number of detents in one rotation.")
+                description: #tk("Dial triggers one step per detent and keeps any extra movement toward the next step. At 1× sensitivity, 8 detents means one step every 45°. Individual actions can override this setting.")
             )
         }
         .padding(14)
@@ -193,12 +204,12 @@ struct DeviceSettingsView: View {
     }
 
     private func rotationModeDescription(
-        systemName: String,
+        symbol: SFSymbol,
         title: String,
         description: String
     ) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: systemName)
+            Image(systemSymbol: symbol)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.tint)
                 .frame(width: 20, height: 20)

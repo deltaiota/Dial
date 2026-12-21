@@ -114,13 +114,8 @@ struct AdapterClientTests {
         #expect(action.clickPolicy == .additiveDoubleClick)
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
-        #expect(item.providerName == "Dial for Editor")
-        #expect(item.symbol == .filmStack)
-        #expect(item.version == "1.0")
-        #expect(item.actionCount == 1)
-        #expect(client.metadata?.developer == "Example Studio")
-        #expect(client.metadata?.description == "Controls the active timeline.")
-        #expect(item.link == URL(string: "https://example.com/editor-adapter"))
+        #expect(item.client === client)
+        #expect(item.client.metadata == metadata)
     }
 
     @Test func adapterBlacklistCreatesBlacklistDefault() async throws {
@@ -162,38 +157,19 @@ struct AdapterClientTests {
     }
 
     @Test func adapterSettingsSortProviderRows() {
-        let items = AdapterSettingsPresentation.sorted(items: [
-            .init(
-                id: "beta.second",
-                providerName: "Beta",
-                detail: "Ready",
-                version: nil,
-                actionCount: nil,
-                symbol: .puzzlepieceExtensionFill,
-                link: nil
-            ),
-            .init(
-                id: "alpha.first",
-                providerName: "Alpha",
-                detail: "Ready",
-                version: nil,
-                actionCount: nil,
-                symbol: .puzzlepieceExtensionFill,
-                link: nil
-            ),
-            .init(
-                id: "beta.first",
-                providerName: "Beta",
-                detail: "Ready",
-                version: nil,
-                actionCount: nil,
-                symbol: .puzzlepieceExtensionFill,
-                link: nil
-            )
+        let items = AdapterSettingsPresentation.items(adapters: [
+            .init(id: "beta.second", providerName: "Beta", transport: MockAdapterTransport()),
+            .init(id: "alpha.first", providerName: "Alpha", transport: MockAdapterTransport()),
+            .init(id: "beta.first", providerName: "Beta", transport: MockAdapterTransport())
         ])
 
-        #expect(items.map(\.id) == ["alpha.first", "beta.first", "beta.second"])
-        #expect(items[1].detail == "Ready")
+        #expect(items.map(\.client.id) == ["alpha.first", "beta.first", "beta.second"])
+    }
+
+    @Test func reconnectingTheSameExtensionReplacesTheDetailsTarget() {
+        let old = AdapterClient(id: "editor", transport: MockAdapterTransport())
+        let new = AdapterClient(id: "editor", transport: MockAdapterTransport())
+        #expect(AdapterListItem(client: old).id != AdapterListItem(client: new).id)
     }
 }
 

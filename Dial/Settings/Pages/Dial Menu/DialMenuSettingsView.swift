@@ -17,21 +17,25 @@ struct DialMenuSettingsView: View {
 
             LuminareSection("Appearance") {
                 LuminareSlider(
-                    "Center diameter",
                     value: $stageSize,
                     in: 84 ... 148,
-                    format: .number.precision(.fractionLength(0)),
-                    suffix: Text("pt")
-                )
+                    format: .number.precision(.fractionLength(0))
+                ) { value in
+                    HStack(spacing: 4) { value; Text("pt").fontDesign(.monospaced) }
+                } label: {
+                    ResettableSliderLabel(title: "Center diameter", resetTitle: "Reset center diameter", setting: _stageSize)
+                }
                 .luminareRoundingBehavior(top: true)
 
                 LuminareSlider(
-                    "Ring thickness",
                     value: $thickness,
                     in: 28 ... 60,
-                    format: .number.precision(.fractionLength(0)),
-                    suffix: Text("pt")
-                )
+                    format: .number.precision(.fractionLength(0))
+                ) { value in
+                    HStack(spacing: 4) { value; Text("pt").fontDesign(.monospaced) }
+                } label: {
+                    ResettableSliderLabel(title: "Ring thickness", resetTitle: "Reset ring thickness", setting: _thickness)
+                }
                 LuminareSectionStack(hasDividers: false) {
                     LuminareCompose("Rotate by") {
                         EmptyView()

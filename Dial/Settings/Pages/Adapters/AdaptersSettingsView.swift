@@ -4,46 +4,24 @@ import SFSafeSymbols
 import SwiftUI
 import TranslateKit
 
-nonisolated struct AdapterListItem: Hashable, Identifiable {
-    let id: String
-    let providerName: String
-    let detail: String
-    let version: String?
-    let actionCount: Int?
-    let symbol: SFSymbol
-    let link: URL?
+struct AdapterListItem: Hashable, Identifiable {
+    let client: AdapterClient
+
+    var id: ObjectIdentifier { ObjectIdentifier(client) }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.client === rhs.client }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
+@MainActor
 enum AdapterSettingsPresentation {
-    @MainActor
     static func items(adapters: [AdapterClient]) -> [AdapterListItem] {
-        sorted(items: adapters.map { adapter in
-            let readyMetadata: DialAdapterMetadata? = if case .ready = adapter.state {
-                adapter.metadata
-            } else {
-                nil
-            }
-
-            return AdapterListItem(
-                id: adapter.id,
-                providerName: adapter.providerName,
-                detail: status(adapter),
-                version: readyMetadata?.version,
-                actionCount: readyMetadata?.actions.count,
-                symbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill,
-                link: adapter.metadata?.link
-            )
-        })
-    }
-
-    nonisolated static func sorted(items: [AdapterListItem]) -> [AdapterListItem] {
-        items.sorted { lhs, rhs in
+        adapters.sorted { lhs, rhs in
             let comparison = lhs.providerName.localizedStandardCompare(rhs.providerName)
             return comparison == .orderedSame ? lhs.id < rhs.id : comparison == .orderedAscending
-        }
+        }.map(AdapterListItem.init)
     }
 
-    @MainActor
     static func status(_ adapter: AdapterClient) -> String {
         switch adapter.state {
         case .idle: #tk("Idle")
@@ -55,17 +33,12 @@ enum AdapterSettingsPresentation {
 }
 
 struct AdaptersSettingsView: View {
-    @Bindable private var registry = AdapterRegistry.shared
     @State private var isManagingAdapters = false
     @State private var selection: Set<AdapterListItem> = []
-    @State private var inspectedAdapter: AdapterClient?
+    let adapters: [AdapterListItem]
 
-    private var showingDetails: Binding<Bool> {
-        Binding(get: { inspectedAdapter != nil }, set: { if !$0 { inspectedAdapter = nil } })
-    }
-
-    private var adapters: [AdapterListItem] {
-        AdapterSettingsPresentation.items(adapters: registry.adapters)
+    init(adapters: [AdapterClient] = AdapterRegistry.shared.adapters) {
+        self.adapters = AdapterSettingsPresentation.items(adapters: adapters)
     }
 
     var body: some View {
@@ -83,10 +56,7 @@ struct AdaptersSettingsView: View {
                     selection: $selection,
                     id: \.id
                 ) { adapter in
-                    let item = adapter.wrappedValue
-                    AdapterListRow(adapter: item) {
-                        inspectedAdapter = registry.adapters.first { $0.id == item.id }
-                    }
+                    AdapterListRow(adapter: adapter.wrappedValue.client)
                 } emptyView: {
                     HStack {
                         Spacer()
@@ -103,18 +73,9 @@ struct AdaptersSettingsView: View {
                     .foregroundStyle(.secondary)
                     .padding()
                 }
-                .id(adapters)
                 .luminareRoundingBehavior(bottom: true)
                 .luminareListFixedHeight(until: .infinity)
-                .luminareModal(isPresented: showingDetails) {
-                    if let inspectedAdapter {
-                        AdapterDetailsView(adapter: inspectedAdapter, isPresented: showingDetails)
-                    }
-                }
             }
-        }
-        .onChange(of: registry.adapters.map(\.id)) { _, ids in
-            if let inspectedAdapter, !ids.contains(inspectedAdapter.id) { self.inspectedAdapter = nil }
         }
         .luminareModal(isPresented: $isManagingAdapters) {
             ExtensionBrowserSheet(isPresented: $isManagingAdapters)
@@ -125,60 +86,59 @@ struct AdaptersSettingsView: View {
 }
 
 private struct AdapterListRow: View {
-    let adapter: AdapterListItem
-    let showDetails: () -> Void
-    @Environment(\.openURL) private var openURL
+    let adapter: AdapterClient
+    @State private var showingDetails = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            Button(action: showDetails) {
-                HStack(spacing: 10) {
-                    Image(systemSymbol: adapter.symbol)
-                        .font(.title3)
-                        .frame(width: 28, height: 28)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(adapter.providerName).lineLimit(1)
-                        subtitle
-                    }
-                    Spacer()
-                    Image(systemSymbol: .infoCircle)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+        Button { showingDetails = true } label: {
+            HStack(spacing: 10) {
+                Image(systemSymbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill)
+                    .font(.title3)
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(adapter.providerName).lineLimit(1)
+                    subtitle
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(.rect)
+                Spacer(minLength: adapter.metadata?.link == nil ? 0 : 28)
+                Image(systemSymbol: .infoCircle)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Show adapter details")
-            .accessibilityIdentifier("adapter-details-\(adapter.id)")
-
-            if let link = adapter.link {
-                Button {
-                    openURL(link)
-                } label: {
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Show adapter details")
+        .accessibilityIdentifier("adapter-details-\(adapter.id)")
+        .overlay(alignment: .trailing) {
+            if let link = adapter.metadata?.link {
+                Link(destination: link) {
                     Image(systemSymbol: .link)
-                        .padding(4)
+                        .frame(width: 28, height: 28)
                         .contentShape(.rect)
                 }
-                .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
-                .luminareRoundingBehavior(top: true, bottom: true)
-                .luminareSurfaceStyle(.flat)
+                .buttonStyle(.plain)
                 .accessibilityLabel("Open website")
+                .padding(.trailing, 24)
             }
         }
         .padding(.horizontal, 12)
+        .luminareModal(isPresented: $showingDetails) {
+            AdapterDetailsView(adapter: adapter, isPresented: $showingDetails)
+        }
     }
 
     private var subtitle: some View {
         HStack(spacing: 4) {
-            if let version = adapter.version, let actionCount = adapter.actionCount {
+            if adapter.state == .ready, let metadata = adapter.metadata {
                 Image(systemSymbol: .clockArrowTriangleheadCounterclockwiseRotate90)
-                Text(version)
+                Text(metadata.version)
                 separator
                 Image(systemSymbol: .switch2)
-                Text("\(actionCount)")
+                Text("\(metadata.actions.count)")
             } else {
-                Text(adapter.detail)
+                Text(AdapterSettingsPresentation.status(adapter))
             }
         }
         .font(.caption)

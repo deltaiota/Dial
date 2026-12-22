@@ -1,10 +1,48 @@
 # SPDX-License-Identifier: MIT
 
 import math
+import uuid
 
 
 class KritaOperationError(RuntimeError):
     pass
+
+
+class ContextTarget:
+    PARAMETERS = {
+        "KritaShape/KisToolBrush": "size",
+        "KritaShape/KisToolDyna": "size",
+        "KritaShape/KisToolMultiBrush": "size",
+        "KritaFill/KisToolFill": "opacity",
+        "KritaFill/KisToolGradient": "opacity",
+        "ZoomTool": "zoom",
+    }
+
+    def __init__(self, window, view, button_type):
+        # Krita's tool actions aren't checkable. The toolbox buttons are.
+        buttons = [
+            button for button in window.qwindow().findChildren(button_type)
+            if button.objectName() in self.PARAMETERS and button.isChecked()
+        ]
+        if len(buttons) != 1 or not buttons[0].isEnabled():
+            raise KritaOperationError("Unsupported tool")
+        self.button = buttons[0]
+        self.parameter = self.PARAMETERS[self.button.objectName()]
+        self.token = uuid.uuid4().hex
+        self.window = window
+        self.view = view
+        # libkis wraps the underlying view anew on each query. Also catch A → B → A.
+        window.activeViewChanged.connect(self.invalidate)
+        view.currentToolChanged.connect(self.invalidate)
+        if self.parameter == "size":
+            view.currentBrushPresetChanged.connect(self.invalidate)
+
+    def invalidate(self, *_):
+        self.token = None
+
+    def matches(self, token, view):
+        return (self.token == token and self.view == view and
+                self.button.isChecked() and self.button.isEnabled())
 
 
 class KritaFacade:
@@ -18,7 +56,9 @@ class KritaFacade:
     FINE_ROTATION_DEGREES_PER_DEGREE = 0.1
     MINIMUM_BRUSH_SIZE = 0.01
 
-    def __init__(self, application, managed_color_type, qcolor_type):
+    def __init__(self, application, managed_color_type, qcolor_type, button_type):
+        self._button_type = button_type
+        self._target = None
         self._application = application
         self._managed_color_type = managed_color_type
         self._qcolor_type = qcolor_type
@@ -71,11 +111,45 @@ class KritaFacade:
         view.setForeGroundColor(converted)
         return self.foreground_rgba()
 
+    def contextual_tool(self, token, delta, fine):
+        target = self._target
+        self._target = None
+        window = self._application.activeWindow()
+        if window is None or not window.qwindow().isActiveWindow():
+            raise KritaOperationError("Activate Krita")
+        view = window.activeView()
+        if view is None or not view.visible():
+            raise KritaOperationError("Open a document")
+        if token is None:
+            target = ContextTarget(window, view, self._button_type)
+        elif target is None or not target.matches(token, view):
+            raise KritaOperationError("Target changed")
+
+        parameter = target.parameter
+        if parameter == "zoom":
+            canvas = view.canvas()
+            level = float(canvas.zoomLevel())
+            if not math.isfinite(level) or level <= 0:
+                raise KritaOperationError("Zoom unavailable")
+            scale = 0.001 if fine else 0.01
+            canvas.setZoomLevel(level * 2 ** (scale * max(-1024, min(delta, 1024))))
+            value = float(canvas.zoomLevel())
+            if not math.isfinite(value) or value <= 0:
+                raise KritaOperationError("Zoom unavailable")
+        else:
+            value = self._brush_parameter(view, parameter, delta, fine)
+        if target.token is None:
+            raise KritaOperationError("Target changed")
+        self._target = target
+        return target.token, parameter, value
+
     def adjust_brush_size(self, delta, fine):
         return self.brush_parameter("size", delta, fine)
 
     def brush_parameter(self, parameter, delta, fine):
-        view = self._require_view()
+        return self._brush_parameter(self._require_view(), parameter, delta, fine)
+
+    def _brush_parameter(self, view, parameter, delta, fine):
         if parameter == "size":
             getter, setter = view.brushSize, view.setBrushSize
         elif parameter == "opacity":

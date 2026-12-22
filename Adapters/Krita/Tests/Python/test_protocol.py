@@ -44,6 +44,10 @@ class FakeFacade:
         self.calls.append(("brushParameter", parameter, delta, fine))
         return {"size": 12.25, "opacity": 0.75, "flow": 0.5}[parameter]
 
+    def contextual_tool(self, token, delta, fine):
+        self.calls.append(("contextTool", token, delta, fine))
+        return "a" * 32, "zoom", 1.5
+
     def canvas_rotation(self, delta, fine):
         self.calls.append(("canvasRotation", delta, fine))
         return -175.5, 179.5
@@ -78,6 +82,17 @@ class RequestHandlerTests(unittest.TestCase):
             response = self.send(request)
             self.assertFalse(response["ok"])
             self.assertEqual(response["error"], "pid is required")
+
+    def test_context_requires_valid_input_before_resolving_a_tool(self):
+        request = dict(version=1, op="contextTool", pid=123, delta=3, fine=False)
+        for invalid in [dict(pid=999), dict(token=None), dict(token=""), dict(delta=0),
+                        dict(delta=True), dict(fine=1), dict(parameter="size")]:
+            self.assertFalse(self.send({**request, **invalid})["ok"])
+        self.assertEqual(self.facade.calls, [])
+        reply = self.send(request)
+        self.assertEqual(reply, dict(ok=True, pid=123, parameter="zoom", token="a" * 32, value=1.5, unit="scale"))
+        self.send({**request, "token": reply["token"], "fine": True})
+        self.assertEqual(self.facade.calls, [("contextTool", None, 3, False), ("contextTool", "a" * 32, 3, True)])
 
     def test_wrong_pid_cannot_read_or_write(self):
         requests = [

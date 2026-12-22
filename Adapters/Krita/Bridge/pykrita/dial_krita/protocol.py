@@ -21,6 +21,7 @@ class RequestHandler:
         "stepTool",
         "brushParameter",
         "canvasRotation",
+        "contextTool",
     }
     FIELDS = {
         "status": {"version", "pid", "op"},
@@ -32,6 +33,7 @@ class RequestHandler:
             "version", "pid", "op", "parameter", "delta", "fine"
         },
         "canvasRotation": {"version", "pid", "op", "delta", "fine"},
+        "contextTool": {"version", "pid", "op", "delta", "fine", "token"},
     }
 
     def __init__(self, facade, process_id=None):
@@ -82,6 +84,17 @@ class RequestHandler:
                 if current != expected:
                     return self._success(rgba=current, applied=False)
             return self._success(rgba=self._facade.set_foreground_rgba(rgba), applied=True)
+        if operation == "contextTool":
+            delta = self._require_integer(request, "delta")
+            fine = self._require_boolean(request, "fine")
+            if not delta or abs(delta) > 36000:
+                raise ProtocolError("invalid rotation")
+            token = request.get("token")
+            if "token" in request and (not isinstance(token, str) or len(token) != 32):
+                raise ProtocolError("invalid target")
+            token, parameter, value = self._facade.contextual_tool(token, delta, fine)
+            unit = {"size": "px", "opacity": "fraction", "zoom": "scale"}[parameter]
+            return self._success(token=token, parameter=parameter, value=value, unit=unit)
         if operation == "adjustTool":
             delta = self._require_integer(request, "delta")
             fine = self._require_boolean(request, "fine")

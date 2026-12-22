@@ -2,8 +2,10 @@
 
 try:
     from PyQt6.QtGui import QColor
+    from PyQt6.QtWidgets import QToolButton
 except ImportError:
     from PyQt5.QtGui import QColor
+    from PyQt5.QtWidgets import QToolButton
 
 from krita import Extension, Krita, ManagedColor
 
@@ -18,7 +20,7 @@ class DialKritaExtension(Extension):
         self._bridge = None
 
     def setup(self):
-        facade = KritaFacade(Krita.instance(), ManagedColor, QColor)
+        facade = KritaFacade(Krita.instance(), ManagedColor, QColor, QToolButton)
         self._bridge = BridgeServer(RequestHandler(facade), self)
         if not self._bridge.start():
             print("Dial Bridge could not listen on 127.0.0.1:49382")

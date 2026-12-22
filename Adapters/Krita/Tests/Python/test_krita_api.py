@@ -86,11 +86,45 @@ class FakeAction:
         self.trigger_count += 1
 
 
+class FakeSignal:
+    def __init__(self):
+        self.callbacks = []
+
+    def connect(self, callback):
+        self.callbacks.append(callback)
+
+    def emit(self):
+        for callback in self.callbacks:
+            callback()
+
+
+class FakeToolButton:
+    def __init__(self, name):
+        self.name = name
+        self.checked = True
+
+    def objectName(self):
+        return self.name
+
+    def isEnabled(self):
+        return True
+
+    def isChecked(self):
+        return self.checked
+
+
 class FakeCanvas:
     def __init__(self):
         self.angle = 0.0
         self.set_values = []
         self.reset_count = 0
+        self.zoom = 1.0
+
+    def zoomLevel(self):
+        return self.zoom
+
+    def setZoomLevel(self, value):
+        self.zoom = min(4.0, value)
 
     def rotation(self):
         return self.angle
@@ -107,6 +141,8 @@ class FakeCanvas:
 class FakeView:
     def __init__(self):
         self.canvas_object = FakeCanvas()
+        self.currentToolChanged = FakeSignal()
+        self.currentBrushPresetChanged = FakeSignal()
         self.foreground = FakeManagedColor(FakeQColor(0.1, 0.2, 0.3, 0.4))
         self.brush_size = 10.0
         self.opacity = 0.6
@@ -114,6 +150,9 @@ class FakeView:
         self.size_writes = []
         self.opacity_writes = []
         self.flow_writes = []
+
+    def visible(self):
+        return True
 
     def canvas(self):
         return self.canvas_object
@@ -149,6 +188,18 @@ class FakeView:
 class FakeWindow:
     def __init__(self, view):
         self.view = view
+        self.activeViewChanged = FakeSignal()
+        self.active = True
+        self.buttons = [FakeToolButton("KritaShape/KisToolBrush")]
+
+    def qwindow(self):
+        return self
+
+    def isActiveWindow(self):
+        return self.active
+
+    def findChildren(self, button_type):
+        return self.buttons
 
     def activeView(self):
         return self.view
@@ -174,7 +225,62 @@ class FakeApplication:
 class KritaFacadeTests(unittest.TestCase):
     def make_facade(self, view=None):
         self.application = FakeApplication(view)
-        return KritaFacade(self.application, FakeManagedColor, FakeQColor)
+        return KritaFacade(self.application, FakeManagedColor, FakeQColor, FakeToolButton)
+
+    def test_context_does_not_retarget_on_tool_view_preset_or_focus_changes(self):
+        for change in ("tool", "view", "preset", "focus", "roundtrip"):
+            with self.subTest(change=change):
+                view = FakeView()
+                facade = self.make_facade(view)
+                window = self.application.window
+                token, parameter, value = facade.contextual_tool(None, 3, False)
+                self.assertEqual((parameter, value), ("size", 10.3))
+                if change == "tool":
+                    window.buttons[0].checked = False
+                    window.buttons.append(FakeToolButton("KritaFill/KisToolFill"))
+                elif change == "view":
+                    window.view = FakeView()
+                elif change == "preset":
+                    view.currentBrushPresetChanged.emit()
+                elif change == "focus":
+                    window.active = False
+                else:
+                    view.currentToolChanged.emit()
+                with self.assertRaises(KritaOperationError):
+                    facade.contextual_tool(token, 7, False)
+                self.assertEqual(len(view.size_writes), 1)
+                self.assertEqual(window.view.opacity_writes, [])
+                if change == "view":
+                    self.assertEqual(window.view.size_writes, [])
+
+    def test_context_zoom_and_opacity_use_actual_values_and_fine_adjustment(self):
+        view = FakeView()
+        facade = self.make_facade(view)
+        window = self.application.window
+        window.buttons = [FakeToolButton("KritaFill/KisToolGradient")]
+        token, parameter, value = facade.contextual_tool(None, 10, True)
+        self.assertEqual((parameter, value), ("opacity", 0.61))
+        self.assertEqual(facade.contextual_tool(token, -10, False), (token, "opacity", 0.51))
+        window.buttons = [FakeToolButton("ZoomTool")]
+        new_token, parameter, value = facade.contextual_tool(None, 100, False)
+        self.assertNotEqual(token, new_token)
+        self.assertEqual((parameter, value), ("zoom", 2.0))
+        self.assertEqual(facade.contextual_tool(new_token, 400, False)[2], 4.0)
+        self.assertEqual(view.size_writes, [])
+
+    def test_no_document_unsupported_and_ambiguous_tools_do_not_edit(self):
+        view = FakeView()
+        facade = self.make_facade(view)
+        window = self.application.window
+        for buttons in ([], [FakeToolButton("KisToolTransform")], window.buttons + [FakeToolButton("ZoomTool")]):
+            window.buttons = buttons
+            with self.assertRaises(KritaOperationError):
+                facade.contextual_tool(None, 10, False)
+        window.view = None
+        with self.assertRaises(KritaOperationError):
+            facade.contextual_tool(None, 10, False)
+        self.assertEqual(view.size_writes, [])
+        self.assertEqual(view.canvas().zoomLevel(), 1.0)
 
     def test_reads_unpremultiplied_rgba_including_alpha(self):
         facade = self.make_facade(FakeView())

@@ -111,7 +111,11 @@ struct AdapterClientTests {
             .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
         ])
         #expect(action.applicationCompatibilityOverride == nil)
-        #expect(action.clickPolicy == .additiveDoubleClick)
+        guard case let .adapter(configuration) = action.kind else {
+            Issue.record("Expected an adapter action")
+            return
+        }
+        #expect(configuration.clickPolicy == .additiveDoubleClick)
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
         #expect(item.client === client)

@@ -80,7 +80,7 @@ final class SystemActionExecutor {
                 return
             }
             let count = SteppedRotationConfiguration.normalizedStepsPerRotation(
-                Defaults[.steppedActionStepsPerRotation]
+                action.detentsPerRotation ?? Defaults[.steppedActionStepsPerRotation]
             )
             let detents = ActionDetents(position: stepPosition + rotation.delta % count, count: count)
             stepPosition = detents.position

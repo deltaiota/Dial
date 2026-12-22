@@ -7,7 +7,7 @@ struct HIDResolutionPolicyTests {
     private typealias Resolution = SurfaceDialReport.Resolution
 
     private func report(
-        _ milliseconds: Int, _ ticks: Int, scale: Resolution = .degrees, pressed: Bool = true
+        _ milliseconds: Int, _ ticks: Int, scale: Resolution = .degrees, pressed: Bool = false
     ) -> SurfaceDialReport {
         SurfaceDialReport(
             buttonState: pressed ? .pressed : .released,
@@ -74,7 +74,16 @@ struct HIDResolutionPolicyTests {
         #expect(policy.target == .twoDegrees)
     }
 
-    enum End: CaseIterable { case release, cancel, backlog }
+    @Test func pageTurnAndReleaseKeepHandsFreeMenuActive() {
+        var policy = HIDResolutionPolicy()
+        policy.setMenuActive(true)
+        policy.record(report(0, 15, pressed: true), delayed: false)
+        policy.record(report(10, 0), delayed: false)
+        sweep(&policy, from: 20)
+        #expect(policy.target == .twoDegrees)
+    }
+
+    enum End: CaseIterable { case cancel, backlog }
 
     @Test(arguments: End.allCases) func exitDisarmsMenuEvenBeforeTheWriteReturns(_ end: End) {
         var policy = HIDResolutionPolicy()
@@ -82,7 +91,6 @@ struct HIDResolutionPolicyTests {
         sweep(&policy)
         #expect(policy.target == .twoDegrees)
         switch end {
-        case .release: policy.record(report(120, 0, pressed: false), delayed: false)
         case .cancel: policy.setMenuActive(false)
         case .backlog: policy.record(report(120, 1), delayed: true)
         }

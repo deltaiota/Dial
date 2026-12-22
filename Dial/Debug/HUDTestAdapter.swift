@@ -325,7 +325,7 @@
                 progress: Double(timelineFrame) / total,
                 timecode: Self.timecode(frame: timelineFrame),
                 markers: timelineMarkers.map { Double($0) / total },
-                subtitle: #tk("24 fps · click to toggle marker")
+                subtitle: #tk("24 fps · hold and release to toggle marker")
             )
         }
 

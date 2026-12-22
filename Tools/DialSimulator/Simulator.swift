@@ -4,7 +4,7 @@ import Foundation
 struct Simulator {
     private static let usage = """
     Usage: DialSimulator [descriptor]
-           DialSimulator (ipc|inspect|analyze|send|verify) (turn|pressTurn|doubleClick|menu|recording.json)
+           DialSimulator (ipc|inspect|analyze|send|verify) (turn|pressTurn|doubleTap|menu|recording.json)
     """
 
     @MainActor

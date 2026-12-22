@@ -35,7 +35,7 @@ final class AdapterActionExecutor {
         configuration: DialAction.AdapterConfiguration,
         hapticsEnabled: Bool
     ) {
-        guard let event = adapterEvent(for: gesture) else { return }
+        let event = adapterEvent(for: gesture)
         let pending: PendingRotation?
         if configuration.rotationMode == .coalesced, case .rotation = event {
             if let pendingRotation, let merged = pendingRotation.event.mergingRotation(event) {
@@ -179,7 +179,7 @@ final class AdapterActionExecutor {
         return adapter
     }
 
-    private func adapterEvent(for gesture: DialGesture) -> DialAdapterEvent? {
+    private func adapterEvent(for gesture: DialGesture) -> DialAdapterEvent {
         let timestamp = DispatchTime.now().uptimeNanoseconds
         return switch gesture {
         case let .rotation(delta, velocity):
@@ -200,8 +200,6 @@ final class AdapterActionExecutor {
             .interactionEnded(timestamp: timestamp)
         case .cancelled:
             .cancelled(timestamp: timestamp)
-        case .clickPending, .menuBegan, .menuChanged, .menuCommitted:
-            nil
         }
     }
 

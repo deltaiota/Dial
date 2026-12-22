@@ -19,7 +19,7 @@ struct AdjustUnderCursorActionControllerTests {
         }
         router.updateProfile(.init(actions: [action], activeIDs: [action.id], mediaDestination: .automatic), for: app)
         router.applicationDidChange(to: app)
-        let turn = DialGesture.rotation(delta: 45, velocity: 0)
+        let turn = DialInteraction.rotation(delta: 45, velocity: 0)
         router.handle(turn)
         pointer.hovered = first
         router.handle(turn)

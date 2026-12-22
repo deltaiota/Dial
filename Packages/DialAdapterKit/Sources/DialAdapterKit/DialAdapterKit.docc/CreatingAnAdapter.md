@@ -94,7 +94,7 @@ Choose a rotation mode based on the operation:
 - ``DialAdapterRotationMode/stepped`` converts rotation into integral step deltas in the host.
 - ``DialAdapterRotationMode/coalesced`` keeps continuous behavior while merging queued, same-direction rotation events.
 
-Choose a ``DialClickPolicy`` only when the action supports the corresponding events. `singleOnly` emits each click immediately. `additiveDoubleClick` emits the first click and also emits a double-click when a second click follows. `exclusiveDoubleClick` delays a single click so a double-click can replace it.
+Describe the command with `.click`. The host sends it on release after a stationary hold. Taps and double taps are reserved for tool selection and the menu. ``DialClickPolicy`` remains in the wire format for compatibility; it no longer changes physical gesture recognition. Do not require double-click events.
 
 ## Add settings and localization
 

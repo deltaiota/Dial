@@ -25,6 +25,11 @@ nonisolated struct ActionProfile: Codable, Defaults.Serializable, Equatable {
         guard !ids.isEmpty else { return }
         actions.removeAll { ids.contains($0.id) }
         activeIDs.removeAll { ids.contains($0) }
+        for index in actions.indices {
+            if let secondary = actions[index].secondaryActionID, ids.contains(secondary) {
+                actions[index].secondaryActionID = nil
+            }
+        }
     }
 
     @MainActor func availableActions(for identifier: String?, previewAll: Bool = false) -> [DialAction] {
@@ -109,13 +114,17 @@ final class ActionProfiles {
         Defaults[.applicationSelections][identifier] = nil
     }
 
-    func selectedID(for identifier: String?) -> UUID? {
+    func storedSelection(for identifier: String?) -> UUID? {
         guard let identifier else { return Defaults[.currentActionID] }
-        if let remembered = Defaults[.applicationSelections][identifier] { return remembered }
-        return applications[identifier] == nil ? Defaults[.currentActionID] : nil
+        return Defaults[.applicationSelections][identifier]
     }
 
-    func remember(_ id: UUID, for identifier: String?) {
+    func selectedID(for identifier: String?) -> UUID? {
+        if let saved = storedSelection(for: identifier) { return saved }
+        return profileID(for: identifier) == nil ? Defaults[.currentActionID] : nil
+    }
+
+    func remember(_ id: UUID?, for identifier: String?) {
         if let identifier {
             var selections = Defaults[.applicationSelections]
             guard selections[identifier] != id else { return }

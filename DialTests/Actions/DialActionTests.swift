@@ -35,8 +35,7 @@ struct DialActionTests {
             .rotateCounterclockwise,
             .pressRotateClockwise,
             .pressRotateCounterclockwise,
-            .click,
-            .doubleClick
+            .click
         ])
     }
 
@@ -99,6 +98,7 @@ struct DialActionTests {
             SystemActionCatalog.defaults.first(where: { $0.id == SystemActionCatalog.missionControlID })
         )
         let localizedName = applications.name
+        let localizedInputs = applications.inputDescriptions
         applications.name = "Previous language"
         applications.inputDescriptions = inputDescriptions
         applications.sensitivity = 1.5
@@ -113,7 +113,7 @@ struct DialActionTests {
         #expect(refreshed.last?.name == shortcut.name)
         #expect(refreshed.last?.inputDescriptions == DialAction.customShortcut().inputDescriptions)
 
-        #expect(result.inputDescriptions.count == 6)
+        #expect(result.inputDescriptions == localizedInputs)
         #expect(result.sensitivity == 1.5)
         #expect(!result.hapticsEnabled)
     }
@@ -235,36 +235,20 @@ struct DialActionTests {
         #expect(!ActionInputResolver.hapticsEnabled(globalEnabled: true, actionEnabled: false))
     }
 
-    @Test func builtInActionsChooseResponsiveClickPolicies() {
-        let media = DialAction(
-            name: "Media",
-            symbol: .playpause,
-            kind: .media,
-            inputDescriptions: inputDescriptions
-        )
-        let volume = DialAction(
-            name: "Volume",
-            symbol: .speaker,
-            kind: .volume,
-            inputDescriptions: inputDescriptions
-        )
-        let keyboard = DialAction(
-            name: "Keyboard",
-            symbol: .keyboard,
-            kind: .keyboard(.init(doublePress: .init(keyCode: 1))),
-            inputDescriptions: inputDescriptions
-        )
-        let applications = DialAction(
-            name: "Applications",
-            symbol: .squareOnSquare,
-            kind: .missionControl,
-            inputDescriptions: inputDescriptions
-        )
-
-        #expect(media.clickPolicy == .exclusiveDoubleClick)
-        #expect(volume.clickPolicy == .singleOnly)
-        #expect(keyboard.clickPolicy == .exclusiveDoubleClick)
-        #expect(applications.clickPolicy == .exclusiveDoubleClick)
+    @Test func secondaryAndQuickMembershipAreScopedAndBackwardCompatible() throws {
+        var action = SystemActionCatalog.defaults[0]
+        action.isQuickAction = true
+        action.secondaryActionID = SystemActionCatalog.volumeID
+        let stored = try JSONEncoder().encode(action)
+        let decoded = try JSONDecoder().decode(DialAction.self, from: stored)
+        #expect(decoded.isQuickAction && decoded.secondaryActionID == SystemActionCatalog.volumeID)
+        #expect(decoded.hasCustomInput)
+        var profile = ActionProfile(actions: [decoded], activeIDs: [decoded.id], mediaDestination: .automatic)
+        profile.remove(ids: [SystemActionCatalog.volumeID])
+        #expect(profile.actions[0].secondaryActionID == nil)
+        action.resetInput()
+        #expect(action.secondaryActionID == nil && action.isQuickAction)
+        #expect(!action.hasCustomInput)
     }
 
     @Test func legacyAdapterConfigurationDefaultsToSingleOnlyClicks() throws {
@@ -340,6 +324,7 @@ struct DialActionTests {
         #expect(decoded.applicationCompatibility == .allApplications)
         #expect(decoded.inputDescriptions.count == 1)
         #expect(decoded.inputDescriptions[0].id == .generic)
+        #expect(decoded.secondaryActionID == nil && !decoded.isQuickAction)
     }
 
     @Test func legacyBrightnessActionDefaultsToDisplayUnderCursor() throws {

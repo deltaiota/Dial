@@ -19,7 +19,6 @@ extension Defaults.Keys {
     )
 
     static let gesturePressDelayMilliseconds = Key<Double>("gesturePressDelayMilliseconds", default: 250)
-    static let gestureMenuDelayMilliseconds = Key<Double>("gestureMenuDelayMilliseconds", default: 600)
     static let gestureDoubleClickIntervalMilliseconds = Key<Double>(
         "gestureDoubleClickIntervalMilliseconds",
         default: 300
@@ -38,7 +37,7 @@ extension Defaults.Keys {
     static let applicationActionIDs = Key<[String: [UUID]]>("applicationActionIDs", default: [:], suite: actionSuite)
 
     static let dialMenuAtCursor = Key<Bool>("dialMenuAtCursor", default: true)
-    static let dialMenuSensitivity = Key<Double>("dialMenuSensitivity", default: 2)
+    static let dialMenuSensitivity = Key<Double>("dialMenuSensitivity", default: DialGestureRecognizer.defaultMenuSensitivity)
     static let dialMenuStageSize = Key<Double>("dialMenuStageSize", default: 112)
     static let dialMenuThickness = Key<Double>("dialMenuThicknessV3", default: 44)
     static let dialMenuRotationMode = Key<DialMenuRotationMode>("dialMenuRotationMode", default: .selectionFan)

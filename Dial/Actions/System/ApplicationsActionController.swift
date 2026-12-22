@@ -50,8 +50,6 @@ final class ApplicationsActionController {
             finishPressScroll()
         case .cancelled:
             cancelGesture()
-        default:
-            break
         }
     }
 

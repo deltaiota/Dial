@@ -23,12 +23,12 @@
             #expect(model.previewRotation == 0)
         }
 
-        @Test func adjacentActionsCollapseByCategory() {
+        @Test func adjacentInteractionsCollapseByCategory() {
             let model = DialInputInspectorModel()
 
             model.record(.rotation(delta: 1, velocity: 10))
             model.record(.rotation(delta: 2, velocity: 20))
-            model.record(.click)
+            model.record(.switchAction)
             model.record(.rotation(delta: -1, velocity: -10))
 
             #expect(model.actions.count == 4)
@@ -36,7 +36,7 @@
             #expect(model.actionGroups[0].category == .rotation)
             #expect(model.actionGroups[0].entries.count == 2)
             #expect(model.actionGroups[0].netDelta == 3)
-            #expect(model.actionGroups[1].category == .click)
+            #expect(model.actionGroups[1].category == .actionSelection)
             #expect(model.actionGroups[2].category == .rotation)
             #expect(model.actionGroups[2].entries.count == 1)
         }

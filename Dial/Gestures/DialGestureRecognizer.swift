@@ -1,55 +1,53 @@
 import CoreAudio
-import DialAdapterKit
 import Foundation
 
 @MainActor
 final class DialGestureRecognizer {
+    nonisolated static let defaultMenuSensitivity = 1.2
+
     struct Configuration {
         var pressHoldDelay: Duration = .milliseconds(250)
-        var menuHoldDelay: Duration = .milliseconds(600)
         var doubleClickInterval: Duration = .milliseconds(300)
         var clickRotationTolerance = 5
         var releasedRotationDelay: Duration = .milliseconds(24)
         var velocityResetDelay: Duration = .milliseconds(250)
         var rotationInputMode: DialRotationInputMode = .continuous
+        var menuIdleDelay: Duration = .seconds(10)
     }
 
-    var handler: ((DialGesture) -> Void)?
+    var handler: ((DialInteraction) -> Void)?
     var buttonChanged: ((Bool) -> Void)?
     var menuActionCountProvider: (() -> Int)?
     var menuSensitivityProvider: (() -> Double)?
-    var clickPolicyProvider: (() -> DialClickPolicy)?
+    var pressedModeProvider: ((_ followsTap: Bool) -> DialRotationInputMode)?
     var configurationProvider: (() -> Configuration)?
 
-    private struct PendingClick {
-        let id: Int
-        let policy: DialClickPolicy
-        let deadline: ContinuousClock.Instant
+    private enum Press {
+        case up, down, armed, second, turning(followsTap: Bool)
+
+        var isTurning: Bool {
+            if case .turning = self { return true }
+            return false
+        }
     }
 
     private let baseConfiguration: Configuration
-    private let clock = ContinuousClock()
-    private var buttonState: SurfaceDialReport.ButtonState = .released
+    private var press = Press.up
     private var waitingForRelease = false
-    private var pressTask: Task<Void, Never>?
-    private var menuTask: Task<Void, Never>?
-    private var pendingClickTask: Task<Void, Never>?
-    private var pendingReleasedRotationTask: Task<Void, Never>?
-    private var pendingClick: PendingClick?
-    private var nextPendingClickID = 0
-    private var currentPressPolicy: DialClickPolicy = .singleOnly
-    private var currentPressStart: ContinuousClock.Instant?
-    private var isSecondClickCandidate = false
-    private var menuIsActive = false
-    private var pressingIsActive = false
-    private var rotatedWhilePressed = false
-    private var pressFollowsClick = false
-    private var pendingPressedRotation = 0
-    private var pendingReleasedRotation = 0
-    private var pendingReleasedRotationVelocity = 0.0
-    private var speed = RotationSpeed()
+    private var holdTask: Task<Void, Never>?
+    private var confirmTask: Task<Void, Never>?
+    private var rotationTask: Task<Void, Never>?
+    private var menuIdleTask: Task<Void, Never>?
+    private var menuDeadline = ContinuousClock.now
+    private var downAt: UInt64 = 0
+    private var tapAt: UInt64?
+    private var pressedTenths = 0
     private var residualTenths = 0
-    private var menuRotationTenths = 0
+    private var pendingDegrees = 0
+    private var pendingVelocity = 0.0
+    private var speed = RotationSpeed()
+    private(set) var menuIsActive = false
+    private var menuTenths = 0
     private var menuSteps = 0
     private var menuStepsPerTurn = 0.0
 
@@ -58,364 +56,271 @@ final class DialGestureRecognizer {
     }
 
     var isPressed: Bool {
-        buttonState == .pressed
+        if case .up = press { return false }
+        return true
     }
 
+    private var configuration: Configuration { configurationProvider?() ?? baseConfiguration }
+
     func process(_ report: SurfaceDialReport) {
+        let down = report.buttonState == .pressed
         if waitingForRelease {
-            waitingForRelease = report.buttonState == .pressed
+            waitingForRelease = down
             return
         }
-        if report.buttonState != buttonState {
-            residualTenths = 0
-            speed = RotationSpeed()
-            buttonState = report.buttonState
-            buttonChanged?(isPressed)
-            handleButtonState(report.buttonState)
+        guard down != isPressed || report.rotationDelta != 0 else { return }
+        let time = report.timestamp == 0 ? mach_absolute_time() : report.timestamp
+        if down, !isPressed {
+            beginPress(at: time)
         }
-
-        guard report.rotationDelta != 0 else { return }
-        if menuIsActive {
-            updateMenuRotation(report.rotationTenths)
-            return
-        }
-
-        // Adapter gestures use whole degrees. Preserve sub-degree movement across reports, not across gestures.
-        residualTenths += report.rotationTenths
-        let degrees = residualTenths / 10
-        residualTenths %= 10
-        if degrees != 0 {
-            let timestamp = report.timestamp == 0 ? mach_absolute_time() : report.timestamp
-            handleRotation(degrees, timestamp: timestamp)
+        // A packet can contain the final movement and release together. Resolve motion first.
+        if isPressed {
+            if report.rotationDelta != 0 { pressedMotion(report.rotationTenths, at: time) }
+            if !down {
+                buttonChanged?(false)
+                endPress(at: time)
+            }
+        } else if menuIsActive, tapAt == nil {
+            updateMenu(report.rotationTenths, paging: false)
+        } else {
+            releasedMotion(report.rotationTenths, at: time)
         }
     }
 
     func discardPendingInput() {
-        residualTenths = 0
-        clearPendingClick()
-        clearPendingReleasedRotation()
-        speed = RotationSpeed()
-        guard isPressed else { return }
-        cancel()
-        waitingForRelease = true
+        if isPressed || menuIsActive {
+            let wasDown = isPressed
+            cancel()
+            waitingForRelease = wasDown
+        } else {
+            clearTap()
+            resetMotion()
+        }
     }
 
     func cancel() {
         waitingForRelease = false
-        cancelHoldTasks()
-        clearPendingClick()
-        clearPendingReleasedRotation()
-        if pressingIsActive {
-            handler?(.pressingChanged(isPressed: false, followsClick: pressFollowsClick))
+        cancelHold()
+        clearTap()
+        resetMotion()
+        if !menuIsActive, case let .turning(followsTap) = press {
+            handler?(.pressingChanged(isPressed: false, followsClick: followsTap))
         }
-        buttonState = .released
-        currentPressStart = nil
-        isSecondClickCandidate = false
-        menuIsActive = false
-        pressingIsActive = false
-        rotatedWhilePressed = false
-        pressFollowsClick = false
-        pendingPressedRotation = 0
-        residualTenths = 0
-        speed = RotationSpeed()
+        endMenu()
+        press = .up
         handler?(.cancelled)
     }
 
     #if DEBUG
         func finishReplay() async {
-            // The final report can still be waiting for click disambiguation or the rotation buffer.
-            await pendingReleasedRotationTask?.value
-            await pendingClickTask?.value
+            await rotationTask?.value
+            await confirmTask?.value
         }
     #endif
 
-    private var configuration: Configuration {
-        configurationProvider?() ?? baseConfiguration
+    private func elapsed(from start: UInt64, to end: UInt64) -> Duration {
+        .nanoseconds(AudioConvertHostTimeToNanos(end >= start ? end - start : 0))
     }
 
-    private var clickPolicy: DialClickPolicy {
-        clickPolicyProvider?() ?? .singleOnly
-    }
-
-    private func handleButtonState(_ state: SurfaceDialReport.ButtonState) {
-        switch state {
-        case .pressed:
-            beginPress()
-        case .released:
-            endPress()
+    private func beginPress(at time: UInt64) {
+        let config = configuration
+        let second = tapAt.map { elapsed(from: $0, to: time) <= config.doubleClickInterval } ?? false
+        if menuIsActive, tapAt != nil, !second { commitMenu() }
+        buttonChanged?(true)
+        clearTap()
+        let jitter = pendingDegrees * 10 + residualTenths
+        resetMotion()
+        pressedTenths = jitter
+        downAt = time
+        if menuIsActive { stopMenuTimer() }
+        if second {
+            press = .second
+            if !menuIsActive { handler?(.restoreAction) }
+            return
+        }
+        press = .down
+        holdTask = Task { [weak self] in
+            do { try await Task.sleep(for: config.pressHoldDelay) } catch { return }
+            guard let self, !Task.isCancelled, case .down = press else { return }
+            armHold()
         }
     }
 
-    private func beginPress() {
-        let now = clock.now
-        currentPressPolicy = clickPolicy
-        currentPressStart = now
-        pressingIsActive = false
-        rotatedWhilePressed = false
-        pendingPressedRotation = consumePendingReleasedRotation()
-        pressFollowsClick = false
-        isSecondClickCandidate = false
+    private func armHold() {
+        press = .armed
+        if !menuIsActive { handler?(.holdArmed) }
+    }
 
-        if let pendingClick {
-            if pendingClick.policy == currentPressPolicy,
-               currentPressPolicy != .singleOnly,
-               now <= pendingClick.deadline {
-                pendingClickTask?.cancel()
-                pendingClickTask = nil
-                pressFollowsClick = true
-                isSecondClickCandidate = true
+    private func endPress(at time: UInt64) {
+        cancelHold()
+        // A release may arrive in the same main-actor batch as the down report.
+        if case .down = press, elapsed(from: downAt, to: time) >= configuration.pressHoldDelay { armHold() }
+        let completed = press
+        press = .up
+        resetMotion()
+        switch completed {
+        case .up: return
+        case .down:
+            tapAt = time
+            if menuIsActive {
+                handler?(.menuConfirmPending)
+                let interval = configuration.doubleClickInterval
+                confirmTask = Task { [weak self] in
+                    do { try await Task.sleep(for: interval) } catch { return }
+                    guard !Task.isCancelled else { return }
+                    self?.commitMenu()
+                }
             } else {
-                resolvePendingClick()
+                handler?(.switchAction)
             }
-        }
-
-        scheduleHoldTasks()
-    }
-
-    private func endPress() {
-        cancelHoldTasks()
-
-        if menuIsActive {
-            menuIsActive = false
-            handler?(.menuCommitted)
-        } else if pressingIsActive {
-            pressingIsActive = false
-            handler?(.pressingChanged(isPressed: false, followsClick: pressFollowsClick))
-            handler?(.interactionEnded)
-        } else if isSecondClickCandidate {
-            clearPendingClick()
-            handler?(.doubleClick)
-        } else {
-            registerFirstClick()
-        }
-
-        currentPressStart = nil
-        isSecondClickCandidate = false
-        rotatedWhilePressed = false
-        pressFollowsClick = false
-        pendingPressedRotation = 0
-    }
-
-    private func handleRotation(_ delta: Int, timestamp: UInt64) {
-        let velocity = speed.sample(delta, at: timestamp, resetAfter: baseConfiguration.velocityResetDelay)
-
-        guard buttonState == .pressed else {
-            bufferReleasedRotation(delta: delta, velocity: velocity)
-            return
-        }
-
-        if pressingIsActive {
-            rotatedWhilePressed = true
-            menuTask?.cancel()
-            menuTask = nil
-            let movement = delta + pendingPressedRotation
-            pendingPressedRotation = 0
-            if movement != 0 {
-                handler?(.pressRotation(delta: movement, velocity: velocity))
-            }
-            return
-        }
-
-        pendingPressedRotation += delta
-        let configuration = configuration
-        let tolerance = max(0, configuration.clickRotationTolerance)
-        guard abs(pendingPressedRotation) > tolerance else { return }
-
-        // A full first detent includes the movement that disambiguated the press from a click.
-        let slop = configuration.rotationInputMode == .stepped ? 0 : tolerance
-        let emittedDelta = pendingPressedRotation - pendingPressedRotation.signum() * slop
-        pendingPressedRotation = 0
-        rotatedWhilePressed = true
-        cancelHoldTasks()
-        activatePressing()
-        handler?(.pressRotation(delta: emittedDelta, velocity: velocity))
-    }
-
-    private func scheduleHoldTasks() {
-        cancelHoldTasks()
-        let configuration = configuration
-        pressTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: configuration.pressHoldDelay)
-            } catch {
-                return
-            }
-            guard !Task.isCancelled, let self else { return }
-            pressTask = nil
-            guard buttonState == .pressed, !rotatedWhilePressed, !menuIsActive else { return }
-            activatePressing()
-        }
-
-        let menuDelay = max(
-            configuration.menuHoldDelay,
-            configuration.pressHoldDelay + .milliseconds(1)
-        )
-        menuTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: menuDelay)
-            } catch {
-                return
-            }
-            guard !Task.isCancelled, let self else { return }
-            menuTask = nil
-            guard buttonState == .pressed, !rotatedWhilePressed, !menuIsActive else { return }
-            activateMenu()
-        }
-    }
-
-    private func activatePressing() {
-        guard !pressingIsActive else { return }
-        flushPendingClickBeforePressIfNeeded()
-        pressingIsActive = true
-        if configuration.rotationInputMode == .continuous {
-            pendingPressedRotation = 0
-        }
-        handler?(.pressingChanged(isPressed: true, followsClick: pressFollowsClick))
-    }
-
-    private func activateMenu() {
-        pressTask?.cancel()
-        pressTask = nil
-        activatePressing()
-        if pressingIsActive {
-            pressingIsActive = false
-            handler?(.pressingChanged(isPressed: false, followsClick: pressFollowsClick))
-            handler?(.interactionEnded)
-        }
-
-        menuIsActive = true
-        menuRotationTenths = 0
-        menuSteps = 0
-        let count = menuActionCountProvider?() ?? 1
-        let sensitivity = min(max(menuSensitivityProvider?() ?? 2, 0.1), 10)
-        menuStepsPerTurn = 360 / DialMenuGeometry.stepAngle(actionCount: count) * sensitivity
-        handler?(.menuBegan)
-    }
-
-    private func updateMenuRotation(_ tenths: Int) {
-        menuRotationTenths += tenths
-        let steps = Int(Double(menuRotationTenths) * menuStepsPerTurn / 3600 - Double(menuSteps))
-        guard steps != 0 else { return }
-        menuSteps += steps
-        handler?(.menuChanged(delta: steps))
-    }
-
-    private func registerFirstClick() {
-        switch currentPressPolicy {
-        case .singleOnly:
-            resolvePendingClick()
-            handler?(.click)
-        case .additiveDoubleClick:
-            handler?(.click)
-            schedulePendingClick(policy: .additiveDoubleClick)
-        case .exclusiveDoubleClick:
-            handler?(.clickPending)
-            schedulePendingClick(policy: .exclusiveDoubleClick)
-        }
-    }
-
-    private func schedulePendingClick(policy: DialClickPolicy) {
-        clearPendingClick()
-        let interval = configuration.doubleClickInterval
-        let startedAt = currentPressStart ?? clock.now
-        let deadline = startedAt.advanced(by: interval)
-        let remaining = clock.now.duration(to: deadline)
-        guard remaining > .zero else {
-            if policy == .exclusiveDoubleClick {
+        case .armed:
+            if menuIsActive {
+                handler?(.menuToggleScope)
+                resetMenuSteps()
+            } else {
                 handler?(.click)
             }
+        case .second:
+            if menuIsActive {
+                handler?(.menuToggleFavorite)
+            } else {
+                guard (menuActionCountProvider?() ?? 1) > 0 else { return }
+                menuIsActive = true
+                handler?(.menuBegan)
+            }
+            resetMenuSteps()
+        case let .turning(followsTap):
+            if menuIsActive {
+                resetMenuSteps()
+            } else {
+                handler?(.pressingChanged(isPressed: false, followsClick: followsTap))
+                handler?(.interactionEnded)
+            }
+        }
+        if menuIsActive { refreshMenuTimer() }
+    }
+
+    private func pressedMotion(_ tenths: Int, at time: UInt64) {
+        pressedTenths += tenths
+        if !press.isTurning {
+            let tolerance = max(0, configuration.clickRotationTolerance) * 10
+            guard abs(pressedTenths) > tolerance else { return }
+            let followsTap = if case .second = press { true } else { false }
+            cancelHold()
+            press = .turning(followsTap: followsTap)
+            if menuIsActive {
+                resetMenuSteps()
+            } else {
+                let mode = pressedModeProvider?(followsTap) ?? configuration.rotationInputMode
+                if mode == .continuous { pressedTenths -= pressedTenths.signum() * tolerance }
+                handler?(.pressingChanged(isPressed: true, followsClick: followsTap))
+            }
+        }
+        if menuIsActive {
+            updateMenu(pressedTenths, paging: true)
+            pressedTenths = 0
             return
         }
-
-        nextPendingClickID &+= 1
-        let id = nextPendingClickID
-        pendingClick = .init(id: id, policy: policy, deadline: deadline)
-        pendingClickTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: remaining)
-            } catch {
-                return
-            }
-            guard !Task.isCancelled, let self, pendingClick?.id == id else { return }
-            resolvePendingClick()
-        }
-    }
-
-    private func resolvePendingClick() {
-        guard let pendingClick else { return }
-        clearPendingClick()
-        if pendingClick.policy == .exclusiveDoubleClick {
-            handler?(.click)
-        }
-    }
-
-    private func flushPendingClickBeforePressIfNeeded() {
-        guard pressFollowsClick, pendingClick != nil else { return }
-        resolvePendingClick()
-        isSecondClickCandidate = false
-    }
-
-    private func clearPendingClick() {
-        pendingClickTask?.cancel()
-        pendingClickTask = nil
-        pendingClick = nil
-    }
-
-    private func bufferReleasedRotation(delta: Int, velocity: Double) {
-        pendingReleasedRotation += delta
-        pendingReleasedRotationVelocity = velocity
-
-        // Only the onset can be button-down jitter. Don't group an established turn into 24 ms bursts.
-        if (speed.isContinuous && pendingReleasedRotationTask == nil) || abs(pendingReleasedRotation) > max(0, configuration.clickRotationTolerance) {
-            emitPendingReleasedRotation()
-            return
-        }
-        guard pendingReleasedRotationTask == nil else { return }
-
-        let delay = configuration.releasedRotationDelay
-        pendingReleasedRotationTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: delay)
-            } catch {
-                return
-            }
-            guard !Task.isCancelled, let self, buttonState == .released else { return }
-            emitPendingReleasedRotation()
-        }
-    }
-
-    private func emitPendingReleasedRotation() {
-        pendingReleasedRotationTask?.cancel()
-        pendingReleasedRotationTask = nil
-        let delta = pendingReleasedRotation
-        let velocity = pendingReleasedRotationVelocity
-        pendingReleasedRotation = 0
-        pendingReleasedRotationVelocity = 0
+        let delta = pressedTenths / 10
+        pressedTenths %= 10
         guard delta != 0 else { return }
-        handler?(.rotation(delta: delta, velocity: velocity))
+        let velocity = speed.sample(delta, at: time, resetAfter: baseConfiguration.velocityResetDelay)
+        handler?(.pressRotation(delta: delta, velocity: velocity))
     }
 
-    private func consumePendingReleasedRotation() -> Int {
-        pendingReleasedRotationTask?.cancel()
-        pendingReleasedRotationTask = nil
-        let delta = pendingReleasedRotation
-        pendingReleasedRotation = 0
-        pendingReleasedRotationVelocity = 0
-        return delta
+    private func releasedMotion(_ tenths: Int, at time: UInt64) {
+        residualTenths += tenths
+        let delta = residualTenths / 10
+        residualTenths %= 10
+        guard delta != 0 else { return }
+        pendingVelocity = speed.sample(delta, at: time, resetAfter: baseConfiguration.velocityResetDelay)
+        pendingDegrees += delta
+        // Only the onset may be button-down jitter. Don't batch an established turn.
+        if (speed.isContinuous && rotationTask == nil) || abs(pendingDegrees) > max(0, baseConfiguration.clickRotationTolerance) {
+            flushFreeTurn()
+        } else if rotationTask == nil {
+            let delay = baseConfiguration.releasedRotationDelay
+            rotationTask = Task { [weak self] in
+                do { try await Task.sleep(for: delay) } catch { return }
+                guard !Task.isCancelled else { return }
+                self?.flushFreeTurn()
+            }
+        }
     }
 
-    private func clearPendingReleasedRotation() {
-        pendingReleasedRotationTask?.cancel()
-        pendingReleasedRotationTask = nil
-        pendingReleasedRotation = 0
-        pendingReleasedRotationVelocity = 0
+    private func flushFreeTurn() {
+        rotationTask?.cancel()
+        rotationTask = nil
+        guard pendingDegrees != 0 else { return }
+        if menuIsActive { commitMenu() } else { clearTap() }
+        let delta = pendingDegrees
+        pendingDegrees = 0
+        handler?(.rotation(delta: delta, velocity: pendingVelocity))
     }
 
-    private func cancelHoldTasks() {
-        pressTask?.cancel()
-        menuTask?.cancel()
-        pressTask = nil
-        menuTask = nil
+    private func resetMotion() {
+        rotationTask?.cancel()
+        rotationTask = nil
+        pendingDegrees = 0
+        pressedTenths = 0
+        residualTenths = 0
+        speed = RotationSpeed()
+    }
+
+    private func cancelHold() {
+        holdTask?.cancel()
+        holdTask = nil
+    }
+
+    private func clearTap() {
+        confirmTask?.cancel()
+        confirmTask = nil
+        tapAt = nil
+    }
+
+    private func resetMenuSteps() {
+        menuTenths = 0
+        menuSteps = 0
+        let count = menuActionCountProvider?() ?? 1
+        let sensitivity = min(max(menuSensitivityProvider?() ?? Self.defaultMenuSensitivity, 0.1), 10)
+        menuStepsPerTurn = 360 / DialMenuGeometry.stepAngle(actionCount: count) * sensitivity
+    }
+
+    private func updateMenu(_ tenths: Int, paging: Bool) {
+        if !paging { refreshMenuTimer() }
+        menuTenths += tenths
+        let steps = Int(Double(menuTenths) * menuStepsPerTurn / 3600 - Double(menuSteps))
+        guard steps != 0 else { return }
+        menuSteps += steps
+        handler?(paging ? .menuPage(delta: steps) : .menuChanged(delta: steps))
+    }
+
+    private func commitMenu() {
+        clearTap()
+        endMenu()
+        handler?(.menuCommitted)
+    }
+
+    private func endMenu() {
+        stopMenuTimer()
+        menuIsActive = false
+    }
+
+    private func stopMenuTimer() {
+        menuIdleTask?.cancel()
+        menuIdleTask = nil
+    }
+
+    private func refreshMenuTimer() {
+        menuDeadline = .now + baseConfiguration.menuIdleDelay
+        guard menuIdleTask == nil else { return }
+        menuIdleTask = Task { [weak self] in
+            while let deadline = self?.menuDeadline, deadline > .now {
+                do { try await Task.sleep(until: deadline, clock: .continuous) } catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            self?.cancel()
+        }
     }
 }
 

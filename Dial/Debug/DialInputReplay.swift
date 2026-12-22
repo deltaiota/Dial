@@ -8,22 +8,24 @@
         private let recognizer: DialGestureRecognizer
         /// Never publish replayed data as live input or open a second hardware connection.
         private let source: SurfaceDialDevice
+        private var didCancel = false
 
         init(
             recognizer: DialGestureRecognizer,
             source: SurfaceDialDevice = .init(),
             onReport: @escaping @MainActor (SurfaceDialReport) -> Void,
-            onGesture: @escaping (DialGesture) -> Void
+            onInteraction: @escaping (DialInteraction) -> Void
         ) {
             self.recognizer = recognizer
             self.source = source
             source.onRawReport = onReport
             source.onReport = { [weak recognizer] in recognizer?.process($0) }
-            recognizer.handler = onGesture
+            recognizer.handler = onInteraction
         }
 
         func play(_ trace: DialInputTrace) async throws {
             try trace.validate()
+            didCancel = false
             let start = ContinuousClock.now
             let hostStart = AudioGetCurrentHostTime()
             do {
@@ -35,16 +37,26 @@
                     try source.process(frame.report(timestamp: timestamp))
                 }
                 await recognizer.finishReplay()
+                if recognizer.isPressed || recognizer.menuIsActive {
+                    cancelRecognizer()
+                }
                 try Task.checkCancellation()
             } catch {
-                recognizer.cancel()
+                cancelRecognizer()
                 throw error
             }
         }
 
         func cancel() {
-            recognizer.cancel()
+            cancelRecognizer()
             recognizer.handler = nil
+        }
+
+        private func cancelRecognizer() {
+            guard !didCancel else { return }
+            didCancel = true
+            if recognizer.isPressed { recognizer.buttonChanged?(false) }
+            recognizer.cancel()
         }
 
         static func runCommand(_ argument: String) async {
@@ -52,15 +64,14 @@
                 let trace = try DialInputTrace.Sample(rawValue: argument)?.trace
                     ?? DialInputTrace.load(URL(fileURLWithPath: argument))
                 let recognizer = DialController.makeRecognizer(router: nil)
-                recognizer.clickPolicyProvider = { .exclusiveDoubleClick }
-                var gestures: [DialGesture] = []
+                var interactions: [DialInteraction] = []
                 let replay = DialInputReplay(
                     recognizer: recognizer,
                     onReport: { _ in },
-                    onGesture: { gestures.append($0) }
+                    onInteraction: { interactions.append($0) }
                 )
                 try await replay.play(trace)
-                let output = try JSONEncoder().encode(gestures)
+                let output = try JSONEncoder().encode(interactions)
                 FileHandle.standardOutput.write(output)
                 FileHandle.standardOutput.write(Data([0x0A]))
                 exit(EXIT_SUCCESS)

@@ -50,15 +50,6 @@
                     active: model.recognizedPressIsActive
                 )
                 Spacer()
-                Picker("Click policy", selection: $model.clickPolicy) {
-                    Text("Single only").tag(DialClickPolicy.singleOnly)
-                    Text("Additive").tag(DialClickPolicy.additiveDoubleClick)
-                    Text("Exclusive").tag(DialClickPolicy.exclusiveDoubleClick)
-                }
-                .pickerStyle(.segmented)
-                .fixedSize(horizontal: true, vertical: false)
-                .disabled(model.isBusy)
-
                 Toggle("Action HUD", isOn: $model.showsActionHUD)
                     .toggleStyle(.button)
 
@@ -102,7 +93,7 @@
                     Button("Replay", systemSymbol: .playFill) { model.play() }
                         .keyboardShortcut(.return, modifiers: [])
                     Button("Run Actions in 3s") { model.play(runActions: true) }
-                        .help("Send input to the active action in the frontmost app using its own click policy.")
+                        .help("Replay the physical input through action switching, holds, and the action menu in the frontmost app.")
                 }
             }
             .frame(height: 26)
@@ -136,7 +127,7 @@
                 count: model.rawReports.count
             ) {
                 if model.rawReports.isEmpty {
-                    emptyState("Rotate or press the Surface Dial", systemImage: "hockey.puck")
+                    emptyState("Rotate or press the Surface Dial", systemImage: .hockeyPuck)
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
@@ -152,12 +143,12 @@
 
         private var actionPane: some View {
             inspectorPane(
-                title: "Action reporter",
+                title: "Interaction reporter",
                 subtitle: "Adjacent categories · newest first",
                 count: model.actions.count
             ) {
                 if model.actionGroups.isEmpty {
-                    emptyState("Recognized actions appear here", systemImage: "bolt.horizontal.circle")
+                    emptyState("Recognized interactions appear here", systemImage: .boltHorizontalCircle)
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 0) {
@@ -231,7 +222,7 @@
                         model.toggleActionGroup(group.id)
                     } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: group.latest.systemImage)
+                            Image(systemSymbol: group.latest.systemImage)
                                 .font(.body)
                                 .foregroundStyle(color(for: group.category))
                                 .frame(width: 24)
@@ -248,7 +239,7 @@
                             Text(group.entries.count.formatted())
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
+                            Image(systemSymbol: .chevronRight)
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.tertiary)
                                 .rotationEffect(.degrees(model.isActionGroupExpanded(group.id) ? 90 : 0))
@@ -275,7 +266,7 @@
             isNested: Bool = false
         ) -> some View {
             HStack(spacing: 10) {
-                Image(systemName: action.systemImage)
+                Image(systemSymbol: action.systemImage)
                     .font(.body)
                     .foregroundStyle(color(for: action.category))
                     .frame(width: 24)
@@ -298,8 +289,8 @@
             .background(isNested ? Color.primary.opacity(0.025) : Color.clear)
         }
 
-        private func emptyState(_ title: LocalizedStringKey, systemImage: String) -> some View {
-            ContentUnavailableView(title, systemImage: systemImage)
+        private func emptyState(_ title: LocalizedStringKey, systemImage: SFSymbol) -> some View {
+            ContentUnavailableView(title, systemImage: systemImage.rawValue)
         }
 
         private func status(_ title: LocalizedStringKey, value: LocalizedStringKey, active: Bool) -> some View {
@@ -320,8 +311,8 @@
         private func color(for category: DialInputInspectorModel.ActionCategory) -> Color {
             switch category {
             case .rotation, .pressedRotation: .cyan
-            case .click: .green
-            case .press: .orange
+            case .actionSelection: .green
+            case .hold: .orange
             case .menu: .purple
             case .lifecycle: .secondary
             }

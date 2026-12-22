@@ -31,7 +31,7 @@ struct HIDResolutionPolicy {
 
     mutating func record(_ report: SurfaceDialReport, delayed: Bool) {
         guard menuActive else { return }
-        guard report.buttonState == .pressed, !delayed else {
+        guard !delayed else {
             setMenuActive(false)
             return
         }

@@ -101,12 +101,12 @@
         }
       }
     },
-    "Dial menu" : {
+    "Action menu" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dial 菜单"
+            "value" : "旋钮菜单"
           }
         }
       }
@@ -141,7 +141,7 @@
         }
       }
     },
-    "Double click" : {
+    "Double tap" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

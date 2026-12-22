@@ -76,11 +76,8 @@ private struct ActionListEditor: View {
     private var activeActionIDs: [UUID] { profile.activeIDs }
 
     var body: some View {
-        LuminareSection(
-            footerKey: activeActionIDs.count >= DialRingLayout.capacity
-                ? "You can enable up to 24 actions. Turn one off to enable another."
-                : "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection."
-        ) {
+        let enabled = Set(activeActionIDs)
+        LuminareSection(footerSpacing: 8) {
             LuminareButtonRow {
                 Button {
                     isActionPickerPresented = true
@@ -120,6 +117,8 @@ private struct ActionListEditor: View {
             ) { action in
                 ActionSettingsRow(
                     action: action,
+                    profileActions: actions,
+                    enabledActionIDs: enabled,
                     mediaDestination: $profile.mediaDestination,
                     isEnabled: Binding(
                         get: { activeActionIDs.contains(action.wrappedValue.id) },
@@ -147,6 +146,18 @@ private struct ActionListEditor: View {
             .luminareRoundingBehavior(bottom: true)
             .onChange(of: selectedActions) { _, selection in selectionChanged(selection) }
             .onChange(of: activeActionIDs) { selectionChanged(selectedActions) }
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                if activeActionIDs.count >= DialRingLayout.capacity {
+                    Text("You can enable up to 24 actions. Turn one off to enable another.")
+                }
+                Text("Tap to switch actions. Double-tap to open the menu, turn to browse, then tap to select.")
+                Text("In the menu, double-tap to add or remove a quick action. Hold and release to switch sets, or hold and turn to skip eight actions in long menus.")
+            }
+            .font(.caption)
+            .foregroundStyle(.tertiary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 2)
         }
         .luminareModal(isPresented: $isShortcutEditorPresented) {
             ShortcutActionEditorView(
@@ -228,6 +239,8 @@ private struct ActionSettingsRow: View {
     @State private var isDetailsPresented = false
 
     @Binding var action: DialAction
+    let profileActions: [DialAction]
+    let enabledActionIDs: Set<UUID>
     @Binding var mediaDestination: MediaDestination
     let isEnabled: Binding<Bool>
     let canEnable: Bool
@@ -266,6 +279,12 @@ private struct ActionSettingsRow: View {
 
                 Text(action.name)
                     .lineLimit(1)
+                if action.isQuickAction {
+                    Image(systemSymbol: .starFill)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Quick action")
+                }
             }
             .padding(.horizontal, 4)
         }
@@ -278,6 +297,8 @@ private struct ActionSettingsRow: View {
         .luminareModal(isPresented: $isDetailsPresented) {
             ActionDetailsView(
                 action: action,
+                profileActions: profileActions,
+                enabledActionIDs: enabledActionIDs,
                 mediaDestination: $mediaDestination,
                 isPresented: $isDetailsPresented,
                 onActionChange: onActionChange

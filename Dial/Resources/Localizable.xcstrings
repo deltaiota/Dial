@@ -300,12 +300,42 @@
         }
       }
     },
-    "Action reporter" : {
+    "Action interaction boundary" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "操作记录"
+            "value" : "操作交互结束"
+          }
+        }
+      }
+    },
+    "Action menu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋钮菜单"
+          }
+        }
+      }
+    },
+    "Action menu began" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开旋钮菜单"
+          }
+        }
+      }
+    },
+    "Action selection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换操作"
           }
         }
       }
@@ -327,25 +357,92 @@
         }
       }
     },
-    "ActionDetailsPresentation.RotationDirectionDescription.thisActionCurrentlyMovesOppositeToTheDialsRotation" : {
+    "ActionDetailsPresentation.InputDescriptions.holdAndRelease" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This action currently moves opposite to the dial’s rotation."
+            "value" : "Hold and release"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当前实际操作方向与旋钮转动方向相反。"
+            "value" : "长按后松开"
+          }
+        }
+      }
+    },
+    "ActionDetailsPresentation.InputDescriptions.holdAndRotateClockwise" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold and rotate clockwise"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住并顺时针旋转"
+          }
+        }
+      }
+    },
+    "ActionDetailsPresentation.InputDescriptions.holdAndRotateCounterclockwise" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold and rotate counterclockwise"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住并逆时针旋转"
+          }
+        }
+      }
+    },
+    "ActionDetailsPresentation.InputDescriptions.tapThenHoldAndRotateClockwise" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap, then hold and rotate clockwise"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击后按住并顺时针旋转"
+          }
+        }
+      }
+    },
+    "ActionDetailsPresentation.InputDescriptions.tapThenHoldAndRotateCounterclockwise" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap, then hold and rotate counterclockwise"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击后按住并逆时针旋转"
           }
         }
       }
     },
     "ActionDetailsPresentation.RotationDirectionDescription.thisActionCurrentlyFollowsTheDialsRotation" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -357,6 +454,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前实际操作方向与旋钮转动方向一致。"
+          }
+        }
+      }
+    },
+    "ActionDetailsPresentation.RotationDirectionDescription.thisActionCurrentlyMovesOppositeToTheDialsRotation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This action currently moves opposite to the dial’s rotation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前实际操作方向与旋钮转动方向相反。"
           }
         }
       }
@@ -446,22 +559,30 @@
         }
       }
     },
+    "ActionRouter.Handle.releaseToRun" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开执行"
+          }
+        }
+      }
+    },
     "Active" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已触发"
-          }
-        }
-      }
-    },
-    "Adapter interaction boundary" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适配器本次交互结束"
           }
         }
       }
@@ -642,22 +763,33 @@
         }
       }
     },
-    "Additive" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双击也触发单击"
-          }
-        }
-      }
-    },
     "Adjacent categories · newest first" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "依次合并同类事件 · 最新在前"
+          }
+        }
+      }
+    },
+    "All Applications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有应用"
+          }
+        }
+      }
+    },
+    "All Applications Except" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持除以下应用外的所有应用"
           }
         }
       }
@@ -668,6 +800,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有显示器"
+          }
+        }
+      }
+    },
+    "All actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部操作"
           }
         }
       }
@@ -800,22 +942,22 @@
         }
       }
     },
+    "Armed hold released" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按后已松开"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "自动"
-          }
-        }
-      }
-    },
-    "Awaiting an exclusive double click" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待第二次单击以判定双击"
           }
         }
       }
@@ -846,16 +988,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按钮"
-          }
-        }
-      }
-    },
-    "Button released" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按钮已松开"
           }
         }
       }
@@ -960,42 +1092,12 @@
         }
       }
     },
-    "Click" : {
+    "Click action" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "单击"
-          }
-        }
-      }
-    },
-    "Click pending" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待判定单击"
-          }
-        }
-      }
-    },
-    "Click policy" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "单击策略"
-          }
-        }
-      }
-    },
-    "Clicks" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击"
+            "value" : "执行原单击命令"
           }
         }
       }
@@ -3129,6 +3231,16 @@
         }
       }
     },
+    "Developer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开发者"
+          }
+        }
+      }
+    },
     "DeviceSettingsView.ButtonValue.pressing" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -3598,42 +3710,12 @@
         }
       }
     },
-    "Dial menu" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "旋钮菜单"
-          }
-        }
-      }
-    },
     "Dial Menu" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "旋钮菜单"
-          }
-        }
-      }
-    },
-    "Dial menu began" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已打开旋钮菜单"
-          }
-        }
-      }
-    },
-    "Dial menu committed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已确认菜单选择"
           }
         }
       }
@@ -3648,32 +3730,28 @@
         }
       }
     },
-    "Dial menu selection" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "菜单选择变化"
-          }
-        }
-      }
-    },
-    "Dial menu trigger" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "菜单触发时长"
-          }
-        }
-      }
-    },
     "Dial Shortcuts" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "旋钮快捷键"
+          }
+        }
+      }
+    },
+    "DialAction.DefaultShortcutName.shortcut" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
           }
         }
       }
@@ -3725,23 +3803,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "单击"
-          }
-        }
-      }
-    },
-    "DialAction.ShortcutInputDescriptions.doubleClick" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double click"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双击"
           }
         }
       }
@@ -3892,7 +3953,7 @@
         }
       }
     },
-    "Double click" : {
+    "Double tap" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3902,7 +3963,7 @@
         }
       }
     },
-    "Double-click interval" : {
+    "Double-tap interval" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3918,16 +3979,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已用时间"
-          }
-        }
-      }
-    },
-    "Exclusive" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "单击与双击互斥"
           }
         }
       }
@@ -3952,7 +4003,7 @@
         }
       }
     },
-    "Follows a click" : {
+    "Follows a tap" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4042,22 +4093,72 @@
         }
       }
     },
-    "High-priority hold recognized" : {
+    "Hold and release" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已识别高优先级长按"
+            "value" : "长按后松开"
           }
         }
       }
     },
-    "Hold the dial to open the menu, rotate to choose an action, and release to commit the selection." : {
+    "Hold and rotate clockwise" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "长按旋钮打开菜单，旋转以选择操作，松开以确认。"
+            "value" : "按住并顺时针旋转"
+          }
+        }
+      }
+    },
+    "Hold and rotate counterclockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住并逆时针旋转"
+          }
+        }
+      }
+    },
+    "Hold and turn to use %@. Tap, then hold and turn for the original controls." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住旋转可使用「%@」。单击后再按住旋转可使用原按转功能。"
+          }
+        }
+      }
+    },
+    "Hold and turn to use the secondary action. Tap, then hold and turn to use the original action instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住旋转使用副操作。单击后再按住旋转使用主操作的原按转功能。"
+          }
+        }
+      }
+    },
+    "Hold armed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开即可执行"
+          }
+        }
+      }
+    },
+    "Hold or tap each modifier, then press the final key. Press Esc to cancel." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住或依次轻按修饰键，再按主键。按 Esc 取消。"
           }
         }
       }
@@ -4283,19 +4384,19 @@
         }
       }
     },
-    "HUDTestAdapter.TimelineHUD.24FpsClickToToggleMarker" : {
+    "HUDTestAdapter.TimelineHUD.24FpsHoldAndReleaseToToggleMarker" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "24 fps · click to toggle marker"
+            "value" : "24 fps · hold and release to toggle marker"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "24 帧/秒 · 单击添加或移除标记"
+            "value" : "24 帧/秒 · 长按松开切换标记"
           }
         }
       }
@@ -4368,12 +4469,32 @@
         }
       }
     },
+    "Hold time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "长按时长"
+          }
+        }
+      }
+    },
     "Icon" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "图标"
+          }
+        }
+      }
+    },
+    "In the menu, double-tap to add or remove a quick action. Hold and release to switch sets, or hold and turn to skip eight actions in long menus." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单中，双击将选中项加入或移出快速工作集，长按松开切换工作集与全部操作。超过八项时，按住旋转可每格跳过八项。"
           }
         }
       }
@@ -4418,29 +4539,23 @@
         }
       }
     },
+    "Interaction reporter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交互记录"
+          }
+        }
+      }
+    },
     "Keep the original color in the smaller circle as you turn." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "旋转时在小圆中保留原来的颜色。"
-          }
-        }
-      }
-    },
-    "KeyChordRecorder.Coordinator.UpdateTitle.typeShortcutDots" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type shortcut…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "键入快捷键…"
           }
         }
       }
@@ -4462,102 +4577,18 @@
         }
       }
     },
-    "Hold or tap each modifier, then press the final key. Press Esc to cancel." : {
+    "KeyChordRecorder.Coordinator.UpdateTitle.typeShortcutDots" : {
       "localizations" : {
-        "zh-Hans" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按住或依次轻按修饰键，再按主键。按 Esc 取消。"
+            "value" : "Type shortcut…"
           }
-        }
-      }
-    },
-    "Developer" : {
-      "localizations" : {
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开发者"
-          }
-        }
-      }
-    },
-    "Version %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "版本 %@"
-          }
-        }
-      }
-    },
-    "Supported Applications" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持的应用"
-          }
-        }
-      }
-    },
-    "All Applications Except" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持除以下应用外的所有应用"
-          }
-        }
-      }
-    },
-    "All Applications" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有应用"
-          }
-        }
-      }
-    },
-    "None" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无"
-          }
-        }
-      }
-    },
-    "Supported Actions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持的操作"
-          }
-        }
-      }
-    },
-    "Show adapter details" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "查看适配器详情"
-          }
-        }
-      }
-    },
-    "Open website" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开网站"
+            "value" : "键入快捷键…"
           }
         }
       }
@@ -4573,6 +4604,7 @@
       }
     },
     "Lifecycle" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4633,6 +4665,7 @@
       }
     },
     "Media notice" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4643,7 +4676,6 @@
       }
     },
     "MediaCommand.Feedback.nextTrack" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4660,7 +4692,6 @@
       }
     },
     "MediaCommand.Feedback.playOrPause" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4677,7 +4708,6 @@
       }
     },
     "MediaCommand.Feedback.previousTrack" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4689,6 +4719,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一首"
+          }
+        }
+      }
+    },
+    "Menu confirmation pending" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待确认菜单选择"
+          }
+        }
+      }
+    },
+    "Menu page changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单翻页"
+          }
+        }
+      }
+    },
+    "Menu scope toggled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切换操作范围"
+          }
+        }
+      }
+    },
+    "Menu selection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单选择变化"
+          }
+        }
+      }
+    },
+    "Menu selection confirmed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已确认菜单选择"
           }
         }
       }
@@ -4908,6 +4988,26 @@
         }
       }
     },
+    "No quick actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无快捷操作"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4974,6 +5074,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开设置…"
+          }
+        }
+      }
+    },
+    "Open website" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开网站"
           }
         }
       }
@@ -5068,22 +5178,12 @@
         }
       }
     },
-    "Press and rotate clockwise" : {
+    "Press and hold" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按住并顺时针旋转"
-          }
-        }
-      }
-    },
-    "Press and rotate counterclockwise" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住并逆时针旋转"
+            "value" : "长按"
           }
         }
       }
@@ -5118,32 +5218,23 @@
         }
       }
     },
-    "Press state" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按压状态"
-          }
-        }
-      }
-    },
-    "Press trigger" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按住触发时长"
-          }
-        }
-      }
-    },
     "Pressed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已按下"
+          }
+        }
+      }
+    },
+    "Original hold-and-turn" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原按转功能"
           }
         }
       }
@@ -5228,12 +5319,52 @@
         }
       }
     },
+    "pages %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻页 %@"
+          }
+        }
+      }
+    },
     "pt" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "点"
+          }
+        }
+      }
+    },
+    "Quick action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷操作"
+          }
+        }
+      }
+    },
+    "Quick membership changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更新快速工作集"
+          }
+        }
+      }
+    },
+    "Quick set" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速工作集"
           }
         }
       }
@@ -5278,12 +5409,12 @@
         }
       }
     },
-    "Recognized actions appear here" : {
+    "Recognized interactions appear here" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "识别到的操作会显示在这里"
+            "value" : "识别到的交互会显示在这里"
           }
         }
       }
@@ -5358,6 +5489,16 @@
         }
       }
     },
+    "Release to run the click action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开以执行原单击命令"
+          }
+        }
+      }
+    },
     "Released" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5414,6 +5555,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回放"
+          }
+        }
+      }
+    },
+    "Replay the physical input through action switching, holds, and the action menu in the frontmost app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在前台应用中回放输入，包括操作切换、长按和菜单选择。"
           }
         }
       }
@@ -5524,6 +5675,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复默认设置"
+          }
+        }
+      }
+    },
+    "Restored action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复原操作"
           }
         }
       }
@@ -5746,12 +5907,22 @@
         }
       }
     },
-    "Second click completed" : {
+    "Second press began" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已完成第二次单击"
+            "value" : "第二次按下"
+          }
+        }
+      }
+    },
+    "Second tap released" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第二次松开"
           }
         }
       }
@@ -5762,6 +5933,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "辅色"
+          }
+        }
+      }
+    },
+    "Secondary action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "副操作"
           }
         }
       }
@@ -5786,12 +5967,12 @@
         }
       }
     },
-    "Send input to the active action in the frontmost app using its own click policy." : {
+    "Selection applied" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用当前操作的单击策略，将输入发送到前台应用。"
+            "value" : "已应用选择"
           }
         }
       }
@@ -5955,19 +6136,12 @@
         }
       }
     },
-    "DialAction.DefaultShortcutName.shortcut" : {
-      "extractionState" : "extracted_with_value",
+    "Short tap released" : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shortcut"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "快捷键"
+            "value" : "短按后松开"
           }
         }
       }
@@ -5982,32 +6156,22 @@
         }
       }
     },
+    "Show adapter details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看适配器详情"
+          }
+        }
+      }
+    },
     "Show preview" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示预览"
-          }
-        }
-      }
-    },
-    "Single click" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "单击"
-          }
-        }
-      }
-    },
-    "Single only" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅单击"
           }
         }
       }
@@ -6078,12 +6242,42 @@
         }
       }
     },
+    "Supported Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持的操作"
+          }
+        }
+      }
+    },
+    "Supported Applications" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持的应用"
+          }
+        }
+      }
+    },
     "Switch to the target app. Running actions in %lld…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请切换到目标应用。%lld 秒后执行操作…"
+          }
+        }
+      }
+    },
+    "Switched action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已切换操作"
           }
         }
       }
@@ -6186,23 +6380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "微调光标下的滑块，减小数值。"
-          }
-        }
-      }
-    },
-    "SystemActionCatalog.Defaults.doubleClick" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double click"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双击"
           }
         }
       }
@@ -6666,40 +6843,6 @@
         }
       }
     },
-    "SystemActionCatalog.Defaults.showThePreviousVisibleWindowOfTheCurrentApplication" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show the previous visible window of the current application."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示当前应用的上一个可见窗口。"
-          }
-        }
-      }
-    },
-    "SystemActionCatalog.Defaults.skipToTheNextTrackInMusicOrWithMedia…" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skip to the next track in Music or with media keys."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“音乐”中或使用媒体键切换到下一首。"
-          }
-        }
-      }
-    },
     "SystemActionCatalog.Defaults.skipToTheNextTrackPerDetentInMusicOr…" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -7142,6 +7285,56 @@
         }
       }
     },
+    "Tap released · waiting for another tap" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已松开 · 等待第二次按下"
+          }
+        }
+      }
+    },
+    "Tap to cycle through quick actions, or all actions if the quick set is empty." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击循环切换快捷操作。快速工作集为空时，循环切换全部可用操作。"
+          }
+        }
+      }
+    },
+    "Tap to switch actions. Double-tap to open the menu, turn to browse, then tap to select." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击切换操作。双击打开菜单，旋转浏览，单击确认。"
+          }
+        }
+      }
+    },
+    "Tap, hold and rotate clockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击后按住并顺时针旋转"
+          }
+        }
+      }
+    },
+    "Tap, hold and rotate counterclockwise" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击后按住并逆时针旋转"
+          }
+        }
+      }
+    },
     "Target Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7246,6 +7439,16 @@
         }
       }
     },
+    "Unavailable — Uses original hold-and-turn" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可用，使用原按转功能"
+          }
+        }
+      }
+    },
     "Under Cursor" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7282,6 +7485,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 Dial 模拟器"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %@"
           }
         }
       }

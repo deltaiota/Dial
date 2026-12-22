@@ -96,10 +96,18 @@ struct ShortcutConfigurationView: View {
             ) {
                 shortcutRow("Rotate clockwise", chord: chord(\.clockwise), top: true)
                 shortcutRow("Rotate counterclockwise", chord: chord(\.counterclockwise))
-                shortcutRow("Click", chord: chord(\.press))
-                shortcutRow("Double click", chord: chord(\.doublePress))
-                shortcutRow("Press and rotate clockwise", chord: chord(\.pressClockwise))
-                shortcutRow("Press and rotate counterclockwise", chord: chord(\.pressCounterclockwise), bottom: true)
+                shortcutRow("Hold and release", chord: chord(\.press))
+                if action.secondaryActionID == nil {
+                    shortcutRow("Hold and rotate clockwise", chord: chord(\.pressClockwise))
+                    shortcutRow("Hold and rotate counterclockwise", chord: chord(\.pressCounterclockwise), bottom: true)
+                } else {
+                    shortcutRow("Tap, hold and rotate clockwise", chord: chord(\.pressClockwise))
+                    shortcutRow(
+                        "Tap, hold and rotate counterclockwise",
+                        chord: chord(\.pressCounterclockwise),
+                        bottom: true
+                    )
+                }
             }
         }
         .task {

@@ -18,7 +18,7 @@ A rotation-rate burst of zeroes can outlast a turn or end in silence. Schedule a
 
 The Surface Dial reports relative motion, not absolute position. On this BLE device the HCI and HID totals agreed even on a fast physical turn that reported only 267° at 360 units/turn. The [3600-unit smooth mode](https://github.com/torvalds/linux/blob/master/samples/hid/hid_surface_dial.c) lost more angle at speed. Never estimate missing motion from the number of packets.
 
-[Resolution policy](Dial/Device/HIDResolutionPolicy.swift) uses 360 units/turn normally. Only a live menu sweep can request 180. Measure signed displacement over at least 90 ms (160°/s to enter), then total travel over at least 210 ms (75°/s to leave). This avoids treating one Bluetooth batch as a flick or a quick reversal as a stop. A 180 ms pause, release or cancellation restores 360. Apply the scale on write completion, not on request. Reports carry no scale marker, so a packet in flight at the switch can still be ambiguous. Reconcile only the latest target, never queue a sequence of shifts.
+[Resolution policy](Dial/Device/HIDResolutionPolicy.swift) uses 360 units/turn normally. Only a live menu sweep can request 180. Measure signed displacement over at least 90 ms (160°/s to enter), then total travel over at least 210 ms (75°/s to leave). This avoids treating one Bluetooth batch as a flick or a quick reversal as a stop. A 180 ms pause, menu exit or cancellation restores 360. Apply the scale on write completion, not on request. Reports carry no scale marker, so a packet in flight at the switch can still be ambiguous. Reconcile only the latest target, never queue a sequence of shifts.
 
 The physical meter and menu accumulate tenths of a degree. Adapter gestures accumulate whole degrees without rounding individual reports. Keep software detents independent of hardware precision. Automatic clicks have no programmable phase for a partially completed step, and the menu’s sensitivity can produce a fractional step count per turn. Never combine hardware clicks with software pulses.
 
@@ -28,11 +28,17 @@ Treat `Digitizer/Touch` as a raw bit, independent of the button. It changes off-
 
 ## Distinguish Clicks, Holds and Turns
 
-[Gesture recognition](Dial/Gestures/DialGestureRecognizer.swift) uses the selected action’s click policy. A single-click action can fire immediately. When single and double clicks are exclusive, the recognizer defers the first click rather than firing it and trying to undo it. An additive double click keeps the first action.
+[Gesture recognition](Dial/Gestures/DialGestureRecognizer.swift) belongs to the host. A tap advances in profile order through available quick actions, or all available tools if none are marked. A second press within the double-click interval restores the original selection. Releasing opens the hands-free menu; turning instead uses the original tool’s pressed rotation. A free turn after a tap ends the double-click window. No external command is executed speculatively.
 
-Turning while pressed cancels the pending menu. Holding still opens it; releasing commits the selection. Menu sensitivity scales the physical angle before the recognizer compares it with `360° / min(action count, 8)`. Keeping the unused angle makes small successive movements count. The menu keeps an unbounded selection position so the last item can advance to the first without animating backward.
+A stationary hold arms the action’s click; only release commits it. Motion beyond the click tolerance cancels the armed click, even after the hold threshold. An assigned secondary receives plain rotation, never its own pressed gesture or another secondary. Otherwise the primary gets its normal pressed turn. Keep the adapter event format stable. Existing double-click bindings remain stored but the physical double click belongs to the host.
+
+In the menu, defer confirmation just long enough to distinguish a double tap (toggle quick membership). Turning after a tap confirms before the turn. Hold and release to switch sets, or turn while held to page eight items at a time. Sensitivity scales the physical angle before comparing with `360° / min(action count, 8)`. Keep unused angle between reports and an unbounded ring position for seamless wraparound.
 
 Estimate rotation speed from HID timestamps, not the spacing between callbacks in a Bluetooth batch. Only the start of a free turn waits for a possible click. Continuous scrolling carries fractional pixels between frames and discards them on reversal or axis changes.
+
+### Open design: instant commands
+
+Undo and Redo could be separate menu-only commands. Executing one would not replace the current tool or enter the tap cycle. Keeping the menu open would allow repeated commands. Decide how to exit and edit quick membership first: two fast taps might mean two undos, not a favorite toggle. Unlike a provisional tool selection, an external command cannot safely be rolled back. This is a proposal, not a new adapter capability.
 
 ## Replay Input Without a Dial
 
@@ -48,7 +54,7 @@ Applications share the global list until given a profile, an independent copy in
 
 ### Interaction contract
 
-The profile answers **what is available**, the user chooses **what to do**, and each turn binds **one target**. A menu is a snapshot: highlight is provisional until release, cancellation restores the original selection, and pending profile changes wait. During an ordinary turn, a foreground change cancels output and discards the remaining rotation until idle or a new press. Applications is the exception because changing focus is its purpose.
+The profile answers **what is available**, the user chooses **what to do**, and each turn binds **one target**. A menu is a snapshot: highlight is provisional until confirmation, cancellation restores the original selection, and pending profile changes wait. During an ordinary turn, a foreground change cancels output and discards the remaining rotation until idle or a new press. Applications is the exception because changing focus is its purpose.
 
 Future adaptive actions must be explicit, stable menu items, not automatic routing rules:
 

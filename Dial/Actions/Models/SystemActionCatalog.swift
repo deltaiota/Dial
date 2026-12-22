@@ -81,8 +81,7 @@ nonisolated enum SystemActionCatalog {
                 .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Seek backward in Music or QuickTime Player.")),
                 .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Skip to the next track per detent in Music or with media keys.")),
                 .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Skip to the previous track per detent in Music or with media keys.")),
-                .init(input: .click, title: #tk("Click"), description: #tk("Play or pause media.")),
-                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Skip to the next track in Music or with media keys."))
+                .init(input: .click, title: #tk("Click"), description: #tk("Play or pause media."))
             ]
         ),
         .init(
@@ -95,8 +94,7 @@ nonisolated enum SystemActionCatalog {
                 .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Switch to the previous application.")),
                 .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Open the application switcher and move forward.")),
                 .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Open the application switcher and move backward.")),
-                .init(input: .click, title: #tk("Click"), description: #tk("Show the next visible window of the current application.")),
-                .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Show the previous visible window of the current application."))
+                .init(input: .click, title: #tk("Click"), description: #tk("Show the next visible window of the current application."))
             ]
         )
     ]

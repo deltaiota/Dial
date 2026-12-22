@@ -19,9 +19,9 @@
             let manager = HIDDeviceManager()
             let device = SurfaceDialDevice(manager: manager, directionReversedProvider: { true })
             let recognizer = DialGestureRecognizer()
-            var gestures: [DialGesture] = []
+            var interactions: [DialInteraction] = []
             var deltas: [Double] = []
-            recognizer.handler = { gestures.append($0) }
+            recognizer.handler = { interactions.append($0) }
             device.onReport = { deltas.append($0.rotationDegrees); recognizer.process($0) }
             device.onDisconnect = { recognizer.cancel() }
             manager.useSimulator(at: url)
@@ -47,17 +47,52 @@
             #expect(peer.send(DialSimulatorIPC.cancelInput))
             try await waitFor { feedback.count >= 4 && !recognizer.isPressed }
             #expect(feedback.dropFirst() == [Data([1, 1, 3, 0, 0]), Data([1, 0, 4, 0, 0]), Data([1, 0, 2, 0, 0])])
-            #expect(gestures.last == .cancelled)
-            #expect(!gestures.contains(.menuCommitted))
+            #expect(interactions.suffix(2) == [.pressingChanged(isPressed: false, followsClick: false), .cancelled])
+            #expect(!interactions.contains(.menuCommitted))
             #expect(!closed)
             #expect(peer.send(Data([1, 1, 0, 0])))
             try await waitFor { recognizer.isPressed }
             peer.close()
             try await waitFor { device.connectionState == .discovering && !recognizer.isPressed }
             #expect(device.lastReport == nil)
-            #expect(gestures.last == .cancelled)
+            #expect(interactions.last == .cancelled)
             device.stop()
             try await waitFor { !FileManager.default.fileExists(atPath: url.path) }
+        }
+
+        @Test func simulatorDoubleTapOpensMenuAndConfirmsReleasedSelection() async throws {
+            let socket = FileManager.default.temporaryDirectory
+                .appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
+            let manager = HIDDeviceManager()
+            let device = SurfaceDialDevice(manager: manager, directionReversedProvider: { false })
+            let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(100)))
+            recognizer.menuActionCountProvider = { 8 }
+            recognizer.menuSensitivityProvider = { 1 }
+            var interactions: [DialInteraction] = []
+            recognizer.handler = { interactions.append($0) }
+            device.onReport = { recognizer.process($0) }
+            device.onDisconnect = { recognizer.cancel() }
+            manager.useSimulator(at: socket)
+            defer { device.stop() }
+            try await waitFor { FileManager.default.fileExists(atPath: socket.path) }
+            let peer = try DialSimulatorIPC.connect(to: socket)
+            defer { peer.close() }
+            var ready = false
+            peer.receive(packet: { _ in ready = true }, closed: {})
+            try await waitFor { ready }
+
+            for packet in [[1, 1, 0, 0], [1, 0, 0, 0], [1, 1, 0, 0], [1, 0, 0, 0]] as [[UInt8]] {
+                #expect(peer.send(Data(packet)))
+            }
+            try await waitFor { interactions.contains(.menuBegan) }
+            #expect(interactions.prefix(3) == [.switchAction, .restoreAction, .menuBegan])
+            #expect(peer.send(Data([1, 0, 194, 1])))
+            try await waitFor { interactions.contains(.menuChanged(delta: 1)) }
+            #expect(peer.send(Data([1, 1, 0, 0])))
+            #expect(peer.send(Data([1, 0, 0, 0])))
+            try await waitFor { interactions.last == .menuCommitted }
+            #expect(interactions.suffix(3) == [.menuChanged(delta: 1), .menuConfirmPending, .menuCommitted])
+            #expect(!recognizer.isPressed)
         }
 
         @Test func physicalTracePreservesTouchWithoutCreatingAClick() async throws {

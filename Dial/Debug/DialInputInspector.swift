@@ -2,6 +2,7 @@
     import AppKit
     import DialAdapterKit
     import Observation
+    import SFSafeSymbols
     import SwiftUI
     import TranslateKit
 
@@ -19,8 +20,8 @@
         enum ActionCategory: Equatable {
             case rotation
             case pressedRotation
-            case click
-            case press
+            case actionSelection
+            case hold
             case menu
             case lifecycle
 
@@ -28,9 +29,9 @@
                 switch self {
                 case .rotation: "Rotations"
                 case .pressedRotation: "Pressed rotations"
-                case .click: "Clicks"
-                case .press: "Press state"
-                case .menu: "Dial menu"
+                case .actionSelection: "Action selection"
+                case .hold: "Press and hold"
+                case .menu: "Action menu"
                 case .lifecycle: "Lifecycle"
                 }
             }
@@ -40,7 +41,7 @@
             let id: Int
             let title: LocalizedStringKey
             let detail: LocalizedStringKey
-            let systemImage: String
+            let systemImage: SFSymbol
             let category: ActionCategory
             let rotationDelta: Int?
         }
@@ -60,13 +61,12 @@
                 switch category {
                 case .rotation, .pressedRotation:
                     "\(entries.count) events · net \(netDelta, format: .number.sign(strategy: .always()))°"
-                case .click, .press, .menu, .lifecycle:
+                case .actionSelection, .hold, .menu, .lifecycle:
                     "\(entries.count) events · latest: \(Text(latest.detail))"
                 }
             }
         }
 
-        var clickPolicy: DialClickPolicy = .exclusiveDoubleClick
         var showsActionHUD = false
         var previewRotation = 0.0
         var previewColor = HUDColorSelection(.init(turns: 0))
@@ -144,16 +144,13 @@
                 recognizer.buttonChanged = { [weak router] pressed in
                     router?.buttonChanged(pressed: pressed)
                 }
-            } else {
-                let policy = clickPolicy
-                recognizer.clickPolicyProvider = { policy }
             }
             let player = DialInputReplay(
                 recognizer: recognizer,
                 onReport: { [weak self] in self?.record($0) },
-                onGesture: { [weak self] gesture in
-                    self?.record(gesture)
-                    if runActions { router.handle(gesture) }
+                onInteraction: { [weak self] interaction in
+                    self?.record(interaction)
+                    if runActions { router.handle(interaction) }
                 }
             )
             replay = player
@@ -224,17 +221,17 @@
             trim(&rawReports)
         }
 
-        func record(_ gesture: DialGesture) {
-            if case let .pressingChanged(isPressed, _) = gesture {
+        func record(_ interaction: DialInteraction) {
+            if case let .pressingChanged(isPressed, _) = interaction {
                 recognizedPressIsActive = isPressed
-            } else if gesture == .cancelled {
+            } else if interaction == .cancelled {
                 physicalButtonIsPressed = false
                 recognizedPressIsActive = false
                 if isRecording { stop() }
             }
 
             nextActionID += 1
-            let entry = Self.entry(for: gesture, id: nextActionID)
+            let entry = Self.entry(for: interaction, id: nextActionID)
             actions.append(entry)
             appendToActionGroups(entry)
             trimActions()
@@ -295,62 +292,108 @@
             }
         }
 
-        private static func entry(for gesture: DialGesture, id: Int) -> ActionEntry {
-            switch gesture {
+        private static func entry(for interaction: DialInteraction, id: Int) -> ActionEntry {
+            switch interaction {
             case let .rotation(delta, velocity):
                 rotationEntry(id: id, delta: delta, velocity: velocity, isPressed: false)
             case let .pressRotation(delta, velocity):
                 rotationEntry(id: id, delta: delta, velocity: velocity, isPressed: true)
-            case .click:
-                simpleEntry(id: id, title: "Click", detail: "Single click", image: "cursorarrow.click", category: .click)
-            case .doubleClick:
+            case .switchAction:
                 simpleEntry(
                     id: id,
-                    title: "Double click",
-                    detail: "Second click completed",
-                    image: "cursorarrow.click.2",
-                    category: .click
+                    title: "Switched action",
+                    detail: "Short tap released",
+                    image: .arrowRightCircle,
+                    category: .actionSelection
+                )
+            case .restoreAction:
+                simpleEntry(
+                    id: id,
+                    title: "Restored action",
+                    detail: "Second press began",
+                    image: .arrowUturnBackwardCircle,
+                    category: .actionSelection
+                )
+            case .holdArmed:
+                simpleEntry(
+                    id: id,
+                    title: "Hold armed",
+                    detail: "Release to run the click action",
+                    image: .handTap,
+                    category: .hold
+                )
+            case .click:
+                simpleEntry(
+                    id: id,
+                    title: "Click action",
+                    detail: "Armed hold released",
+                    image: .cursorarrowClick,
+                    category: .hold
                 )
             case let .pressingChanged(isPressed, followsClick):
                 pressEntry(id: id, isPressed: isPressed, followsClick: followsClick)
-            case .clickPending:
-                simpleEntry(
-                    id: id,
-                    title: "Click pending",
-                    detail: "Awaiting an exclusive double click",
-                    image: "clock.badge.questionmark",
-                    category: .click
-                )
             case .menuBegan:
                 simpleEntry(
                     id: id,
-                    title: "Dial menu began",
-                    detail: "High-priority hold recognized",
-                    image: "circle.hexagongrid",
+                    title: "Action menu began",
+                    detail: "Second tap released",
+                    image: .circleHexagongrid,
                     category: .menu
                 )
             case let .menuChanged(delta):
                 simpleEntry(
                     id: id,
-                    title: "Dial menu selection",
+                    title: "Menu selection",
                     detail: "step \(signed(delta))",
-                    image: "dial.medium",
+                    image: .dialMedium,
+                    category: .menu
+                )
+            case .menuConfirmPending:
+                simpleEntry(
+                    id: id,
+                    title: "Menu confirmation pending",
+                    detail: "Tap released · waiting for another tap",
+                    image: .clock,
                     category: .menu
                 )
             case .menuCommitted:
                 simpleEntry(
                     id: id,
-                    title: "Dial menu committed",
-                    detail: "Button released",
-                    image: "checkmark.circle",
+                    title: "Menu selection confirmed",
+                    detail: "Selection applied",
+                    image: .checkmarkCircle,
+                    category: .menu
+                )
+            case .menuToggleScope:
+                simpleEntry(
+                    id: id,
+                    title: "Menu scope toggled",
+                    detail: "Armed hold released",
+                    image: .rectangle3Group,
+                    category: .menu
+                )
+            case .menuToggleFavorite:
+                simpleEntry(
+                    id: id,
+                    title: "Quick membership changed",
+                    detail: "Second tap released",
+                    image: .starCircle,
+                    category: .menu
+                )
+            case let .menuPage(delta):
+                simpleEntry(
+                    id: id,
+                    title: "Menu page changed",
+                    detail: "pages \(signed(delta))",
+                    image: .rectanglePortraitOnRectanglePortrait,
                     category: .menu
                 )
             case .interactionEnded:
                 simpleEntry(
                     id: id,
                     title: "Interaction ended",
-                    detail: "Adapter interaction boundary",
-                    image: "stop.circle",
+                    detail: "Action interaction boundary",
+                    image: .stopCircle,
                     category: .lifecycle
                 )
             case .cancelled:
@@ -358,7 +401,7 @@
                     id: id,
                     title: "Cancelled",
                     detail: "Recognizer state reset",
-                    image: "xmark.circle",
+                    image: .xmarkCircle,
                     category: .lifecycle
                 )
             }
@@ -374,7 +417,7 @@
                 id: id,
                 title: isPressed ? "Pressed rotation" : "Rotation",
                 detail: "delta \(signed(delta))° · \(speed(velocity))°/s",
-                systemImage: isPressed ? "hand.point.up.left.and.text" : "rotate.3d",
+                systemImage: isPressed ? .handPointUpLeftAndText : .rotate3d,
                 category: isPressed ? .pressedRotation : .rotation,
                 rotationDelta: delta
             )
@@ -384,9 +427,9 @@
             simpleEntry(
                 id: id,
                 title: isPressed ? "Press began" : "Press released",
-                detail: followsClick ? "Follows a click" : "Standalone press",
-                image: isPressed ? "button.programmable" : "button.programmable.square",
-                category: .press
+                detail: followsClick ? "Follows a tap" : "Standalone press",
+                image: isPressed ? .buttonProgrammable : .buttonProgrammableSquare,
+                category: .hold
             )
         }
 
@@ -394,7 +437,7 @@
             id: Int,
             title: LocalizedStringKey,
             detail: LocalizedStringKey,
-            image: String,
+            image: SFSymbol,
             category: ActionCategory
         ) -> ActionEntry {
             .init(id: id, title: title, detail: detail, systemImage: image, category: category, rotationDelta: nil)

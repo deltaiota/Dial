@@ -1,3 +1,4 @@
+import CoreGraphics
 import Defaults
 @testable import Dial
 import DialAdapterKit
@@ -87,26 +88,194 @@ struct ActionRouterTests {
         #expect(slow && !jump)
     }
 
-    @Test func rapidFiveRevolutionsStillAllowAnotherStepAndRelease() async throws {
+    @Test func rapidFiveRevolutionsStillAllowAnotherStepAndTap() async throws {
         Defaults[.globalHapticsEnabled] = false
         let router = ActionRouter()
-        let recognizer = DialGestureRecognizer(configuration: .init(pressHoldDelay: .milliseconds(2), menuHoldDelay: .milliseconds(5)))
+        let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(50)))
         recognizer.menuSensitivityProvider = { 2 }
         recognizer.menuActionCountProvider = { router.actions.count }
         recognizer.handler = { router.handle($0) }
-        func send(_ degrees: Int, button: SurfaceDialReport.ButtonState = .pressed) {
+        func send(_ degrees: Int, button: SurfaceDialReport.ButtonState = .released) {
             recognizer.process(.init(buttonState: button, rotationDelta: degrees, timestamp: 0, bytes: Data()))
         }
         let initial = router.selectionPosition
-        send(0)
-        for _ in 0 ..< 100 where !router.menuIsPresented { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0 ..< 2 { send(0, button: .pressed); send(0) }
         try #require(router.menuIsPresented)
         for _ in 0 ..< 900 { send(2) }
         #expect(router.selectionPosition == initial + 10 * router.actions.count)
         send(-36)
         #expect(router.selectionPosition == initial + 10 * router.actions.count - 1)
-        send(0, button: .released)
+        send(0, button: .pressed)
+        send(0)
+        await recognizer.finishReplay()
         #expect(!router.menuIsPresented)
+    }
+
+    @Test func secondTapRestoresOriginalToolAndDoesNotCreateAnAppOverride() {
+        Defaults[.globalHapticsEnabled] = false
+        Defaults[.activeActionIDs] = [SystemActionCatalog.volumeID, SystemActionCatalog.mediaID]
+        Defaults[.currentActionID] = SystemActionCatalog.volumeID
+        let router = ActionRouter()
+        router.applicationDidChange(to: "editor")
+        let recognizer = DialController.makeRecognizer(router: router)
+        recognizer.handler = { router.handle($0) }
+        func button(_ down: Bool) {
+            recognizer.process(.init(buttonState: down ? .pressed : .released, rotationDelta: 0, timestamp: 0, bytes: Data()))
+        }
+        button(true); button(false)
+        #expect(router.currentAction?.id == SystemActionCatalog.mediaID)
+        button(true)
+        #expect(router.currentAction?.id == SystemActionCatalog.volumeID)
+        #expect(Defaults[.applicationSelections]["editor"] == nil)
+        button(false)
+        #expect(router.menuIsPresented && router.selectionPosition == 0)
+        recognizer.cancel()
+        #expect(!router.menuIsPresented && router.currentAction?.id == SystemActionCatalog.volumeID)
+    }
+
+    @Test func favoriteEditsAreProfileLocalAndRemovalNeverCommitsTheNextTool() {
+        Defaults[.globalHapticsEnabled] = false
+        let router = ActionRouter()
+        let profile = router.profiles.global
+        let ids = profile.activeIDs
+        router.updateProfile(profile, for: "editor")
+        router.applicationDidChange(to: "editor")
+        router.handle(.menuBegan)
+        router.handle(.menuToggleScope)
+        #expect(router.menuScope == .emptyQuick && router.actions == profile.actions)
+        router.handle(.menuChanged(delta: 1))
+        router.handle(.menuToggleFavorite)
+        router.handle(.menuChanged(delta: 2))
+        router.handle(.menuToggleFavorite)
+        router.handle(.menuToggleScope)
+        #expect(router.actions.map(\.id) == [ids[1], ids[3]])
+        #expect(router.currentAction?.id == ids[3])
+        router.handle(.menuToggleFavorite)
+        #expect(router.actions.map(\.id) == [ids[1]])
+        router.handle(.cancelled)
+        #expect(router.actions.map(\.id) == ids && router.currentAction?.id == ids[0])
+        #expect(router.profiles.global == profile)
+        let saved = ActionProfiles().profile(for: "editor")
+        #expect(saved.actions.filter(\.isQuickAction).map(\.id) == [ids[1]])
+        router.handle(.switchAction)
+        #expect(router.currentAction?.id == ids[1])
+        router.handle(.menuBegan)
+        router.handle(.menuToggleScope)
+        router.handle(.menuToggleFavorite)
+        #expect(router.menuScope == .emptyQuick && router.actions.count == ids.count)
+        router.handle(.menuCommitted)
+        #expect(router.currentAction?.id == ids[1])
+        router.handle(.switchAction)
+        #expect(router.currentAction?.id == ids[2])
+    }
+
+    @Test func quickCycleKeepsListOrderAndIgnoresIncompatibleFavorites() {
+        Defaults[.globalHapticsEnabled] = false
+        let router = ActionRouter()
+        var profile = router.profiles.global
+        let ids = profile.activeIDs
+        for i in [1, 3, 4] { profile.actions[i].isQuickAction = true }
+        profile.actions[3].applicationCompatibilityOverride = .init(mode: .blacklist, bundleIdentifiers: ["editor"])
+        router.updateProfile(profile, for: "editor")
+        router.applicationDidChange(to: "editor")
+        for index in [1, 4, 1] {
+            router.handle(.switchAction)
+            #expect(router.currentAction?.id == ids[index])
+        }
+        router.handle(.menuBegan)
+        router.handle(.menuToggleScope)
+        router.handle(.menuChanged(delta: 1))
+        router.handle(.menuCommitted)
+        #expect(router.currentAction?.id == ids[4])
+        #expect(router.actions.count == ids.count - 1)
+        #expect(ActionProfiles().selectedID(for: "editor") == ids[4])
+    }
+
+    @Test func pageTurnSkipsEightRealActionsAndWrapsInBothDirections() {
+        Defaults[.globalHapticsEnabled] = false
+        let actions = (0 ..< 19).map { DialAction.customShortcut(name: String($0)) }
+        let router = ActionRouter()
+        router.updateProfile(.init(actions: actions, activeIDs: actions.map(\.id), mediaDestination: .automatic), for: nil)
+        router.handle(.menuBegan)
+        router.handle(.menuPage(delta: -1))
+        #expect(router.currentAction?.id == actions[11].id)
+        router.handle(.menuPage(delta: 3))
+        #expect(router.currentAction?.id == actions[16].id)
+        router.handle(.menuCommitted)
+        #expect(Defaults[.currentActionID] == actions[16].id)
+    }
+
+    @Test func secondaryUsesOnlyFreeTurnAndSecondPressBypassesItWithoutRebinding() throws {
+        Defaults[.globalHapticsEnabled] = false
+        var primary = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        var secondary = DialAction(name: "Other", symbol: .keyboard, kind: .missionControl, inputDescriptions: primary.inputDescriptions)
+        primary.secondaryActionID = secondary.id
+        secondary.secondaryActionID = primary.id
+        secondary.detentsPerRotation = 12
+        secondary.directionReversed = true
+        var keys: [UInt16] = []
+        var reversed: [Bool] = []
+        var modifiers: [Bool] = []
+        let controller = ApplicationsActionController(postKey: { key, flags in
+            keys.append(key)
+            reversed.append(flags.contains(.maskShift))
+        }, postModifier: { _, pressed, _ in modifiers.append(pressed) })
+        let router = ActionRouter(systemExecutor: .init(applications: controller))
+        router.setStepsPerRotation(8)
+        router.updateProfile(.init(actions: [primary, secondary], activeIDs: [primary.id, secondary.id], mediaDestination: .automatic), for: "editor")
+        router.applicationDidChange(to: "editor")
+        let recognizer = DialController.makeRecognizer(router: router)
+        recognizer.handler = { router.handle($0) }
+        recognizer.buttonChanged = { router.buttonChanged(pressed: $0) }
+        func send(_ pressed: Bool, _ delta: Int = 0) {
+            recognizer.process(.init(buttonState: pressed ? .pressed : .released, rotationDelta: delta, timestamp: 0, bytes: Data()))
+        }
+        send(true, 30); send(false)
+        #expect(keys == [0x30] && reversed == [true])
+        #expect(!modifiers.contains(true))
+        #expect(router.currentAction?.id == primary.id)
+        send(false, 45)
+        #expect(keys == [0x30, 0x30] && reversed == [true, false])
+        send(true); send(false); send(true, 45)
+        #expect(router.currentAction?.id == primary.id && !router.menuIsPresented)
+        #expect(keys == [0x30, 0x30, 0x30] && modifiers.last == true)
+        send(false)
+        #expect(modifiers.last == false && !router.menuIsPresented)
+        #expect(!keys.contains(0x32))
+    }
+
+    @Test func holdCommitsExactlyOnceButLateMotionCancelsTheCommand() {
+        Defaults[.globalHapticsEnabled] = false
+        var keys: [UInt16] = []
+        let controller = ApplicationsActionController(postKey: { key, _ in keys.append(key) }, postModifier: { _, _, _ in })
+        let router = ActionRouter(systemExecutor: .init(applications: controller))
+        router.setStepsPerRotation(8)
+        router.selectAction(id: SystemActionCatalog.missionControlID)
+        router.handle(.holdArmed)
+        #expect(keys.isEmpty)
+        router.handle(.click)
+        #expect(keys == [0x32])
+        router.handle(.holdArmed)
+        router.handle(.pressingChanged(isPressed: true, followsClick: false))
+        router.handle(.pressRotation(delta: 45, velocity: 0))
+        router.handle(.pressingChanged(isPressed: false, followsClick: false))
+        router.handle(.interactionEnded)
+        #expect(keys == [0x32, 0x30])
+    }
+
+    @Test func missingSecondaryFallsBackToPrimaryAndDoesNotChangeSelection() throws {
+        let router = ActionRouter()
+        var profile = router.profiles.global
+        let media = try #require(profile.actions.firstIndex { $0.id == SystemActionCatalog.mediaID })
+        profile.actions[media].secondaryActionID = SystemActionCatalog.volumeID
+        router.updateProfile(profile, for: nil)
+        router.selectAction(id: SystemActionCatalog.mediaID)
+        #expect(router.pressedRotationMode(followsTap: false) == .continuous)
+        #expect(router.pressedRotationMode(followsTap: true) == .stepped)
+        profile.activeIDs.removeAll { $0 == SystemActionCatalog.volumeID }
+        router.updateProfile(profile, for: nil)
+        #expect(router.pressedRotationMode(followsTap: false) == .stepped)
+        #expect(router.currentAction?.id == SystemActionCatalog.mediaID)
     }
 
     @Test func independentProfilesPersistEvenWhenGlobalActionsChange() throws {
@@ -296,6 +465,20 @@ struct ActionRouterTests {
         #expect(router.actions.map(\.id) == [action.id])
     }
 
+    @Test func doubleTapWithoutAvailableActionsDoesNotCaptureTheNextTurn() {
+        let input = DialGestureRecognizer()
+        input.menuActionCountProvider = { 0 }
+        var output: [DialInteraction] = []
+        input.handler = { output.append($0) }
+        for _ in 0 ..< 2 {
+            input.process(.init(buttonState: .pressed, rotationDelta: 0, timestamp: 0, bytes: Data()))
+            input.process(.init(buttonState: .released, rotationDelta: 0, timestamp: 0, bytes: Data()))
+        }
+        input.process(.init(buttonState: .released, rotationDelta: 20, timestamp: 0, bytes: Data()))
+        #expect(!input.menuIsActive)
+        #expect(output.last == .rotation(delta: 20, velocity: 0))
+    }
+
     @Test func emptyActiveActionSelectionStaysEmpty() {
         Defaults[.systemActions] = SystemActionCatalog.defaults
         Defaults[.activeActionIDs] = []
@@ -350,15 +533,14 @@ struct ActionRouterTests {
             Defaults[.globalHapticsEnabled] = false
             let router = ActionRouter()
             router.setHUDTesting(true)
-            let recognizer = DialGestureRecognizer(configuration: .init(pressHoldDelay: .milliseconds(2), menuHoldDelay: .milliseconds(5)))
+            let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(50)))
             recognizer.menuActionCountProvider = { router.actions.count }
             recognizer.menuSensitivityProvider = { sensitivity }
             recognizer.handler = { router.handle($0) }
-            func send(_ ticks: Int, button: SurfaceDialReport.ButtonState = .pressed) {
+            func send(_ ticks: Int, button: SurfaceDialReport.ButtonState = .released) {
                 recognizer.process(.init(buttonState: button, rotationDelta: ticks, timestamp: 0, bytes: Data(), resolution: .tenths))
             }
-            send(0)
-            for _ in 0 ..< 100 where !router.menuIsPresented { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0 ..< 2 { send(0, button: .pressed); send(0) }
             try #require(router.menuIsPresented)
             let step = Int(450 / sensitivity)
             send(step * 11 - 1)
@@ -379,7 +561,9 @@ struct ActionRouterTests {
             send(-step)
             #expect(router.selectedIndex == 11)
             send(-step)
-            send(0, button: .released)
+            send(0, button: .pressed)
+            send(0)
+            await recognizer.finishReplay()
             #expect(router.selectedIndex == 10 && !router.menuIsPresented)
         }
 

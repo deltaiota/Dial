@@ -33,7 +33,6 @@ struct CustomShortcutTests {
             .rotateClockwise,
             .rotateCounterclockwise,
             .click,
-            .doubleClick,
             .pressRotateClockwise,
             .pressRotateCounterclockwise
         ])

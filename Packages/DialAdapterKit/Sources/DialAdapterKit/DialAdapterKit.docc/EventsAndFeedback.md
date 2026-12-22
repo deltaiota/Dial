@@ -32,7 +32,7 @@ The action's ``DialAdapterRotationMode`` changes host delivery:
 - `stepped` accumulates physical rotation and emits integral step counts. Small movement may not emit an event.
 - `coalesced` merges queued rotations only while their direction and pressed state match; the newest velocity and timestamp are retained.
 
-A pressed turn is represented by a rotation event whose `isPressed` is `true`. ``DialAdapterEvent/pressingChanged(isPressed:followsClick:timestamp:)`` reports hold transitions. `followsClick` distinguishes a hold that began as the second press of a click sequence. Click and double-click delivery follows the action's ``DialClickPolicy``.
+A primary pressed turn receives ``DialAdapterEvent/pressingChanged(isPressed:followsClick:timestamp:)`` followed by rotation with `isPressed` set to `true`. `followsClick` indicates that a tap preceded the turn, bypassing the assigned secondary. A secondary receives ordinary rotation (`isPressed: false`), never nested press commands. A stationary hold delivers `.click` only on release. Taps and double taps belong to the host; the host does not use ``DialClickPolicy`` to defer adapter commands.
 
 Use input descriptions that agree with the events the handler actually accepts. An unsupported event should normally be acknowledged without output; it shouldn't mutate state accidentally.
 

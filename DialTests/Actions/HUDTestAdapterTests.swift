@@ -287,7 +287,7 @@
             #expect(progress == 0.2)
             #expect(timecode == "00:00:30:00")
             #expect(markers.count == 6)
-            #expect(subtitle == (chinese ? "24 帧/秒 · 单击添加或移除标记" : "24 fps · click to toggle marker"))
+            #expect(subtitle == (chinese ? "24 帧/秒 · 长按松开切换标记" : "24 fps · hold and release to toggle marker"))
             guard case let .timeline(end, endTimecode, _, _, _)? = adapter.perform(.rotation(delta: 10000, velocity: 0), for: timeline) else {
                 Issue.record("Expected clamped timeline")
                 return

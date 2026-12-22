@@ -78,10 +78,8 @@ final class MediaActionController {
         case .click, .doubleClick:
             session.finish()
             dispatch(gesture == .click ? .toggle : .next, count: 1, route: resolve())
-        case .pressingChanged, .interactionEnded, .clickPending:
-            session.finish()
-        case .cancelled, .menuBegan: cancel()
-        case .menuChanged, .menuCommitted: break
+        case .pressingChanged, .interactionEnded: session.finish()
+        case .cancelled: cancel()
         }
     }
 

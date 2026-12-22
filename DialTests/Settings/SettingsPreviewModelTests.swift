@@ -1,4 +1,5 @@
 @testable import Dial
+import DialAdapterKit
 import Foundation
 import Testing
 
@@ -91,6 +92,40 @@ struct SettingsPreviewModelTests {
             selection: [first, second],
             activeActionIDs: [first.id, second.id]
         ) == nil)
+    }
+
+    @Test func secondaryActionChoicesAllowMutualPairingButNotSelfOrDisabledActions() {
+        let primary = SystemActionCatalog.defaults[0]
+        var recursive = SystemActionCatalog.defaults[1]
+        recursive.secondaryActionID = primary.id
+        let eligible = SystemActionCatalog.defaults[2]
+        let disabled = SystemActionCatalog.defaults[3]
+
+        let choices = ActionDetailsPresentation.secondaryActions(
+            for: primary,
+            profileActions: [primary, recursive, eligible, disabled],
+            enabledActionIDs: [primary.id, recursive.id, eligible.id]
+        )
+
+        #expect(choices.map(\.id) == [recursive.id, eligible.id])
+    }
+
+    @Test func presentedInputsHideLegacyDoubleTapAndDescribePrimaryBypass() {
+        var action = SystemActionCatalog.defaults[4]
+        action.inputDescriptions.append(.init(input: .doubleClick, title: "Legacy", description: "Unavailable"))
+        let secondary = SystemActionCatalog.defaults[1]
+        let clockwise = action.inputDescriptions.first { $0.input == .pressRotateClockwise }
+
+        let presented = ActionDetailsPresentation.inputDescriptions(
+            action.inputDescriptions,
+            secondaryAction: secondary
+        )
+
+        #expect(!presented.contains { $0.input == .doubleClick })
+        #expect(presented.contains { $0.input == .click })
+        let originalTurn = presented.first { $0.input == .pressRotateClockwise }
+        #expect(originalTurn?.description == clockwise?.description)
+        #expect(originalTurn?.title != clockwise?.title)
     }
 
     @Test func applicationChooserResolvesSelectedBundleURL() {

@@ -134,6 +134,8 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     var sensitivity: Double
     var detentsPerRotation: Double?
     var hapticsEnabled: Bool
+    var secondaryActionID: UUID?
+    var isQuickAction = false
     var brightnessTarget: BrightnessTarget
     var defaultApplicationCompatibility: ApplicationCompatibility
     var applicationCompatibilityOverride: ApplicationCompatibility?
@@ -219,7 +221,6 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         .init(input: .rotateClockwise, title: #tk("Rotate clockwise"), description: #tk("Send the assigned shortcut.")),
         .init(input: .rotateCounterclockwise, title: #tk("Rotate counterclockwise"), description: #tk("Send the assigned shortcut.")),
         .init(input: .click, title: #tk("Click"), description: #tk("Send the assigned shortcut.")),
-        .init(input: .doubleClick, title: #tk("Double click"), description: #tk("Send the assigned shortcut.")),
         .init(input: .pressRotateClockwise, title: #tk("Press and rotate clockwise"), description: #tk("Send the assigned shortcut.")),
         .init(input: .pressRotateCounterclockwise, title: #tk("Press and rotate counterclockwise"), description: #tk("Send the assigned shortcut."))
     ]
@@ -248,6 +249,8 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.sensitivity = try container.decodeIfPresent(Double.self, forKey: .sensitivity) ?? 1
         self.detentsPerRotation = try container.decodeIfPresent(Double.self, forKey: .detentsPerRotation)
         self.hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
+        self.secondaryActionID = try container.decodeIfPresent(UUID.self, forKey: .secondaryActionID)
+        self.isQuickAction = try container.decodeIfPresent(Bool.self, forKey: .isQuickAction) ?? false
         self.brightnessTarget = try container.decodeIfPresent(BrightnessTarget.self, forKey: .brightnessTarget) ?? .underCursor
         self.defaultApplicationCompatibility = try container.decodeIfPresent(
             ApplicationCompatibility.self,
@@ -270,6 +273,8 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         try container.encode(sensitivity, forKey: .sensitivity)
         try container.encodeIfPresent(detentsPerRotation, forKey: .detentsPerRotation)
         try container.encode(hapticsEnabled, forKey: .hapticsEnabled)
+        try container.encodeIfPresent(secondaryActionID, forKey: .secondaryActionID)
+        if isQuickAction { try container.encode(true, forKey: .isQuickAction) }
         if case .brightness = kind {
             try container.encode(brightnessTarget, forKey: .brightnessTarget)
         }
@@ -278,7 +283,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     }
 
     var hasCustomInput: Bool {
-        directionReversed || sensitivity != 1 || detentsPerRotation != nil || !hapticsEnabled
+        directionReversed || sensitivity != 1 || detentsPerRotation != nil || !hapticsEnabled || secondaryActionID != nil
     }
 
     mutating func resetInput() {
@@ -286,23 +291,11 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         sensitivity = 1
         detentsPerRotation = nil
         hapticsEnabled = true
+        secondaryActionID = nil
     }
 
     var effectiveSensitivity: Double {
         min(max(sensitivity, 0.1), 10)
-    }
-
-    var clickPolicy: DialClickPolicy {
-        switch kind {
-        case .media, .missionControl:
-            .exclusiveDoubleClick
-        case let .keyboard(configuration):
-            configuration.doublePress == nil ? .singleOnly : .exclusiveDoubleClick
-        case let .adapter(configuration):
-            configuration.clickPolicy
-        case .scroll, .volume, .brightness, .adjustUnderCursor, .none:
-            .singleOnly
-        }
     }
 
     var applicationCompatibility: ApplicationCompatibility {
@@ -339,6 +332,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case sensitivity
         case detentsPerRotation
         case hapticsEnabled
+        case secondaryActionID, isQuickAction
         case brightnessTarget
         case defaultApplicationCompatibility
         case applicationCompatibilityOverride

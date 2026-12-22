@@ -143,7 +143,12 @@ final class DialMenuController {
         cancelDismissal()
         let panel = panel ?? makePanel()
         let target = targetPoint()
-        let inPlace = visibility.hud != nil && panel.isVisible && panel.screen?.frame.contains(target) == true
+        // A tap preview lives near the screen edge; it must not override the menu anchor.
+        let inPlace: Bool = if case .symbol = visibility.hud {
+            false
+        } else {
+            visibility.hud != nil && panel.isVisible && panel.screen?.frame.contains(target) == true
+        }
         visibility.hud = nil
         if !inPlace {
             positionedBrightnessDisplayID = nil

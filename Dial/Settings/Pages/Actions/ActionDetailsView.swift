@@ -40,11 +40,15 @@ struct ActionDetailsView: View {
     @Default(.actionsDirectionReversed) private var actionsDirectionReversed
     @Default(.steppedActionStepsPerRotation) private var globalDetentsPerRotation
 
+    private let profileActions: [DialAction]
+    private let enabledActionIDs: Set<UUID>
     private let adapters: () -> [AdapterClient]
     private let onActionChange: (DialAction) -> Void
 
     init(
         action: DialAction,
+        profileActions: [DialAction] = [],
+        enabledActionIDs: Set<UUID> = [],
         mediaDestination: Binding<MediaDestination>,
         isPresented: Binding<Bool>,
         initiallyExpandedInputDescriptionIDs: Set<DialActionInput> = [],
@@ -52,6 +56,8 @@ struct ActionDetailsView: View {
         onActionChange: @escaping (DialAction) -> Void
     ) {
         self._action = State(initialValue: action)
+        self.profileActions = profileActions
+        self.enabledActionIDs = enabledActionIDs
         self._mediaDestination = mediaDestination
         self._isPresented = isPresented
         self._expandedInputDescriptionIDs = State(initialValue: initiallyExpandedInputDescriptionIDs)
@@ -133,6 +139,11 @@ struct ActionDetailsView: View {
         .animation(animation, value: selectedTab)
         .onChange(of: action) { _, action in
             onActionChange(action)
+        }
+        .onChange(of: persistedQuickMembership) { _, isQuickAction in
+            if let isQuickAction, action.isQuickAction != isQuickAction {
+                action.isQuickAction = isQuickAction
+            }
         }
         .onChange(of: tabs) { _, tabs in
             if !tabs.contains(selectedTab) {
@@ -246,15 +257,40 @@ struct ActionDetailsView: View {
                 }
             }
 
+            LuminareCompose("Secondary action") {
+                Picker("", selection: $action.secondaryActionID) {
+                    Text("Original hold-and-turn").tag(UUID?.none)
+
+                    ForEach(secondaryActions) { secondaryAction in
+                        Text(verbatim: secondaryAction.name).tag(Optional(secondaryAction.id))
+                    }
+
+                    if secondarySelectionIsUnavailable, let secondaryActionID = action.secondaryActionID {
+                        Text("Unavailable — Uses original hold-and-turn").tag(Optional(secondaryActionID))
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 180)
+                .accessibilityLabel("Secondary action")
+                .accessibilityIdentifier("action-secondary-picker")
+            }
+            .help("Hold and turn to use the secondary action. Tap, then hold and turn to use the original action instead.")
+
+            DialToggle("Quick action", isOn: $action.isQuickAction)
+                .help("Tap to cycle through quick actions, or all actions if the quick set is empty.")
+                .accessibilityIdentifier("action-quick-toggle")
+
             DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
                 .luminareRoundingBehavior(bottom: true)
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("This action supports the following Dial inputs.")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                if let secondary = selectedSecondaryAction {
+                    Text("Hold and turn to use \(secondary.name). Tap, then hold and turn for the original controls.")
+                } else {
+                    Text("This action supports the following Dial inputs.")
+                }
 
-                ForEach(action.inputDescriptions) { input in
+                ForEach(presentedInputDescriptions) { input in
                     VStack(alignment: .leading, spacing: 4) {
                         Button {
                             withAnimation(animation) {
@@ -290,9 +326,39 @@ struct ActionDetailsView: View {
                     .font(.caption)
                 }
             }
+            .font(.caption)
+            .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 2)
         }
+    }
+
+    private var secondaryActions: [DialAction] {
+        ActionDetailsPresentation.secondaryActions(
+            for: action,
+            profileActions: profileActions,
+            enabledActionIDs: enabledActionIDs
+        )
+    }
+
+    private var selectedSecondaryAction: DialAction? {
+        guard let secondaryActionID = action.secondaryActionID else { return nil }
+        return secondaryActions.first { $0.id == secondaryActionID }
+    }
+
+    private var secondarySelectionIsUnavailable: Bool {
+        action.secondaryActionID != nil && selectedSecondaryAction == nil
+    }
+
+    private var presentedInputDescriptions: [DialActionInputDescription] {
+        ActionDetailsPresentation.inputDescriptions(
+            action.inputDescriptions,
+            secondaryAction: selectedSecondaryAction
+        )
+    }
+
+    private var persistedQuickMembership: Bool? {
+        profileActions.first { $0.id == action.id }?.isQuickAction
     }
 
     private var supportsSteppedInput: Bool {
@@ -437,6 +503,47 @@ nonisolated enum ActionDetailsPresentation {
         )
             ? #tk("This action currently moves opposite to the dial’s rotation.")
             : #tk("This action currently follows the dial’s rotation.")
+    }
+
+    static func secondaryActions(
+        for action: DialAction,
+        profileActions: [DialAction],
+        enabledActionIDs: Set<UUID>
+    ) -> [DialAction] {
+        // A secondary runs only its free turn. Two tools can therefore safely point at each other.
+        profileActions.filter { $0.id != action.id && enabledActionIDs.contains($0.id) }
+    }
+
+    static func inputDescriptions(
+        _ inputDescriptions: [DialActionInputDescription],
+        secondaryAction: DialAction?
+    ) -> [DialActionInputDescription] {
+        inputDescriptions.compactMap { inputDescription in
+            switch inputDescription.input {
+            case .doubleClick:
+                nil
+            case .click:
+                .init(
+                    input: inputDescription.input,
+                    title: #tk("Hold and release"),
+                    description: inputDescription.description
+                )
+            case .pressRotateClockwise:
+                .init(
+                    input: inputDescription.input,
+                    title: secondaryAction == nil ? #tk("Hold and rotate clockwise") : #tk("Tap, then hold and rotate clockwise"),
+                    description: inputDescription.description
+                )
+            case .pressRotateCounterclockwise:
+                .init(
+                    input: inputDescription.input,
+                    title: secondaryAction == nil ? #tk("Hold and rotate counterclockwise") : #tk("Tap, then hold and rotate counterclockwise"),
+                    description: inputDescription.description
+                )
+            default:
+                inputDescription
+            }
+        }
     }
 }
 

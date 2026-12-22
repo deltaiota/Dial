@@ -38,9 +38,6 @@ final class DialController {
             self?.handle(gesture)
         }
         #if DEBUG
-            recognizer.clickPolicyProvider = { [weak self, weak router] in
-                self?.debugCapture?.clickPolicy ?? router?.currentAction?.clickPolicy ?? .singleOnly
-            }
             device.onRawReport = { [weak self] report in
                 guard let model = self?.debugCapture, !model.isReplaying else { return }
                 model.receiveLiveReport(report)
@@ -63,8 +60,8 @@ final class DialController {
                     return
                 }
             #endif
-            if recognizer.isPressed {
-                recognizer.cancel()
+            if recognizer.isPressed || recognizer.menuIsActive {
+                recognizer.discardPendingInput()
             } else {
                 // Drop stale commands without flashing the last valid gauge between live batches.
                 recognizer.discardPendingInput()
@@ -91,15 +88,15 @@ final class DialController {
             router?.actions.count ?? Defaults[.activeActionIDs].count
         }
         recognizer.menuSensitivityProvider = { Defaults[.dialMenuSensitivity] }
-        recognizer.clickPolicyProvider = { [weak router] in router?.currentAction?.clickPolicy ?? .singleOnly }
-        recognizer.configurationProvider = { [weak router] in
+        recognizer.pressedModeProvider = { [weak router] followsTap in
+            router?.pressedRotationMode(followsTap: followsTap) ?? .continuous
+        }
+        recognizer.configurationProvider = {
             .init(
                 pressHoldDelay: .milliseconds(Int(Defaults[.gesturePressDelayMilliseconds].rounded())),
-                menuHoldDelay: .milliseconds(Int(Defaults[.gestureMenuDelayMilliseconds].rounded())),
                 doubleClickInterval: .milliseconds(
                     Int(Defaults[.gestureDoubleClickIntervalMilliseconds].rounded())
-                ),
-                rotationInputMode: router?.currentAction?.rotationInputMode(pressed: true) ?? .continuous
+                )
             )
         }
         return recognizer
@@ -162,13 +159,7 @@ final class DialController {
         }
     #endif
 
-    private func handle(_ gesture: DialGesture) {
-        // Only the live recognizer reaches this point. Replaying a menu must not retune hardware.
-        switch gesture {
-        case .menuBegan where !router.actions.isEmpty: device.setMenuActive(true)
-        case .menuCommitted, .cancelled: device.setMenuActive(false)
-        default: break
-        }
+    private func handle(_ gesture: DialInteraction) {
         #if DEBUG
             if let debugCapture {
                 if !debugCapture.isReplaying { debugCapture.record(gesture) }
@@ -176,5 +167,11 @@ final class DialController {
             }
         #endif
         router.handle(gesture)
+        // Only the live menu can retune hardware, never replay or the inspector.
+        switch gesture {
+        case .menuBegan: device.setMenuActive(router.menuIsPresented)
+        case .menuCommitted, .cancelled: device.setMenuActive(false)
+        default: break
+        }
     }
 }

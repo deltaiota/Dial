@@ -103,7 +103,9 @@ struct SurfaceDialDeviceTests {
         var steps: [Int] = []
         device.onReport = { recognizer.process($0) }
         recognizer.handler = { input in
-            if case let .rotation(delta, _) = transformer.transform(input, for: action, actionsDirectionReversed: false) {
+            guard case let .rotation(degrees, velocity) = input else { return }
+            let turn = DialGesture.rotation(delta: degrees, velocity: velocity)
+            if case let .rotation(delta, _) = transformer.transform(turn, for: action, actionsDirectionReversed: false) {
                 steps.append(delta)
             }
         }

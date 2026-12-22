@@ -40,6 +40,42 @@ struct DialActionTests {
         ])
     }
 
+    @Test func resetInputPreservesShortcutAndCompatibilityAfterSaving() throws {
+        var shortcut = DialAction.customShortcut(
+            name: "Cut",
+            symbol: .scissors,
+            configuration: .init(clockwise: .init(keyCode: 7, modifiers: .command))
+        )
+        shortcut.applicationCompatibility = .init(mode: .whitelist, bundleIdentifiers: ["org.example.Editor"])
+        let original = shortcut
+        shortcut.directionReversed = true
+        shortcut.sensitivity = 2.5
+        shortcut.detentsPerRotation = 12
+        shortcut.hapticsEnabled = false
+        shortcut.resetInput()
+
+        let saved = try JSONDecoder().decode(DialAction.self, from: JSONEncoder().encode(shortcut))
+        #expect(saved == original)
+        #expect(!saved.hasCustomInput)
+    }
+
+    @Test func resetInputRestoresDetentInheritanceButNotTheDisplayTarget() throws {
+        var brightness = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.brightnessID })
+        brightness.brightnessTarget = .display(UUID())
+        #expect(!brightness.hasCustomInput)
+        let original = brightness
+        brightness.directionReversed = true
+        #expect(brightness.hasCustomInput)
+        brightness.resetInput()
+        #expect(brightness == original)
+
+        var stepped = try #require(SystemActionCatalog.defaults.first { $0.id == SystemActionCatalog.missionControlID })
+        stepped.detentsPerRotation = SteppedRotationConfiguration.defaultStepsPerRotation
+        #expect(stepped.hasCustomInput)
+        stepped.resetInput()
+        #expect(stepped.detentsPerRotation == nil)
+    }
+
     @Test func availableActionsExcludeExistingActions() {
         let existingIDs = Set([SystemActionCatalog.scrollID, SystemActionCatalog.mediaID])
         let available = AvailableActionPickerModel.availableActions(

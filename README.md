@@ -19,6 +19,8 @@ Dial remembers the last action you selected in each app. To customize an app’s
 
 For a custom shortcut, choose **Actions → Add → Create Shortcut…**. Click the icon beside the name to change it. Record a chord normally or tap and release each modifier before the final key to avoid triggering a system shortcut. Tap a modifier again to remove it, or press Escape to cancel. Click an adapter in **Adapters** to see its actions and supported applications.
 
+In action details, open the reset menu next to **Done**. **Reset Input** restores direction, sensitivity, haptics and inherited detents for this action in the current profile. **Reset Settings** restores the target display, player or adapter options where available. Neither changes shortcuts or application rules. Reset those rules separately under **Compatibility**.
+
 ## Choose an Action
 
 Hold the dial still until the circular menu appears. Turn to highlight an action, then release to select it. Turning **before** the menu opens sends a press-and-turn gesture instead. Change the delay in **General → Gesture Recognition**.

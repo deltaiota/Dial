@@ -36,11 +36,11 @@ struct ActionDetailsView: View {
     @State private var selectedTab = Tab.input
     @State private var selectedApplications: Set<String> = []
     @State private var expandedInputDescriptionIDs: Set<DialActionInput> = []
-    @State private var adapterRegistry = AdapterRegistry.shared
     @Default(.globalDirectionReversed) private var globalDirectionReversed
     @Default(.actionsDirectionReversed) private var actionsDirectionReversed
     @Default(.steppedActionStepsPerRotation) private var globalDetentsPerRotation
 
+    private let adapters: () -> [AdapterClient]
     private let onActionChange: (DialAction) -> Void
 
     init(
@@ -48,26 +48,30 @@ struct ActionDetailsView: View {
         mediaDestination: Binding<MediaDestination>,
         isPresented: Binding<Bool>,
         initiallyExpandedInputDescriptionIDs: Set<DialActionInput> = [],
+        adapters: @escaping () -> [AdapterClient] = { AdapterRegistry.shared.adapters },
         onActionChange: @escaping (DialAction) -> Void
     ) {
         self._action = State(initialValue: action)
         self._mediaDestination = mediaDestination
         self._isPresented = isPresented
         self._expandedInputDescriptionIDs = State(initialValue: initiallyExpandedInputDescriptionIDs)
+        self.adapters = adapters
         self.onActionChange = onActionChange
     }
 
     @Environment(\.luminareAnimation) private var animation
 
     private var tabs: [Tab] {
-        configurationFields.isEmpty && !action.isCustomShortcut && !action.isBrightness
-            ? [.input, .compatibility]
-            : [.input, .settings, .compatibility]
+        switch action.kind {
+        case .keyboard, .brightness, .media: [.input, .settings, .compatibility]
+        case .adapter where !configurationFields.isEmpty: [.input, .settings, .compatibility]
+        default: [.input, .compatibility]
+        }
     }
 
     private var adapterMetadata: DialAdapterMetadata? {
         guard case let .adapter(configuration) = action.kind else { return nil }
-        return adapterRegistry.adapters.first { adapter in
+        return adapters().first { adapter in
             adapter.id == configuration.extensionBundleIdentifier
                 && adapter.metadata?.identifier == configuration.adapterIdentifier
         }?.metadata
@@ -103,20 +107,7 @@ struct ActionDetailsView: View {
                 case .input:
                     inputSettings
                 case .settings:
-                    if action.isCustomShortcut {
-                        ShortcutConfigurationView(action: $action)
-                    } else if action.isBrightness {
-                        LuminareSection {
-                            BrightnessTargetPicker(selection: $action.brightnessTarget)
-                                .luminareRoundingBehavior(top: true, bottom: true)
-                        }
-                    } else if let adapterMetadata {
-                        AdapterActionConfigurationSettings(
-                            action: $action,
-                            metadata: adapterMetadata,
-                            fields: configurationFields
-                        )
-                    }
+                    settings
                 case .compatibility:
                     compatibilitySettings
                 }
@@ -124,14 +115,17 @@ struct ActionDetailsView: View {
 
             Divider()
 
-            Button(TK.Action.done) {
-                if action.isCustomShortcut {
-                    action.name = action.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            HStack(spacing: 8) {
+                resetMenu
+                Button(TK.Action.done) {
+                    if action.isCustomShortcut {
+                        action.name = action.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
+                    isPresented = false
                 }
-                isPresented = false
+                .buttonStyle(.luminare(overrideUseMainStyle: true))
+                .disabled(action.isCustomShortcut && action.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .buttonStyle(.luminare(overrideUseMainStyle: true))
-            .disabled(action.isCustomShortcut && action.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .luminareCornerRadius(8)
             .frame(height: 32)
             .padding(16)
@@ -147,9 +141,73 @@ struct ActionDetailsView: View {
         }
     }
 
-    @ViewBuilder private var inputSettings: some View {
-        if case .media = action.kind { MediaPlayerSettings(destination: $mediaDestination) }
+    private var resetMenu: some View {
+        Menu {
+            Button("Reset Input") { action.resetInput() }
+                .disabled(!action.hasCustomInput)
 
+            switch action.kind {
+            case .brightness:
+                Button("Reset Settings") { action.brightnessTarget = .underCursor }
+                    .disabled(action.brightnessTarget == .underCursor)
+            case .media:
+                let defaultPlayer = Defaults.Keys.mediaDestination.defaultValue
+                Button("Reset Settings") { mediaDestination = defaultPlayer }
+                    .disabled(mediaDestination == defaultPlayer)
+            case let .adapter(configuration):
+                if let adapterMetadata {
+                    let defaults = adapterMetadata.configurationValues(for: configuration.actionID, overrides: [:])
+                    if !defaults.isEmpty {
+                        let values = adapterMetadata.configurationValues(
+                            for: configuration.actionID, overrides: configuration.configuration
+                        )
+                        Button("Reset Settings") {
+                            var restored = configuration
+                            restored.configuration = defaults
+                            action.kind = .adapter(restored)
+                        }
+                        .disabled(values == defaults)
+                    }
+                }
+            default:
+                EmptyView()
+            }
+        } label: {
+            Image(systemSymbol: .arrowCounterclockwise)
+                .frame(width: 32, height: 32)
+        }
+        .menuIndicator(.hidden)
+        .fixedSize(horizontal: true, vertical: false)
+        .luminareRoundingBehavior(top: true, bottom: true)
+        .accessibilityLabel("Restore Defaults")
+        .help("Restore Defaults")
+    }
+
+    @ViewBuilder private var settings: some View {
+        switch action.kind {
+        case .keyboard:
+            ShortcutConfigurationView(action: $action)
+        case .media:
+            MediaPlayerSettings(destination: $mediaDestination)
+        case .brightness:
+            LuminareSection {
+                BrightnessTargetPicker(selection: $action.brightnessTarget)
+                    .luminareRoundingBehavior(top: true, bottom: true)
+            }
+        case .adapter:
+            if let adapterMetadata {
+                AdapterActionConfigurationSettings(
+                    action: $action,
+                    metadata: adapterMetadata,
+                    fields: configurationFields
+                )
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private var inputSettings: some View {
         LuminareSection(footerSpacing: 8) {
             DialToggle(isOn: $action.directionReversed) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -406,12 +464,6 @@ nonisolated enum ActionApplicationSelection {
     static func bundleIdentifier(for url: URL) -> String? {
         Bundle(url: url)?.bundleIdentifier
             ?? NSMetadataItem(url: url)?.value(forAttribute: NSMetadataItemCFBundleIdentifierKey) as? String
-    }
-}
-
-private extension DialAction {
-    var isBrightness: Bool {
-        if case .brightness = kind { true } else { false }
     }
 }
 

@@ -20,11 +20,6 @@ struct AdapterActionConfigurationSettings: View {
                     )
             }
         }
-
-        Button("Restore Defaults", action: restoreDefaults)
-            .disabled(effectiveValues == defaultValues)
-            .buttonStyle(.luminare(overrideUseMainStyle: true))
-            .luminareCornerRadius(8)
     }
 
     @ViewBuilder
@@ -95,11 +90,6 @@ struct AdapterActionConfigurationSettings: View {
         )
     }
 
-    private var defaultValues: [String: DialAdapterConfigurationValue] {
-        guard let adapterConfiguration else { return [:] }
-        return metadata.configurationValues(for: adapterConfiguration.actionID, overrides: [:])
-    }
-
     private func boolValue(
         _ configurationValue: DialAdapterConfigurationValue?,
         for fieldID: String
@@ -146,12 +136,6 @@ struct AdapterActionConfigurationSettings: View {
             for: configuration.actionID,
             overrides: configuration.configuration
         )
-        action.kind = .adapter(configuration)
-    }
-
-    private func restoreDefaults() {
-        guard case var .adapter(configuration) = action.kind else { return }
-        configuration.configuration = metadata.configurationValues(for: configuration.actionID, overrides: [:])
         action.kind = .adapter(configuration)
     }
 }

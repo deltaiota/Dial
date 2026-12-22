@@ -277,6 +277,17 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         try container.encodeIfPresent(applicationCompatibilityOverride, forKey: .applicationCompatibilityOverride)
     }
 
+    var hasCustomInput: Bool {
+        directionReversed || sensitivity != 1 || detentsPerRotation != nil || !hapticsEnabled
+    }
+
+    mutating func resetInput() {
+        directionReversed = false
+        sensitivity = 1
+        detentsPerRotation = nil
+        hapticsEnabled = true
+    }
+
     var effectiveSensitivity: Double {
         min(max(sensitivity, 0.1), 10)
     }

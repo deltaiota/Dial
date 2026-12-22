@@ -5458,6 +5458,26 @@
         }
       }
     },
+    "Reset Input" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置输入"
+          }
+        }
+      }
+    },
+    "Reset Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置设置"
+          }
+        }
+      }
+    },
     "Reset center diameter" : {
       "localizations" : {
         "zh-Hans" : {

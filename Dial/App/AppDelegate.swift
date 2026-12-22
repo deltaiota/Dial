@@ -9,7 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         #if DEBUG
-            guard !DialApp.isTestHost else { return }
+            // Canvas launches a second copy while the real app may still own the dial.
+            guard !DialApp.isPreviewHost, !DialApp.isTestHost else { return }
             if CommandLine.arguments.contains("--dial-adapters") {
                 Task { await AdapterInspector.run() }
                 return

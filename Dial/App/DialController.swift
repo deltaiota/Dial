@@ -84,6 +84,10 @@ final class DialController {
 
     static func makeRecognizer(router: ActionRouter?) -> DialGestureRecognizer {
         let recognizer = DialGestureRecognizer()
+        #if DEBUG
+            recognizer.repeatCommand = { [weak router] in router?.keepsMenuOpen == true }
+            recognizer.disarmCommand = { [weak router] in router?.disarmCommand() }
+        #endif
         recognizer.menuActionCountProvider = { [weak router] in
             router?.actions.count ?? Defaults[.activeActionIDs].count
         }
@@ -170,7 +174,7 @@ final class DialController {
         // Only the live menu can retune hardware, never replay or the inspector.
         switch gesture {
         case .menuBegan: device.setMenuActive(router.menuIsPresented)
-        case .menuCommitted, .menuDismissed, .cancelled: device.setMenuActive(false)
+        case .menuCommitted, .menuDismissed, .cancelled: device.setMenuActive(router.menuIsPresented)
         default: break
         }
     }

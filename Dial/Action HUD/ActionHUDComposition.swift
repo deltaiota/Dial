@@ -6,12 +6,14 @@ struct ActionHUDStage<MenuContent: View>: View {
     let hud: ActionHUD?
     let accent: AnyShapeStyle
     var buttonDown = false
+    var showsGlass = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewBuilder var menuContent: () -> MenuContent
 
     var body: some View {
         ZStack {
             DialGlassPlate(layer: .stage)
+                .opacity(showsGlass ? 1 : 0)
             if let hud {
                 ActionTrack(hud: hud, size: size, accent: accent)
                 ActionHUDReadout(hud: hud, size: size)

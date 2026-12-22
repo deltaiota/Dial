@@ -7,13 +7,11 @@ struct DialMenuSegment: Shape {
     var edgePadding: CGFloat
     var tangentialPadding: CGFloat
     var cornerRadius: CGFloat
+    var buttonProgress: CGFloat = 0
 
-    var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(angle, sweep) }
-        set {
-            angle = newValue.first
-            sweep = newValue.second
-        }
+    var animatableData: AnimatablePair<Double, CGFloat> {
+        get { AnimatablePair(sweep, buttonProgress) }
+        set { (sweep, buttonProgress) = (newValue.first, newValue.second) }
     }
 
     func path(in rect: CGRect) -> Path {
@@ -48,6 +46,13 @@ struct DialMenuSegment: Shape {
                 y: center.y + sin(radians) * radius
             )
         }
+
+        let icon = point(radius: band.centerlineRadius, angle: angle)
+        let buttonRadius = band.lineWidth / 2
+        func disk(_ radius: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: icon.x - radius, y: icon.y - radius, width: radius * 2, height: radius * 2))
+        }
+        if buttonProgress >= 1 { return disk(buttonRadius) }
 
         var path = Path()
         path.move(to: point(radius: outerRadius, angle: start + outerCornerAngle))
@@ -84,6 +89,9 @@ struct DialMenuSegment: Shape {
             control: point(radius: outerRadius, angle: start)
         )
         path.closeSubpath()
-        return path
+        guard buttonProgress > 0 else { return path }
+        let corner = point(radius: outerRadius, angle: end)
+        let reach = hypot(corner.x - icon.x, corner.y - icon.y)
+        return path.intersection(disk(buttonRadius + (reach - buttonRadius) * (1 - buttonProgress)))
     }
 }

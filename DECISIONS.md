@@ -36,9 +36,9 @@ The menu always lists all available tools. Turn freely to browse, tap to select 
 
 Estimate rotation speed from HID timestamps, not the spacing between callbacks in a Bluetooth batch. Only the start of a free turn waits for a possible click. Continuous scrolling carries fractional pixels between frames and discards them on reversal or axis changes.
 
-### Open design: instant commands
+### Debug prototype: instant commands
 
-Undo and Redo could be separate menu-only commands. Neither would replace the current tool or enter the tap cycle. A setting could keep the menu open for repeat taps (hold to dismiss without acting), or execute once and close. No double-tap timer or speculative rollback for external commands. Distinguish the two behaviors from tool selection before implementing this proposal.
+With Debug Actions enabled, Undo and Save simulate menu-only commands without sending external input. Undo keeps the menu open for repeat taps; Save closes it. Neither replaces the current tool or enters the tap cycle. Keep one ring and readout alive across tool, center button and full button states so switching materials never resets the current rotation. This does not add a command API to adapters.
 
 ## Replay Input Without a Dial
 

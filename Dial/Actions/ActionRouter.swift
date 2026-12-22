@@ -2,6 +2,7 @@ import Defaults
 import DialAdapterKit
 import Foundation
 import Observation
+import SFSafeSymbols
 import TranslateKit
 
 @MainActor
@@ -124,7 +125,18 @@ final class ActionRouter {
 
     #if DEBUG
         private var hudTestAdapter: HUDTestAdapter?
+        static let commands = [
+            DialAction.customShortcut(name: String(localized: "Undo"), symbol: .arrowUturnBackward),
+            DialAction.customShortcut(name: String(localized: "Save"), symbol: .squareAndArrowDown)
+        ]
+        private(set) var commandCount = 0
+        var keepsMenuOpen: Bool { isTestingHUD && currentAction?.id == Self.commands.first?.id }
         var isTestingHUD: Bool { hudTestAdapter != nil }
+        func disarmCommand() {
+            guard isTestingHUD, Self.commands.contains(where: { $0.id == currentAction?.id }) else { return }
+            presentation?.buttonChanged(pressed: false)
+            pulse()
+        }
 
         func setHUDTesting(_ enabled: Bool) {
             guard enabled != isTestingHUD else { return }
@@ -210,6 +222,12 @@ final class ActionRouter {
             pauseForSelection()
             menuFeedback = MenuDetentFeedback()
             selection.beginMenu()
+            #if DEBUG
+                if isTestingHUD {
+                    commandCount = 0
+                    selection.appendCommands(Self.commands)
+                }
+            #endif
             presentation?.openMenu()
         case let .menuChanged(delta):
             guard menuIsPresented, actions.count > 1, delta != 0 else { return }
@@ -217,7 +235,18 @@ final class ActionRouter {
             if menuFeedback.shouldPulse(steps: delta, at: .now) { pulse() }
         case .menuCommitted, .menuDismissed:
             guard menuIsPresented else { return }
-            let commit = interaction == .menuCommitted
+            var commit = interaction == .menuCommitted
+            #if DEBUG
+                if isTestingHUD {
+                    if commit, Self.commands.contains(where: { $0.id == currentAction?.id }) {
+                        commandCount += 1
+                        pulse()
+                        if keepsMenuOpen { return }
+                        commit = false
+                    }
+                    selection.removeCommands(Self.commands.count)
+                }
+            #endif
             selection.finishMenu(commit: commit)
             if commit {
                 if let outputAction, currentAction?.id != outputAction.id { stopOutput() }
@@ -311,7 +340,12 @@ final class ActionRouter {
         interruptedTurn = false
         previousTap = nil
         secondary = nil
-        if menuIsPresented { selection.finishMenu(commit: false) }
+        if menuIsPresented {
+            #if DEBUG
+                if isTestingHUD { selection.removeCommands(Self.commands.count) }
+            #endif
+            selection.finishMenu(commit: false)
+        }
         stopOutput(cancelled: true)
         if !preserveGauge || presentation?.rotationContinued() != true { presentation?.cancel() }
         applyFrontmostApplication()

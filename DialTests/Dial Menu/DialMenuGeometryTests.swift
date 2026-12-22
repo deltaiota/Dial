@@ -27,6 +27,30 @@ struct DialMenuGeometryTests {
         #expect(DialMenuGeometry.iconAngle(index: 1, actionCount: count, mode: .selectionFan) == -90 + sweep)
     }
 
+    @Test(arguments: [84.0, 112, 148], [28.0, 44, 60])
+    func commandHighlightKeepsTheIconCoveredThroughReversals(stage: CGFloat, thickness: CGFloat) {
+        let diameter = stage + 2 * thickness
+        let rect = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+        let icon = CGPoint(x: rect.midX, y: thickness / 2)
+        var highlight = DialMenuSegment(
+            angle: -90, sweep: 45, ringThickness: thickness, edgePadding: 5, tangentialPadding: 3, cornerRadius: 5
+        )
+        let original = highlight.path(in: rect).boundingRect
+        for progress in [0.3, 0.8, 0.4, 1.0, 0.5, 0.0] {
+            highlight.buttonProgress = progress
+            let path = highlight.path(in: rect)
+            #expect(path.contains(icon))
+            #expect(!path.contains(CGPoint(x: rect.midX, y: thickness - 2)))
+            if progress == 1 {
+                let bounds = path.boundingRect
+                #expect(abs(bounds.width - (thickness - 10)) < 0.01)
+                #expect(bounds.width == bounds.height)
+                #expect(original.width > bounds.width)
+            }
+        }
+        #expect(highlight.path(in: rect).boundingRect == original)
+    }
+
     @Test func fullRotationContinuesForwardAcrossWrap() {
         let count = 5
         let beforeWrap = DialMenuGeometry.angle(selectionPosition: 4, actionCount: count)

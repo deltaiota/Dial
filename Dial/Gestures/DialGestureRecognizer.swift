@@ -17,6 +17,10 @@ final class DialGestureRecognizer {
 
     var handler: ((DialInteraction) -> Void)?
     var buttonChanged: ((Bool) -> Void)?
+    #if DEBUG
+        var repeatCommand: (() -> Bool)?
+        var disarmCommand: (() -> Void)?
+    #endif
     var menuActionCountProvider: (() -> Int)?
     var menuSensitivityProvider: (() -> Double)?
     var pressedModeProvider: ((_ followsTap: Bool) -> DialRotationInputMode)?
@@ -132,6 +136,14 @@ final class DialGestureRecognizer {
         if menuIsActive {
             stopMenuTimer()
             press = .down
+            #if DEBUG
+                holdTask = Task { [weak self] in
+                    do { try await Task.sleep(for: config.pressHoldDelay) } catch { return }
+                    guard let self, case .down = press else { return }
+                    press = .armed
+                    disarmCommand?()
+                }
+            #endif
             return
         }
         if second {
@@ -156,12 +168,20 @@ final class DialGestureRecognizer {
         cancelHold()
         if menuIsActive {
             let moved = press.isTurning
+            let armed = if case .armed = press { true } else { false }
             press = .up
             resetMotion()
             if moved {
                 refreshMenuTimer()
             } else {
-                let held = elapsed(from: downAt, to: time) >= configuration.pressHoldDelay
+                let held = armed || elapsed(from: downAt, to: time) >= configuration.pressHoldDelay
+                #if DEBUG
+                    if !held, repeatCommand?() == true {
+                        handler?(.menuCommitted)
+                        refreshMenuTimer()
+                        return
+                    }
+                #endif
                 endMenu()
                 handler?(held ? .menuDismissed : .menuCommitted)
             }

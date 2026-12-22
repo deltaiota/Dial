@@ -37,6 +37,20 @@ nonisolated struct ActionSelection {
 
     mutating func beginMenu() { originalPosition = position }
 
+    #if DEBUG
+        mutating func appendCommands(_ commands: [DialAction]) {
+            let slot = index
+            actions += commands
+            select(index: slot)
+        }
+
+        mutating func removeCommands(_ count: Int) {
+            let slot = index
+            actions.removeLast(count)
+            if slot < actions.count { select(index: slot) }
+        }
+    #endif
+
     mutating func move(_ steps: Int) { position += steps }
 
     mutating func finishMenu(commit: Bool) {

@@ -540,11 +540,12 @@ struct ActionRouterTests {
             router.handle(.menuChanged(delta: -7))
             router.handle(.menuCommitted)
             let original = router.currentAction
+            let committedPosition = router.selectionPosition
             router.handle(.menuBegan)
             router.handle(.menuChanged(delta: 80))
             router.handle(.cancelled)
             #expect(!router.menuIsPresented)
-            #expect(router.selectionPosition == -7)
+            #expect(router.selectionPosition == committedPosition)
             #expect(router.currentAction == original)
         }
 
@@ -559,7 +560,15 @@ struct ActionRouterTests {
             let router = ActionRouter()
             router.setHUDTesting(true)
             let demo = try #require(router.actions.last)
+            let first = router.currentAction
             router.handle(.menuBegan)
+            router.handle(.menuChanged(delta: -1))
+            router.handle(.menuCommitted)
+            #expect(router.currentAction == first && !router.menuIsPresented)
+            router.handle(.menuBegan)
+            router.handle(.menuChanged(delta: -2))
+            router.handle(.menuCommitted)
+            #expect(router.menuIsPresented && router.commandCount == 1)
             router.handle(.menuChanged(delta: -1))
             router.handle(.menuCommitted)
             router.applicationDidChange(to: "com.example.Editor")

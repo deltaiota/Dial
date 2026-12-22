@@ -7,6 +7,7 @@ struct ActionHUDExpandedStage<MenuRing: View>: View {
     let hud: ActionHUD?
     let isPresented: Bool
     let rotationMode: DialMenuRotationMode
+    var showsStageShadow = true
     @ViewBuilder var menuRing: () -> MenuRing
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,6 +29,7 @@ struct ActionHUDExpandedStage<MenuRing: View>: View {
                 .blur(radius: 4)
                 .offset(y: 2)
                 .padding(thickness)
+                .opacity(showsStageShadow ? 1 : 0)
                 .accessibilityHidden(true)
         }
         .frame(width: diameter, height: diameter)

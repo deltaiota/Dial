@@ -152,7 +152,7 @@ private struct ActionListEditor: View {
                     Text("You can enable up to 24 actions. Turn one off to enable another.")
                 }
                 Text("Tap to switch actions. Double-tap to open the menu, turn to browse, then tap to select.")
-                Text("In the menu, double-tap to add or remove a quick action. Hold and release to switch sets, or hold and turn to skip eight actions in long menus.")
+                Text("Hold and release to close the menu without selecting.")
             }
             .font(.caption)
             .foregroundStyle(.tertiary)

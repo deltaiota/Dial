@@ -74,7 +74,7 @@ struct HIDResolutionPolicyTests {
         #expect(policy.target == .twoDegrees)
     }
 
-    @Test func pageTurnAndReleaseKeepHandsFreeMenuActive() {
+    @Test func buttonReleaseDoesNotDisarmMenuTracking() {
         var policy = HIDResolutionPolicy()
         policy.setMenuActive(true)
         policy.record(report(0, 15, pressed: true), delayed: false)

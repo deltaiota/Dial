@@ -133,40 +133,19 @@ struct ActionRouterTests {
         #expect(!router.menuIsPresented && router.currentAction?.id == SystemActionCatalog.volumeID)
     }
 
-    @Test func favoriteEditsAreProfileLocalAndRemovalNeverCommitsTheNextTool() {
+    @Test func dismissingMenuReturnsToTheOriginalToolWithoutChangingQuickMembership() {
         Defaults[.globalHapticsEnabled] = false
         let router = ActionRouter()
-        let profile = router.profiles.global
-        let ids = profile.activeIDs
+        var profile = router.profiles.global
+        profile.actions[1].isQuickAction = true
         router.updateProfile(profile, for: "editor")
         router.applicationDidChange(to: "editor")
         router.handle(.menuBegan)
-        router.handle(.menuToggleScope)
-        #expect(router.menuScope == .emptyQuick && router.actions == profile.actions)
         router.handle(.menuChanged(delta: 1))
-        router.handle(.menuToggleFavorite)
-        router.handle(.menuChanged(delta: 2))
-        router.handle(.menuToggleFavorite)
-        router.handle(.menuToggleScope)
-        #expect(router.actions.map(\.id) == [ids[1], ids[3]])
-        #expect(router.currentAction?.id == ids[3])
-        router.handle(.menuToggleFavorite)
-        #expect(router.actions.map(\.id) == [ids[1]])
-        router.handle(.cancelled)
-        #expect(router.actions.map(\.id) == ids && router.currentAction?.id == ids[0])
-        #expect(router.profiles.global == profile)
-        let saved = ActionProfiles().profile(for: "editor")
-        #expect(saved.actions.filter(\.isQuickAction).map(\.id) == [ids[1]])
-        router.handle(.switchAction)
-        #expect(router.currentAction?.id == ids[1])
-        router.handle(.menuBegan)
-        router.handle(.menuToggleScope)
-        router.handle(.menuToggleFavorite)
-        #expect(router.menuScope == .emptyQuick && router.actions.count == ids.count)
-        router.handle(.menuCommitted)
-        #expect(router.currentAction?.id == ids[1])
-        router.handle(.switchAction)
-        #expect(router.currentAction?.id == ids[2])
+        router.handle(.menuDismissed)
+        #expect(!router.menuIsPresented && router.currentAction?.id == profile.activeIDs[0])
+        #expect(ActionProfiles().profile(for: "editor") == profile)
+        #expect(Defaults[.applicationSelections]["editor"] == nil)
     }
 
     @Test func quickCycleKeepsListOrderAndIgnoresIncompatibleFavorites() {
@@ -183,26 +162,12 @@ struct ActionRouterTests {
             #expect(router.currentAction?.id == ids[index])
         }
         router.handle(.menuBegan)
-        router.handle(.menuToggleScope)
+        #expect(router.actions.count == ids.count - 1)
         router.handle(.menuChanged(delta: 1))
         router.handle(.menuCommitted)
-        #expect(router.currentAction?.id == ids[4])
+        #expect(router.currentAction?.id == ids[2])
         #expect(router.actions.count == ids.count - 1)
-        #expect(ActionProfiles().selectedID(for: "editor") == ids[4])
-    }
-
-    @Test func pageTurnSkipsEightRealActionsAndWrapsInBothDirections() {
-        Defaults[.globalHapticsEnabled] = false
-        let actions = (0 ..< 19).map { DialAction.customShortcut(name: String($0)) }
-        let router = ActionRouter()
-        router.updateProfile(.init(actions: actions, activeIDs: actions.map(\.id), mediaDestination: .automatic), for: nil)
-        router.handle(.menuBegan)
-        router.handle(.menuPage(delta: -1))
-        #expect(router.currentAction?.id == actions[11].id)
-        router.handle(.menuPage(delta: 3))
-        #expect(router.currentAction?.id == actions[16].id)
-        router.handle(.menuCommitted)
-        #expect(Defaults[.currentActionID] == actions[16].id)
+        #expect(ActionProfiles().selectedID(for: "editor") == ids[2])
     }
 
     @Test func secondaryUsesOnlyFreeTurnAndSecondPressBypassesItWithoutRebinding() throws {

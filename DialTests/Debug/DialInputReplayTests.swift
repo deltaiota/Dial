@@ -153,7 +153,7 @@
             #expect(!output.contains(.click))
         }
 
-        @Test func doubleTapOpensMenuAndTapConfirmationDrainsAtEndOfReplay() async throws {
+        @Test func doubleTapOpensMenuAndTapConfirmsOnRelease() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(30)))
             recognizer.menuActionCountProvider = { 4 }
             recognizer.menuSensitivityProvider = { 2 }
@@ -175,7 +175,7 @@
             ]))
             #expect(output == [
                 .switchAction, .restoreAction, .menuBegan, .menuChanged(delta: 1),
-                .menuConfirmPending, .menuCommitted
+                .menuCommitted
             ])
             #expect(!recognizer.isPressed)
         }
@@ -207,7 +207,7 @@
             #expect(!recognizer.isPressed)
         }
 
-        @Test func menuDoubleTapTogglesFavoriteWithoutCommitting() async throws {
+        @Test func tapAfterMenuConfirmationIsAFreshSwitch() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(30)))
             var output: [DialInteraction] = []
             let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }, onInteraction: { output.append($0) })
@@ -217,11 +217,10 @@
                 .init(offsetUS: 15000, bytes: [1, 1, 0, 0]), .init(offsetUS: 16000, bytes: [1, 0, 0, 0]),
                 .init(offsetUS: 20000, bytes: [1, 1, 0, 0]), .init(offsetUS: 21000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(output.suffix(3) == [.menuConfirmPending, .menuToggleFavorite, .cancelled])
-            #expect(!output.contains(.menuCommitted))
+            #expect(output.suffix(3) == [.menuBegan, .menuCommitted, .switchAction])
         }
 
-        @Test func menuHoldTogglesScopeOnlyWhenReleased() async throws {
+        @Test func menuHoldDismissesWithoutActing() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(
                 pressHoldDelay: .milliseconds(5),
                 doubleClickInterval: .milliseconds(30)
@@ -234,19 +233,17 @@
                 .init(offsetUS: 15000, bytes: [1, 1, 0, 0]), .init(offsetUS: 25000, bytes: [1, 0, 0, 0]),
                 .init(offsetUS: 30000, bytes: [1, 1, 0, 0]), .init(offsetUS: 31000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(output.suffix(3) == [.menuToggleScope, .menuConfirmPending, .menuCommitted])
+            #expect(output.suffix(3) == [.menuBegan, .menuDismissed, .switchAction])
             #expect(!output.contains(.holdArmed))
             #expect(!output.contains(.click))
         }
 
-        @Test func pressedMenuTurnEmitsSignedPageCount() async throws {
+        @Test func pressedMenuTurnDoesNotMoveOrCommitSelection() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(30)))
             recognizer.menuActionCountProvider = { 8 }
             recognizer.menuSensitivityProvider = { 1 }
-            var pages: [Int] = []
-            let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }) { interaction in
-                if case let .menuPage(delta) = interaction { pages.append(delta) }
-            }
+            var output: [DialInteraction] = []
+            let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }, onInteraction: { output.append($0) })
             try await player.play(.init(frames: [
                 .init(offsetUS: 0, bytes: [1, 1, 0, 0]), .init(offsetUS: 1000, bytes: [1, 0, 0, 0]),
                 .init(offsetUS: 10000, bytes: [1, 1, 0, 0]), .init(offsetUS: 11000, bytes: [1, 0, 0, 0]),
@@ -254,7 +251,7 @@
                 .init(offsetUS: 17000, bytes: [1, 1, 211, 255]), .init(offsetUS: 18000, bytes: [1, 0, 0, 0]),
                 .init(offsetUS: 20000, bytes: [1, 1, 0, 0]), .init(offsetUS: 21000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(pages == [1, -1])
+            #expect(output == [.switchAction, .restoreAction, .menuBegan, .menuCommitted])
         }
 
         @Test func inspectorIgnoresLiveInputWhileReplayingAndRestoresItOnStop() throws {

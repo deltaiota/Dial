@@ -11,10 +11,7 @@ nonisolated enum DialInteraction: Equatable {
     case click
     case menuBegan
     case menuChanged(delta: Int)
-    case menuPage(delta: Int)
-    case menuToggleScope
-    case menuToggleFavorite
-    case menuConfirmPending
+    case menuDismissed
     case menuCommitted
     case interactionEnded
     case cancelled

@@ -27,7 +27,7 @@ Turn to use the selected action. Tap to switch immediately to the next quick act
 
 - **Hold and release** to run the action’s former click command. Turning before release cancels that command, even after the hold cue.
 - **Hold and turn** uses the action’s original pressed controls unless you assign a **Secondary action** under **Input**. The secondary uses its own normal rotation and input settings. Release to return. If it’s unavailable, the original controls still work. To reach those controls directly, tap once, then press again and turn within the double-tap interval.
-- **In the menu**, turn to browse and tap to confirm. A subsequent turn confirms immediately and operates the new tool. Double-tap a highlighted tool to add or remove it from the quick set. Hold and release to switch between Quick and All. Hold and turn to jump eight items per step in menus longer than eight. Ten seconds of inactivity cancels selection without undoing quick-set edits.
+- **In the menu**, turn to browse all available actions and tap to select immediately. Hold and release to dismiss without selecting, or let the menu time out after ten seconds. Pressed turns do nothing in the menu. Mark quick actions in **Input** to customize the tap cycle outside the menu.
 
 If another app takes focus during a turn, pause briefly before turning to control it. Dial won’t send the rest of the turn to the new app. The Applications action intentionally keeps switching until you stop.
 

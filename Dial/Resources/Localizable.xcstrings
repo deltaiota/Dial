@@ -804,12 +804,12 @@
         }
       }
     },
-    "All actions" : {
+    "Hold and release to close the menu without selecting." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部操作"
+            "value" : "长按后松开可直接关闭菜单，不选择操作。"
           }
         }
       }
@@ -4489,16 +4489,6 @@
         }
       }
     },
-    "In the menu, double-tap to add or remove a quick action. Hold and release to switch sets, or hold and turn to skip eight actions in long menus." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在菜单中，双击将选中项加入或移出快速工作集，长按松开切换工作集与全部操作。超过八项时，按住旋转可每格跳过八项。"
-          }
-        }
-      }
-    },
     "Inactive" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4723,32 +4713,12 @@
         }
       }
     },
-    "Menu confirmation pending" : {
+    "Menu closed without selecting" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待确认菜单选择"
-          }
-        }
-      }
-    },
-    "Menu page changed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "菜单翻页"
-          }
-        }
-      }
-    },
-    "Menu scope toggled" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已切换操作范围"
+            "value" : "已关闭菜单，未更改操作"
           }
         }
       }
@@ -4984,16 +4954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无结果"
-          }
-        }
-      }
-    },
-    "No quick actions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无快捷操作"
           }
         }
       }
@@ -5319,16 +5279,6 @@
         }
       }
     },
-    "pages %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "翻页 %@"
-          }
-        }
-      }
-    },
     "pt" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5345,26 +5295,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快捷操作"
-          }
-        }
-      }
-    },
-    "Quick membership changed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已更新快速工作集"
-          }
-        }
-      }
-    },
-    "Quick set" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快速工作集"
           }
         }
       }
@@ -7281,16 +7211,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "制表符"
-          }
-        }
-      }
-    },
-    "Tap released · waiting for another tap" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已松开 · 等待第二次按下"
           }
         }
       }

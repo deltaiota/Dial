@@ -32,13 +32,13 @@ Treat `Digitizer/Touch` as a raw bit, independent of the button. It changes off-
 
 A stationary hold arms the action’s click; only release commits it. Motion beyond the click tolerance cancels the armed click, even after the hold threshold. An assigned secondary receives plain rotation, never its own pressed gesture or another secondary. Otherwise the primary gets its normal pressed turn. Keep the adapter event format stable. Existing double-click bindings remain stored but the physical double click belongs to the host.
 
-In the menu, defer confirmation just long enough to distinguish a double tap (toggle quick membership). Turning after a tap confirms before the turn. Hold and release to switch sets, or turn while held to page eight items at a time. Sensitivity scales the physical angle before comparing with `360° / min(action count, 8)`. Keep unused angle between reports and an unbounded ring position for seamless wraparound.
+The menu always lists all available tools. Turn freely to browse, tap to select immediately, or hold and release to dismiss without selecting. Ignore deliberate pressed turns, including their release. Quick membership lives only in settings and affects only the tap cycle outside the menu. Sensitivity scales the physical angle before comparing with `360° / min(action count, 8)`. Keep unused angle between reports and an unbounded ring position for seamless wraparound.
 
 Estimate rotation speed from HID timestamps, not the spacing between callbacks in a Bluetooth batch. Only the start of a free turn waits for a possible click. Continuous scrolling carries fractional pixels between frames and discards them on reversal or axis changes.
 
 ### Open design: instant commands
 
-Undo and Redo could be separate menu-only commands. Executing one would not replace the current tool or enter the tap cycle. Keeping the menu open would allow repeated commands. Decide how to exit and edit quick membership first: two fast taps might mean two undos, not a favorite toggle. Unlike a provisional tool selection, an external command cannot safely be rolled back. This is a proposal, not a new adapter capability.
+Undo and Redo could be separate menu-only commands. Neither would replace the current tool or enter the tap cycle. A setting could keep the menu open for repeat taps (hold to dismiss without acting), or execute once and close. No double-tap timer or speculative rollback for external commands. Distinguish the two behaviors from tool selection before implementing this proposal.
 
 ## Replay Input Without a Dial
 

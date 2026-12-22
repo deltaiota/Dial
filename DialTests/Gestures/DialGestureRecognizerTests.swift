@@ -161,52 +161,47 @@ struct DialGestureRecognizerTests {
         #expect(input.events.suffix(2) == [.menuChanged(delta: 1), .menuChanged(delta: -2)])
     }
 
-    @Test func menuRecomputesSensitivityAndDetentsAfterScopeChange() {
+    @Test func menuClampsSensitivityBeforeCountingDetents() {
         let input = Input()
-        input.open()
-        input.send(160, 44)
-        input.send(180, down: true)
         input.count = 4
         input.sensitivity = 100
-        input.send(600)
-        input.send(620, 8)
-        #expect(input.events.last == .menuToggleScope)
-        input.send(625, 1)
+        input.open()
+        input.send(140, 8)
+        #expect(input.events.last == .menuBegan)
+        input.send(160, 1)
         #expect(input.events.last == .menuChanged(delta: 1))
     }
 
-    @Test func freeTurnCommitsPendingSelectionBeforeExecutingNewAction() async {
-        let input = Input()
+    @Test func menuTapCommitsOnReleaseWithoutWaitingEvenWithLongDoubleTapInterval() {
+        let input = Input(.init(doubleClickInterval: .seconds(1)))
         input.open()
         input.tap(170)
+        #expect(input.events.last == .menuCommitted && !input.recognizer.menuIsActive)
         input.send(225, 8)
-        #expect(input.events.suffix(3) == [.menuConfirmPending, .menuCommitted, .rotation(delta: 8, velocity: 0)])
-        await input.recognizer.finishReplay()
+        #expect(input.events.last == .rotation(delta: 8, velocity: 0))
+    }
+
+    @Test func heldMenuButtonDismissesWithoutTriggeringAction() {
+        let input = Input()
+        input.open()
+        input.send(150, down: true)
+        input.send(650, 2)
+        #expect(input.events.suffix(2) == [.menuBegan, .menuDismissed])
         #expect(!input.recognizer.menuIsActive)
     }
 
-    @Test func newPressClaimsMenuTapBeforeTimerAndCancellationCannotSelect() async throws {
-        let input = Input(.init(doubleClickInterval: .milliseconds(100)))
-        input.open()
-        input.tap(155)
-        input.send(215, down: true)
-        try await Task.sleep(for: .milliseconds(140))
-        input.send(440)
-        #expect(input.events.suffix(2) == [.menuConfirmPending, .menuToggleFavorite])
-        input.tap(500)
-        input.recognizer.cancel()
-        await input.recognizer.finishReplay()
-        #expect(!input.events.contains(.menuCommitted))
-    }
-
-    @Test func menuPagingNeverSendsActionReleaseOnCancellation() {
+    @Test func pressedMenuMotionCannotPageSelectOrLeakToTheTool() {
         let input = Input()
         input.count = 20
         input.open()
+        input.send(140, 40)
         input.send(150, down: true)
         input.send(600, 90, down: true)
-        input.recognizer.cancel()
-        #expect(input.events.suffix(3) == [.menuBegan, .menuPage(delta: 2), .cancelled])
+        input.send(620, -90)
+        #expect(input.events.last == .menuBegan && input.recognizer.menuIsActive)
+        input.send(650, 5)
+        input.tap(700)
+        #expect(input.events.suffix(2) == [.menuChanged(delta: 1), .menuCommitted])
     }
 
     @Test func idleMenuCancelsWithoutSelectingOrLeavingTheCursorHidden() async throws {

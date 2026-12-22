@@ -53,7 +53,6 @@ struct DialMenuView: View {
             actions: router.actions,
             selectedIndex: router.selectedIndex,
             selectionPosition: router.selectionPosition,
-            menuScope: router.menuScope,
             selectorPosition: visibility.selectorPosition,
             rotationMode: rotationMode,
             adapterReadout: router.adapterReadout,
@@ -68,7 +67,6 @@ struct DialMenuContentView: View {
     let actions: [DialAction]
     let selectedIndex: Int
     let selectionPosition: Int
-    let menuScope: ActionSelection.Scope?
     let selectorPosition: Int?
     let rotationMode: DialMenuRotationMode
     let adapterReadout: ActionHUD?
@@ -93,7 +91,6 @@ struct DialMenuContentView: View {
         actions: [DialAction],
         selectedIndex: Int,
         selectionPosition: Int,
-        menuScope: ActionSelection.Scope? = nil,
         selectorPosition: Int? = nil,
         rotationMode: DialMenuRotationMode,
         adapterReadout: ActionHUD? = nil,
@@ -108,7 +105,6 @@ struct DialMenuContentView: View {
         self.actions = actions
         self.selectedIndex = selectedIndex
         self.selectionPosition = selectionPosition
-        self.menuScope = menuScope
         self.selectorPosition = selectorPosition
         self.rotationMode = rotationMode
         self.adapterReadout = adapterReadout
@@ -182,26 +178,10 @@ struct DialMenuContentView: View {
                 ActionHUDSymbol(symbol: selectedAction?.symbol ?? .hockeyPuck, size: min(28, stageSize * 0.24))
             }
         } detail: {
-            VStack(spacing: 2) {
-                Text(selectedAction?.name ?? "Dial")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .contentTransition(reduceMotion ? .opacity : .numericText())
-                if let menuScope {
-                    HStack(spacing: 3) {
-                        if selectedAction?.isQuickAction == true {
-                            Image(systemSymbol: .starFill).accessibilityLabel("Quick action")
-                        }
-                        switch menuScope {
-                        case .all: Text("All actions")
-                        case .quick: Text("Quick set")
-                        case .emptyQuick: Text("No quick actions")
-                        }
-                    }
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                }
-            }
+            Text(selectedAction?.name ?? "Dial")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .contentTransition(reduceMotion ? .opacity : .numericText())
         }
     }
 

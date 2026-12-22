@@ -170,7 +170,7 @@ final class DialController {
         // Only the live menu can retune hardware, never replay or the inspector.
         switch gesture {
         case .menuBegan: device.setMenuActive(router.menuIsPresented)
-        case .menuCommitted, .cancelled: device.setMenuActive(false)
+        case .menuCommitted, .menuDismissed, .cancelled: device.setMenuActive(false)
         default: break
         }
     }

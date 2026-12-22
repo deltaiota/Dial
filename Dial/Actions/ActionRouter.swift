@@ -13,8 +13,7 @@ final class ActionRouter {
     var actions: [DialAction] { selection.actions }
     var selectedIndex: Int { selection.index }
     var selectionPosition: Int { selection.position }
-    var menuScope: ActionSelection.Scope? { selection.scope }
-    var menuIsPresented: Bool { menuScope != nil }
+    var menuIsPresented: Bool { selection.menuIsPresented }
     private(set) var activeApplicationBundleIdentifier: String?
     private(set) var adapterReadout: ActionHUD?
     @ObservationIgnored private var lastAdapterGauge: (style: ActionGauge.Style, value: Float)?
@@ -27,7 +26,6 @@ final class ActionRouter {
     private var needsResolution = false
     @ObservationIgnored private var menuFeedback = MenuDetentFeedback()
     @ObservationIgnored private var previousTap: (action: UUID, position: Int, saved: UUID?)?
-    @ObservationIgnored private var menuProfileID: String?
     @ObservationIgnored private var secondary: DialAction?
     @ObservationIgnored private var outputAction: DialAction?
     @ObservationIgnored private var buttonDown = false
@@ -211,29 +209,21 @@ final class ActionRouter {
             guard !actions.isEmpty, !menuIsPresented else { return }
             pauseForSelection()
             menuFeedback = MenuDetentFeedback()
-            menuProfileID = profiles.profileID(for: activeApplicationBundleIdentifier)
             selection.beginMenu()
             presentation?.openMenu()
         case let .menuChanged(delta):
-            moveMenu(delta, paging: false)
-        case let .menuPage(delta):
-            moveMenu(delta, paging: true)
-        case .menuToggleScope:
+            guard menuIsPresented, actions.count > 1, delta != 0 else { return }
+            selection.move(delta)
+            if menuFeedback.shouldPulse(steps: delta, at: .now) { pulse() }
+        case .menuCommitted, .menuDismissed:
             guard menuIsPresented else { return }
-            selection.toggleScope()
-            pulse()
-        case .menuToggleFavorite:
-            guard menuIsPresented, let id = currentAction?.id else { return }
-            selection.toggleFavorite()
-            saveMembership(id)
-            pulse()
-        case .menuConfirmPending:
-            if menuIsPresented { pulse() }
-        case .menuCommitted:
-            guard menuIsPresented else { return }
-            selection.finishMenu(commit: true)
-            if let outputAction, currentAction?.id != outputAction.id { stopOutput() }
-            persistSelection()
+            let commit = interaction == .menuCommitted
+            selection.finishMenu(commit: commit)
+            if commit {
+                if let outputAction, currentAction?.id != outputAction.id { stopOutput() }
+                persistSelection()
+                pulse()
+            }
             presentation?.close()
             applyFrontmostApplication()
         case .cancelled:
@@ -248,14 +238,6 @@ final class ActionRouter {
 
     private func pulse() {
         if Defaults[.globalHapticsEnabled] { device.playSteppedHaptic() }
-    }
-
-    private func saveMembership(_ id: UUID) {
-        guard !usesDebugActions, profiles.profileID(for: activeApplicationBundleIdentifier) == menuProfileID else { return }
-        var profile = profiles.profile(for: menuProfileID)
-        guard let index = profile.actions.firstIndex(where: { $0.id == id }) else { return }
-        profile.actions[index].isQuickAction = selection.isFavorite(id)
-        profiles.save(profile, for: menuProfileID)
     }
 
     private func perform(_ gesture: DialGesture, physicallyPressed: Bool = false) {
@@ -399,13 +381,6 @@ final class ActionRouter {
             adapterExecutor.endSession()
             inputTransformer.reset()
         }
-    }
-
-    private func moveMenu(_ steps: Int, paging: Bool) {
-        guard menuIsPresented, actions.count > 1, steps != 0 else { return }
-        let stride = paging && actions.count > DialRingLayout.maxSlots ? DialRingLayout.maxSlots : 1
-        selection.move(steps * stride)
-        if menuFeedback.shouldPulse(steps: steps, at: .now) { pulse() }
     }
 
     func setStepsPerRotation(_ steps: Double) {

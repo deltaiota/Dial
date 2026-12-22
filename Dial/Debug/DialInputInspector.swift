@@ -348,12 +348,12 @@
                     image: .dialMedium,
                     category: .menu
                 )
-            case .menuConfirmPending:
+            case .menuDismissed:
                 simpleEntry(
                     id: id,
-                    title: "Menu confirmation pending",
-                    detail: "Tap released · waiting for another tap",
-                    image: .clock,
+                    title: "Menu closed without selecting",
+                    detail: "Armed hold released",
+                    image: .xmarkCircle,
                     category: .menu
                 )
             case .menuCommitted:
@@ -362,30 +362,6 @@
                     title: "Menu selection confirmed",
                     detail: "Selection applied",
                     image: .checkmarkCircle,
-                    category: .menu
-                )
-            case .menuToggleScope:
-                simpleEntry(
-                    id: id,
-                    title: "Menu scope toggled",
-                    detail: "Armed hold released",
-                    image: .rectangle3Group,
-                    category: .menu
-                )
-            case .menuToggleFavorite:
-                simpleEntry(
-                    id: id,
-                    title: "Quick membership changed",
-                    detail: "Second tap released",
-                    image: .starCircle,
-                    category: .menu
-                )
-            case let .menuPage(delta):
-                simpleEntry(
-                    id: id,
-                    title: "Menu page changed",
-                    detail: "pages \(signed(delta))",
-                    image: .rectanglePortraitOnRectanglePortrait,
                     category: .menu
                 )
             case .interactionEnded:

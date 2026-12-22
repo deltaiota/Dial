@@ -91,7 +91,7 @@
             #expect(peer.send(Data([1, 1, 0, 0])))
             #expect(peer.send(Data([1, 0, 0, 0])))
             try await waitFor { interactions.last == .menuCommitted }
-            #expect(interactions.suffix(3) == [.menuChanged(delta: 1), .menuConfirmPending, .menuCommitted])
+            #expect(interactions.suffix(2) == [.menuChanged(delta: 1), .menuCommitted])
             #expect(!recognizer.isPressed)
         }
 

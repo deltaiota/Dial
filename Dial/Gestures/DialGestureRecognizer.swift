@@ -35,7 +35,6 @@ final class DialGestureRecognizer {
     private var press = Press.up
     private var waitingForRelease = false
     private var holdTask: Task<Void, Never>?
-    private var confirmTask: Task<Void, Never>?
     private var rotationTask: Task<Void, Never>?
     private var menuIdleTask: Task<Void, Never>?
     private var menuDeadline = ContinuousClock.now
@@ -80,8 +79,8 @@ final class DialGestureRecognizer {
                 buttonChanged?(false)
                 endPress(at: time)
             }
-        } else if menuIsActive, tapAt == nil {
-            updateMenu(report.rotationTenths, paging: false)
+        } else if menuIsActive {
+            updateMenu(report.rotationTenths)
         } else {
             releasedMotion(report.rotationTenths, at: time)
         }
@@ -93,7 +92,7 @@ final class DialGestureRecognizer {
             cancel()
             waitingForRelease = wasDown
         } else {
-            clearTap()
+            tapAt = nil
             resetMotion()
         }
     }
@@ -101,7 +100,7 @@ final class DialGestureRecognizer {
     func cancel() {
         waitingForRelease = false
         cancelHold()
-        clearTap()
+        tapAt = nil
         resetMotion()
         if !menuIsActive, case let .turning(followsTap) = press {
             handler?(.pressingChanged(isPressed: false, followsClick: followsTap))
@@ -114,7 +113,6 @@ final class DialGestureRecognizer {
     #if DEBUG
         func finishReplay() async {
             await rotationTask?.value
-            await confirmTask?.value
         }
     #endif
 
@@ -125,17 +123,20 @@ final class DialGestureRecognizer {
     private func beginPress(at time: UInt64) {
         let config = configuration
         let second = tapAt.map { elapsed(from: $0, to: time) <= config.doubleClickInterval } ?? false
-        if menuIsActive, tapAt != nil, !second { commitMenu() }
         buttonChanged?(true)
-        clearTap()
+        tapAt = nil
         let jitter = pendingDegrees * 10 + residualTenths
         resetMotion()
         pressedTenths = jitter
         downAt = time
-        if menuIsActive { stopMenuTimer() }
+        if menuIsActive {
+            stopMenuTimer()
+            press = .down
+            return
+        }
         if second {
             press = .second
-            if !menuIsActive { handler?(.restoreAction) }
+            handler?(.restoreAction)
             return
         }
         press = .down
@@ -148,11 +149,24 @@ final class DialGestureRecognizer {
 
     private func armHold() {
         press = .armed
-        if !menuIsActive { handler?(.holdArmed) }
+        handler?(.holdArmed)
     }
 
     private func endPress(at time: UInt64) {
         cancelHold()
+        if menuIsActive {
+            let moved = press.isTurning
+            press = .up
+            resetMotion()
+            if moved {
+                refreshMenuTimer()
+            } else {
+                let held = elapsed(from: downAt, to: time) >= configuration.pressHoldDelay
+                endMenu()
+                handler?(held ? .menuDismissed : .menuCommitted)
+            }
+            return
+        }
         // A release may arrive in the same main-actor batch as the down report.
         if case .down = press, elapsed(from: downAt, to: time) >= configuration.pressHoldDelay { armHold() }
         let completed = press
@@ -162,42 +176,19 @@ final class DialGestureRecognizer {
         case .up: return
         case .down:
             tapAt = time
-            if menuIsActive {
-                handler?(.menuConfirmPending)
-                let interval = configuration.doubleClickInterval
-                confirmTask = Task { [weak self] in
-                    do { try await Task.sleep(for: interval) } catch { return }
-                    guard !Task.isCancelled else { return }
-                    self?.commitMenu()
-                }
-            } else {
-                handler?(.switchAction)
-            }
+            handler?(.switchAction)
         case .armed:
-            if menuIsActive {
-                handler?(.menuToggleScope)
-                resetMenuSteps()
-            } else {
-                handler?(.click)
-            }
+            handler?(.click)
         case .second:
-            if menuIsActive {
-                handler?(.menuToggleFavorite)
-            } else {
-                guard (menuActionCountProvider?() ?? 1) > 0 else { return }
-                menuIsActive = true
-                handler?(.menuBegan)
-            }
+            guard (menuActionCountProvider?() ?? 1) > 0 else { return }
+            menuIsActive = true
+            handler?(.menuBegan)
             resetMenuSteps()
+            refreshMenuTimer()
         case let .turning(followsTap):
-            if menuIsActive {
-                resetMenuSteps()
-            } else {
-                handler?(.pressingChanged(isPressed: false, followsClick: followsTap))
-                handler?(.interactionEnded)
-            }
+            handler?(.pressingChanged(isPressed: false, followsClick: followsTap))
+            handler?(.interactionEnded)
         }
-        if menuIsActive { refreshMenuTimer() }
     }
 
     private func pressedMotion(_ tenths: Int, at time: UInt64) {
@@ -208,19 +199,12 @@ final class DialGestureRecognizer {
             let followsTap = if case .second = press { true } else { false }
             cancelHold()
             press = .turning(followsTap: followsTap)
-            if menuIsActive {
-                resetMenuSteps()
-            } else {
-                let mode = pressedModeProvider?(followsTap) ?? configuration.rotationInputMode
-                if mode == .continuous { pressedTenths -= pressedTenths.signum() * tolerance }
-                handler?(.pressingChanged(isPressed: true, followsClick: followsTap))
-            }
+            guard !menuIsActive else { return }
+            let mode = pressedModeProvider?(followsTap) ?? configuration.rotationInputMode
+            if mode == .continuous { pressedTenths -= pressedTenths.signum() * tolerance }
+            handler?(.pressingChanged(isPressed: true, followsClick: followsTap))
         }
-        if menuIsActive {
-            updateMenu(pressedTenths, paging: true)
-            pressedTenths = 0
-            return
-        }
+        guard !menuIsActive else { return }
         let delta = pressedTenths / 10
         pressedTenths %= 10
         guard delta != 0 else { return }
@@ -252,7 +236,7 @@ final class DialGestureRecognizer {
         rotationTask?.cancel()
         rotationTask = nil
         guard pendingDegrees != 0 else { return }
-        if menuIsActive { commitMenu() } else { clearTap() }
+        tapAt = nil
         let delta = pendingDegrees
         pendingDegrees = 0
         handler?(.rotation(delta: delta, velocity: pendingVelocity))
@@ -272,12 +256,6 @@ final class DialGestureRecognizer {
         holdTask = nil
     }
 
-    private func clearTap() {
-        confirmTask?.cancel()
-        confirmTask = nil
-        tapAt = nil
-    }
-
     private func resetMenuSteps() {
         menuTenths = 0
         menuSteps = 0
@@ -286,19 +264,13 @@ final class DialGestureRecognizer {
         menuStepsPerTurn = 360 / DialMenuGeometry.stepAngle(actionCount: count) * sensitivity
     }
 
-    private func updateMenu(_ tenths: Int, paging: Bool) {
-        if !paging { refreshMenuTimer() }
+    private func updateMenu(_ tenths: Int) {
+        refreshMenuTimer()
         menuTenths += tenths
         let steps = Int(Double(menuTenths) * menuStepsPerTurn / 3600 - Double(menuSteps))
         guard steps != 0 else { return }
         menuSteps += steps
-        handler?(paging ? .menuPage(delta: steps) : .menuChanged(delta: steps))
-    }
-
-    private func commitMenu() {
-        clearTap()
-        endMenu()
-        handler?(.menuCommitted)
+        handler?(.menuChanged(delta: steps))
     }
 
     private func endMenu() {

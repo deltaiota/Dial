@@ -348,6 +348,10 @@
                     image: .dialMedium,
                     category: .menu
                 )
+            case .menuDismissArmed:
+                simpleEntry(
+                    id: id, title: "Release to close", detail: "Hold detected", image: .xmarkCircle, category: .menu
+                )
             case .menuDismissed:
                 simpleEntry(
                     id: id,
@@ -433,13 +437,11 @@
         static let shared = DialInputInspectorController()
 
         let model = DialInputInspectorModel()
-        private var controller: NSWindowController?
+        private var window: NSWindow?
 
         func show() {
-            if let controller {
-                controller.showWindow(self)
-                controller.window?.orderFrontRegardless()
-                NSApp.activate()
+            if let window {
+                window.showAccessoryWindow()
                 return
             }
 
@@ -461,19 +463,18 @@
             window.isReleasedWhenClosed = false
             window.isRestorable = false
             window.center()
-            controller = NSWindowController(window: window)
-            controller?.showWindow(self)
-            window.orderFrontRegardless()
-            NSApp.activate()
+
+            self.window = window
+            window.showAccessoryWindow()
         }
 
         func close() {
-            controller?.close()
+            window?.close()
         }
 
         func windowWillClose(_: Notification) {
             DialController.shared.endDebugCapture()
-            controller = nil
+            window = nil
         }
     }
 

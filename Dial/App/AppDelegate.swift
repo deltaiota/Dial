@@ -81,23 +81,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
         #endif
-        if LaunchAtLogin.wasLaunchedAtLogin {
-            SettingsWindowManager.shared.close()
-        } else {
+        if !LaunchAtLogin.wasLaunchedAtLogin {
             SettingsWindowManager.shared.show()
         }
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         guard started else { return false }
+        #if DEBUG
+            if HIDDeviceManager.inspectionResolution != nil {
+                DialInputInspectorController.shared.show()
+                return true
+            }
+        #endif
         SettingsWindowManager.shared.show()
         return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
-        guard started else { return false }
-        SettingsWindowManager.shared.close()
-        return false
+        false
     }
 
     func applicationWillTerminate(_: Notification) {

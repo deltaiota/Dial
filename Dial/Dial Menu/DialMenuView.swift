@@ -22,6 +22,7 @@ nonisolated enum DialMenuLayout {
 final class DialMenuVisibilityState {
     var isPresented = false
     var buttonDown = false
+    var exitingMenu: ActionSelection?
     private(set) var selectorPosition = 0
     var hud: ActionHUD? {
         didSet {
@@ -49,10 +50,11 @@ struct DialMenuView: View {
     }
 
     var body: some View {
+        let selection = visibility.exitingMenu ?? router.selection
         DialMenuContentView(
-            actions: router.actions,
-            selectedIndex: router.selectedIndex,
-            selectionPosition: router.selectionPosition,
+            actions: selection.actions,
+            selectedIndex: selection.index,
+            selectionPosition: selection.position,
             selectorPosition: visibility.selectorPosition,
             rotationMode: rotationMode,
             adapterReadout: router.adapterReadout,

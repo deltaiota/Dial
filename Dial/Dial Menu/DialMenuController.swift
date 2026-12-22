@@ -13,6 +13,7 @@ final class DialMenuController {
     private var sizingObservationTask: Task<Void, Never>?
     private var transitionTask: Task<Void, Never>?
     private var idleTask: Task<Void, Never>?
+    private var selectionTask: Task<Void, Never>?
     private var idleDeadline = ContinuousClock.now
     private var anchor: CGPoint?
     private var positionedBrightnessDisplayID: CGDirectDisplayID?
@@ -58,22 +59,42 @@ final class DialMenuController {
         var isContentPresentedForTesting: Bool { visibility.isPresented }
         var panelFrameForTesting: CGRect? { panel?.frame }
         var hudForTesting: ActionHUD? { visibility.hud }
+        var exitingMenuForTesting: ActionSelection? { visibility.exitingMenu }
     #endif
 
     func buttonChanged(pressed: Bool) {
+        if pressed { cancelSelectionHUD() }
         guard visibility.buttonDown != pressed else { return }
         visibility.buttonDown = pressed
         guard visibility.hud != nil, panel?.isVisible == true else { return }
         if pressed {
             cancelDismissal()
-            transitionTask?.cancel()
-            visibility.isPresented = true
         } else {
             scheduleDismissal()
         }
     }
 
+    func scheduleSelectionHUD() {
+        cancelSelectionHUD()
+        guard let id = router.currentAction?.id else { return }
+        if visibility.hud != nil, panel?.isVisible == true { close() }
+        let delay = DialController.doubleTapInterval
+        selectionTask = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            guard !Task.isCancelled, let self else { return }
+            selectionTask = nil
+            guard let action = router.currentAction, action.id == id, !visibility.buttonDown else { return }
+            showHUD(.symbol(action.symbol, label: action.name))
+        }
+    }
+
+    func cancelSelectionHUD() {
+        selectionTask?.cancel()
+        selectionTask = nil
+    }
+
     func showHUD(_ hud: ActionHUD?) {
+        cancelSelectionHUD()
         guard !router.menuIsPresented else { return }
         guard let hud else {
             if visibility.hud != nil, panel?.isVisible == true { close() }
@@ -88,8 +109,12 @@ final class DialMenuController {
             scheduleDismissal()
             return
         }
-        visibility.hud = hud
         let panel = panel ?? makePanel()
+        if continuing, visibility.isPresented {
+            visibility.hud = hud
+        } else {
+            prepareContent(hud, in: panel)
+        }
         let displayID = hud.brightnessDisplayID
         if DialMenuGeometry.shouldPositionBrightnessHUD(
             on: displayID,
@@ -115,6 +140,7 @@ final class DialMenuController {
 
     @discardableResult
     func rotationContinued() -> Bool {
+        cancelSelectionHUD()
         guard visibility.isPresented, case .gauge = visibility.hud else { return false }
         scheduleDismissal()
         return true
@@ -140,6 +166,7 @@ final class DialMenuController {
     }
 
     func openMenu() {
+        cancelSelectionHUD()
         cancelDismissal()
         let panel = panel ?? makePanel()
         let target = targetPoint()
@@ -149,13 +176,28 @@ final class DialMenuController {
         } else {
             visibility.hud != nil && panel.isVisible && panel.screen?.frame.contains(target) == true
         }
-        visibility.hud = nil
+        if inPlace, visibility.isPresented {
+            visibility.hud = nil
+        } else {
+            prepareContent(nil, in: panel)
+        }
         if !inPlace {
             positionedBrightnessDisplayID = nil
             position(panel, around: target)
         }
         present(panel)
         cursorHider.start(tracking: panel, inset: DialMenuLayout.shadowPadding)
+    }
+
+    /// The panel is reused. Resolve the next symbol and ring before animating its entrance.
+    private func prepareContent(_ hud: ActionHUD?, in panel: NSPanel) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            visibility.exitingMenu = nil
+            visibility.hud = hud
+            panel.contentView?.layoutSubtreeIfNeeded()
+        }
     }
 
     private func present(_ panel: NSPanel) {
@@ -172,7 +214,14 @@ final class DialMenuController {
         }
     }
 
-    func close() {
+    func closeMenu(showing selection: ActionSelection) {
+        // Routing has already returned to the active tool. Keep the highlighted item until orderOut.
+        visibility.exitingMenu = selection
+        close()
+    }
+
+    private func close() {
+        cancelSelectionHUD()
         cursorHider.stop()
         cancelDismissal()
         transitionTask?.cancel()
@@ -181,16 +230,19 @@ final class DialMenuController {
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled else { return }
             self?.panel?.orderOut(nil)
+            self?.visibility.exitingMenu = nil
         }
     }
 
     func cancel() {
+        cancelSelectionHUD()
         visibility.buttonDown = false
         cursorHider.stop()
         cancelDismissal()
         transitionTask?.cancel()
         visibility.isPresented = false
         panel?.orderOut(nil)
+        visibility.exitingMenu = nil
         visibility.hud = nil
         anchor = nil
         positionedBrightnessDisplayID = nil

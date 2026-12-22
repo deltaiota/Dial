@@ -291,6 +291,7 @@ struct DialMenuVisibilityTests {
         defer { controller.stop() }
         controller.showHUD(.gauge(.volume(level: 0.64, muted: false)))
         let before = try #require(controller.panelFrameForTesting)
+        controller.setTestPresentationPoint(CGPoint(x: before.midX, y: before.midY))
         controller.buttonChanged(pressed: true)
         try await Task.sleep(for: .milliseconds(950))
         #expect(controller.isPanelVisibleForTesting)

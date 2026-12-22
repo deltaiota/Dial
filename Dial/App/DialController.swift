@@ -82,6 +82,10 @@ final class DialController {
         }
     }
 
+    static var doubleTapInterval: Duration {
+        .milliseconds(Int(Defaults[.gestureDoubleClickIntervalMilliseconds].rounded()))
+    }
+
     static func makeRecognizer(router: ActionRouter?) -> DialGestureRecognizer {
         let recognizer = DialGestureRecognizer()
         #if DEBUG
@@ -98,9 +102,7 @@ final class DialController {
         recognizer.configurationProvider = {
             .init(
                 pressHoldDelay: .milliseconds(Int(Defaults[.gesturePressDelayMilliseconds].rounded())),
-                doubleClickInterval: .milliseconds(
-                    Int(Defaults[.gestureDoubleClickIntervalMilliseconds].rounded())
-                )
+                doubleClickInterval: doubleTapInterval
             )
         }
         return recognizer

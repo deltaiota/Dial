@@ -39,6 +39,96 @@ struct ActionRouterTests {
         #expect(reopened.actions.map(\.id) == [SystemActionCatalog.mediaID])
     }
 
+    @Test func switchingIsImmediateButOnlyTheNewToolGetsAnIdlePreview() async throws {
+        let router = ActionRouter()
+        router.setHUDTesting(true)
+        let presentation = DialMenuController(router: router)
+        presentation.start()
+        defer { presentation.stop() }
+        let next = router.actions[1]
+        router.handle(.switchAction)
+        #expect(router.currentAction?.id == next.id)
+        #expect(!presentation.isPanelVisibleForTesting)
+        let deadline = ContinuousClock.now + DialController.doubleTapInterval + .seconds(1)
+        while !presentation.isContentPresentedForTesting, deadline > .now {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        guard case let .symbol(symbol, label) = presentation.hudForTesting else {
+            Issue.record("The single tap did not preview the new tool")
+            return
+        }
+        #expect(symbol == next.symbol && label == next.name)
+        #expect(presentation.isContentPresentedForTesting)
+    }
+
+    @Test func secondDownCancelsThePreviewEvenIfReleaseIsLate() async throws {
+        let router = ActionRouter()
+        router.setHUDTesting(true)
+        let presentation = DialMenuController(router: router)
+        presentation.start()
+        defer { presentation.stop() }
+        let recognizer = DialController.makeRecognizer(router: router)
+        recognizer.buttonChanged = { router.buttonChanged(pressed: $0) }
+        recognizer.handler = { router.handle($0) }
+        func button(_ down: Bool) {
+            recognizer.process(.init(buttonState: down ? .pressed : .released, rotationDelta: 0, timestamp: 0, bytes: Data()))
+        }
+        let original = router.currentAction?.id
+        button(true); button(false)
+        #expect(router.currentAction?.id != original && presentation.hudForTesting == nil)
+        button(true)
+        #expect(router.currentAction?.id == original && presentation.hudForTesting == nil)
+        try await Task.sleep(for: DialController.doubleTapInterval + .milliseconds(60))
+        #expect(!presentation.isPanelVisibleForTesting && presentation.hudForTesting == nil)
+        button(false)
+        #expect(router.menuIsPresented && presentation.hudForTesting == nil)
+        router.handle(.cancelled)
+    }
+
+    @Test func turningImmediatelyAfterATapDoesNotOverwriteTheGaugeWithAToolPreview() async throws {
+        Defaults[.globalHapticsEnabled] = false
+        let router = ActionRouter()
+        router.setHUDTesting(true)
+        let presentation = DialMenuController(router: router)
+        presentation.start()
+        defer { presentation.stop() }
+        router.handle(.switchAction)
+        router.handle(.rotation(delta: 7, velocity: 0))
+        try await Task.sleep(for: DialController.doubleTapInterval + .milliseconds(50))
+        guard case let .gauge(gauge) = presentation.hudForTesting, case .symbol(.sunMaxFill) = gauge.icon else {
+            Issue.record("Expected immediate brightness feedback to survive the double-tap interval")
+            return
+        }
+    }
+
+    @Test func oneShotCommandStaysOnScreenDuringExitButRestoresTheToolImmediately() async throws {
+        Defaults[.globalHapticsEnabled] = false
+        let router = ActionRouter()
+        router.setHUDTesting(true)
+        let presentation = DialMenuController(router: router)
+        presentation.start()
+        defer { presentation.stop() }
+        let original = router.currentAction?.id
+        router.handle(.menuBegan)
+        router.handle(.menuChanged(delta: -1))
+        let selected = router.selection
+        try #require(selected.current?.id == ActionRouter.commands.last?.id)
+        try await Task.sleep(for: .milliseconds(50))
+        router.handle(.menuCommitted)
+        #expect(!router.menuIsPresented && router.currentAction?.id == original)
+        let closing = try #require(presentation.exitingMenuForTesting)
+        #expect(closing.current?.id == selected.current?.id)
+        #expect(closing.position == selected.position && closing.actions.count == selected.actions.count)
+        #expect(!presentation.isContentPresentedForTesting && presentation.isPanelVisibleForTesting)
+        router.handle(.menuBegan)
+        #expect(presentation.exitingMenuForTesting == nil)
+        try await Task.sleep(for: .milliseconds(230))
+        #expect(presentation.isPanelVisibleForTesting && router.currentAction?.id == original)
+        router.handle(.menuDismissed)
+        try await Task.sleep(for: .milliseconds(230))
+        #expect(!presentation.isPanelVisibleForTesting && presentation.exitingMenuForTesting == nil)
+    }
+
     @Test func volumeGaugeSurvivesReadbackGapsAndDelayedInputButExpiresAfterStopping() async throws {
         Defaults[.globalHapticsEnabled] = false
         Defaults[.activeActionIDs] = [SystemActionCatalog.volumeID]

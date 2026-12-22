@@ -36,6 +36,8 @@ The menu always lists all available tools. Turn freely to browse, tap to select 
 
 Estimate rotation speed from HID timestamps, not the spacing between callbacks in a Bluetooth batch. Only the start of a free turn waits for a possible click. Continuous scrolling carries fractional pixels between frames and discards them on reversal or axis changes.
 
+A tap changes the active tool immediately. Only its idle HUD preview waits for the double-tap interval; a second press or live rotation supersedes it. Menu dismissal keeps the highlighted ring on screen during the exit animation even when the active tool is restored immediately.
+
 ### Debug prototype: instant commands
 
 With Debug Actions enabled, Undo and Save simulate menu-only commands without sending external input. Undo keeps the menu open for repeat taps; Save closes it. Neither replaces the current tool or enters the tap cycle. Keep one ring and readout alive across tool, center button and full button states so switching materials never resets the current rotation. This does not add a command API to adapters.

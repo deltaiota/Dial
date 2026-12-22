@@ -10,7 +10,7 @@ import TranslateKit
 final class ActionRouter {
     static let shared = ActionRouter()
 
-    private var selection = ActionSelection()
+    private(set) var selection = ActionSelection()
     var actions: [DialAction] { selection.actions }
     var selectedIndex: Int { selection.index }
     var selectionPosition: Int { selection.position }
@@ -180,13 +180,13 @@ final class ActionRouter {
             selection.advance()
             pauseForSelection()
             if self.currentAction?.id != currentAction.id { persistSelection() }
-            showSelection()
+            presentation?.scheduleSelectionHUD()
         case .restoreAction:
+            presentation?.cancelSelectionHUD()
             guard let previousTap else { return }
             self.previousTap = nil
             selection.restore(id: previousTap.action, position: previousTap.position)
             if !usesDebugActions { profiles.remember(previousTap.saved, for: activeApplicationBundleIdentifier) }
-            showSelection()
         case .holdArmed:
             guard let currentAction, currentAction.inputDescriptions.contains(where: { $0.input == .click }),
                   currentAction.keyboardConfiguration.map({ $0.press != nil }) ?? true else { return }
@@ -235,6 +235,7 @@ final class ActionRouter {
             if menuFeedback.shouldPulse(steps: delta, at: .now) { pulse() }
         case .menuCommitted, .menuDismissed:
             guard menuIsPresented else { return }
+            let closingSelection = selection
             var commit = interaction == .menuCommitted
             #if DEBUG
                 if isTestingHUD {
@@ -253,16 +254,11 @@ final class ActionRouter {
                 persistSelection()
                 pulse()
             }
-            presentation?.close()
+            presentation?.closeMenu(showing: closingSelection)
             applyFrontmostApplication()
         case .cancelled:
             cancelTurn(preserveGauge: false)
         }
-    }
-
-    private func showSelection() {
-        guard let currentAction else { return }
-        presentation?.showHUD(.symbol(currentAction.symbol, label: currentAction.name))
     }
 
     private func pulse() {

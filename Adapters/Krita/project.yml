@@ -21,8 +21,8 @@ packages:
   KritaAdapterCore:
     path: Packages/KritaAdapterCore
   Luminare:
-    url: https://github.com/MrKai77/Luminare
-    branch: main
+    url: https://github.com/KrLite/Luminare.git
+    branch: local
 targets:
   DialKritaAdapter:
     type: application

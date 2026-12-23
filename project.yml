@@ -28,8 +28,8 @@ packages:
     url: https://github.com/sindresorhus/LaunchAtLogin-Modern
     from: 1.1.0
   Luminare:
-    url: https://github.com/MrKai77/Luminare
-    branch: main
+    url: https://github.com/KrLite/Luminare.git
+    branch: local
   SFSafeSymbols:
     url: https://github.com/SFSafeSymbols/SFSafeSymbols
     from: 7.0.0

@@ -509,9 +509,9 @@
 /* Begin XCRemoteSwiftPackageReference section */
 		B91D558F56A2159EF361EE89 /* XCRemoteSwiftPackageReference "Luminare" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/MrKai77/Luminare";
+			repositoryURL = "https://github.com/KrLite/Luminare.git";
 			requirement = {
-				branch = main;
+				branch = local;
 				kind = branch;
 			};
 		};

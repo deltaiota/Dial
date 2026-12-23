@@ -79,7 +79,6 @@ struct AvailableActionPickerView: View {
 
     @Environment(\.luminareDismiss) private var dismiss
     @State private var searchText = ""
-    @FocusState private var isSearchFocused: Bool
 
     private static let translucentButtonSurfaceStyle: LuminareSurfaceStyle = {
         let fillStyle: LuminareFillStyle<AnyShapeStyle, AnyShapeStyle, AnyShapeStyle> = .init(
@@ -108,10 +107,8 @@ struct AvailableActionPickerView: View {
         let searching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let filteredProviders = searching ? AvailableActionPickerModel.filteredProviders(providers, query: searchText) : providers
         VStack(spacing: 0) {
-            TextField("Search actions…", text: $searchText)
-                .textFieldStyle(.plain)
-                .focused($isSearchFocused)
-                .padding(12)
+            LuminareSearchField("Search actions…", text: $searchText)
+                .luminareRoundingBehavior(top: true, bottom: false)
 
             Divider()
 
@@ -184,12 +181,7 @@ struct AvailableActionPickerView: View {
             }
         }
         .frame(width: 300, height: !searching && providers.isEmpty ? 88 : 300)
-        .onAppear {
-            searchText = ""
-            Task { @MainActor in
-                isSearchFocused = true
-            }
-        }
+        .onAppear { searchText = "" }
     }
 
     private func createShortcut() {

@@ -1,5 +1,5 @@
 {
-  "originHash" : "f9a1485c66820a279b4462cbb7e395daca883c37b98a12666a2bdbb4f4009dcf",
+  "originHash" : "fb4ec759ef194221bd78cde6b0a3063852ed3dbe11bc0541475044eebe633854",
   "pins" : [
     {
       "identity" : "applesiliconddc",
@@ -19,6 +19,15 @@
       }
     },
     {
+      "identity" : "haze",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MrKai77/Haze",
+      "state" : {
+        "branch" : "main",
+        "revision" : "103cc23fbe72fd7afba04b83d5b5cc791b54d7db"
+      }
+    },
+    {
       "identity" : "launchatlogin-modern",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sindresorhus/LaunchAtLogin-Modern",
@@ -30,10 +39,10 @@
     {
       "identity" : "luminare",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/MrKai77/Luminare",
+      "location" : "https://github.com/KrLite/Luminare.git",
       "state" : {
-        "branch" : "main",
-        "revision" : "d77be7db1f3db80e579ec6d85b2058b0dd1b968e"
+        "branch" : "local",
+        "revision" : "a88443c750ef70d9e1bb34e28136e1720316a681"
       }
     },
     {
@@ -68,8 +77,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/siteline/swiftui-introspect",
       "state" : {
-        "revision" : "807f73ce09a9b9723f12385e592b4e0aaebd3336",
-        "version" : "1.3.0"
+        "revision" : "093fd2b4a42386420d5015f9ad7ca0d3911113ab",
+        "version" : "1.6.0"
       }
     },
     {

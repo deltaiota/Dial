@@ -20,8 +20,8 @@ packages:
   ResolveAdapterCore:
     path: Packages/ResolveAdapterCore
   Luminare:
-    url: https://github.com/MrKai77/Luminare
-    branch: main
+    url: https://github.com/KrLite/Luminare.git
+    branch: local
 targets:
   DialResolveAdapter:
     type: application

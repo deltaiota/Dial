@@ -56,7 +56,76 @@ struct AdapterClientTests {
         await client.connect()
         #expect(client.state == .failed(failure.message))
         #expect(client.metadata == nil)
+        #expect(client.incompatibleProtocol)
         #expect(transport.didInvalidate)
+    }
+
+    @Test func explicitInvalidationClearsProtocolIncompatibility() async {
+        let failure = DialAdapterFailure(
+            code: "protocol-version",
+            message: "Incompatible Dial adapter version.",
+            isRecoverable: false
+        )
+        let client = AdapterClient(
+            id: "test.adapter",
+            transport: MockAdapterTransport(metadataResponse: .failure(failure))
+        )
+
+        await client.connect()
+        client.invalidate()
+
+        #expect(client.state == .idle)
+        #expect(!client.incompatibleProtocol)
+    }
+
+    @Test func registryRetryConnectsOnlyTheRequestedAdapterAndPublishesSuccess() async {
+        let failure = DialAdapterFailure(
+            code: "protocol-version",
+            message: "Incompatible Dial adapter version.",
+            isRecoverable: false
+        )
+        let retryTransport = MockAdapterTransport(metadataResponse: .failure(failure))
+        let unrelatedTransport = MockAdapterTransport()
+        let retryClient = AdapterClient(id: "retry.adapter", transport: retryTransport)
+        let unrelatedClient = AdapterClient(id: "unrelated.adapter", transport: unrelatedTransport)
+        let registry = AdapterRegistry(adapters: [retryClient, unrelatedClient])
+        var updateCount = 0
+        registry.didUpdate = { updateCount += 1 }
+
+        await retryClient.connect()
+        #expect(retryClient.incompatibleProtocol)
+        retryTransport.metadataResponse = .metadata(.init(
+            identifier: "retry.adapter",
+            name: "Retry Adapter",
+            version: "2.0",
+            actions: []
+        ))
+        await registry.retry(retryClient)
+
+        #expect(retryClient.state == .ready)
+        #expect(retryClient.metadata?.version == "2.0")
+        #expect(!retryClient.incompatibleProtocol)
+        #expect(retryTransport.requests.count == 2)
+        #expect(unrelatedTransport.requests.isEmpty)
+        #expect(updateCount == 1)
+    }
+
+    @Test func registryRetryDoesNotPublishAfterItsClientIsRemoved() async {
+        let transport = PausingAdapterTransport()
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let registry = AdapterRegistry(adapters: [client])
+        var updateCount = 0
+        registry.didUpdate = { updateCount += 1 }
+
+        let retry = Task { await registry.retry(client) }
+        await transport.waitForFirstMetadataRequest()
+        registry.stop()
+        transport.releaseFirstMetadata()
+        await retry.value
+
+        #expect(registry.adapters.isEmpty)
+        #expect(client.state == .idle)
+        #expect(updateCount == 0)
     }
 
     @Test func invalidMetadataResponseFailsConnection() async {
@@ -197,7 +266,7 @@ struct AdapterClientTests {
 
         let item = try #require(AdapterSettingsPresentation.items(adapters: [client]).first)
         #expect(item.client === client)
-        #expect(item.client.metadata == metadata)
+        #expect(item.client?.metadata == metadata)
     }
 
     @Test func adapterCommandMapsItsDismissalBehavior() async throws {
@@ -270,7 +339,7 @@ struct AdapterClientTests {
             .init(id: "beta.first", providerName: "Beta", transport: MockAdapterTransport())
         ])
 
-        #expect(items.map(\.client.id) == ["alpha.first", "beta.first", "beta.second"])
+        #expect(items.map(\.id.extensionID) == ["alpha.first", "beta.first", "beta.second"])
     }
 
     @Test func reconnectingTheSameExtensionReplacesTheDetailsTarget() {
@@ -284,7 +353,7 @@ struct AdapterClientTests {
 private final class MockAdapterTransport: AdapterTransport {
     var requests: [DialAdapterRequest] = []
     var didInvalidate = false
-    private let metadataResponse: DialAdapterResponse
+    var metadataResponse: DialAdapterResponse
     private var invalidationHandler: (@MainActor () -> Void)?
 
     init(

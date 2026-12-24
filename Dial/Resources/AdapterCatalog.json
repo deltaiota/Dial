@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "adapters": [
+    {
+      "id": "d.iota.Dial.CommonAdapter",
+      "name": "The Phonebook",
+      "developer": "deltaiota",
+      "summary": {
+        "en": "Count, undo, redo, zoom, switch tabs and turn pages.",
+        "zh-Hans": "计数、撤销与重做、缩放、切换标签页和翻页。"
+      },
+      "minimumMacOS": "15.0",
+      "protocolVersion": 11
+    },
+    {
+      "id": "d.iota.Dial.KritaAdapter",
+      "name": "Dial for Krita",
+      "developer": "deltaiota",
+      "summary": {
+        "en": "Pick colors, adjust brushes and rotate the canvas in Krita.",
+        "zh-Hans": "在 Krita 中选色、调节笔刷和旋转画布。"
+      },
+      "minimumMacOS": "15.0",
+      "protocolVersion": 11,
+      "bridge": "krita"
+    },
+    {
+      "id": "d.iota.Dial.ResolveAdapter",
+      "name": "Dial for DaVinci Resolve",
+      "developer": "deltaiota",
+      "summary": {
+        "en": "Move by frame or marker in DaVinci Resolve Studio 21.1 or later.",
+        "zh-Hans": "在 DaVinci Resolve Studio 21.1 或更高版本中逐帧或按标记浏览时间线。"
+      },
+      "minimumMacOS": "15.0",
+      "protocolVersion": 11,
+      "bridge": "resolve"
+    }
+  ]
+}

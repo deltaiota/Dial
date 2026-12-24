@@ -52,6 +52,12 @@ On Apple silicon, enable DDC/CI in an external monitor’s own settings. Adapter
 
 For **Adjust Under Cursor**, point at a writable slider before turning. Pause briefly before targeting another slider. Hold and turn for finer adjustments.
 
+## Install an Adapter
+
+In **Adapters → Discover**, select a product. **Download** appears when the catalog lists a compatible release. Unzip it and use **Install from File…** with the signed `.app`, not the ZIP or `.appex`. Dial verifies both signatures and copies the app to `~/Applications` without replacing existing files. Open the app once, then enable its extension under **Installed → Manage Adapters**. Source builds must use the same Apple signing team for Dial, the container, and the extension to use the installer. Third-party adapters are installed separately.
+
+The bundled catalog works offline. **Refresh Catalog** checks the official list for compatible downloads. Updates are not installed automatically. Replace the entire container app, never merge bundles. For Krita and Resolve, complete the bridge setup below.
+
 ## The Phonebook
 
 Run **DialCommonAdapter** in the workspace. Enable **The Phonebook** under **Adapters → Manage Adapters** and add actions under **Actions**. Counter uses a configurable increment and keeps its value while the extension stays connected. Hold and release to reset it. Zoom, Undo / Redo, Switch Tabs and Page Up / Down use the frontmost app’s standard shortcuts and require Accessibility access for Dial. No bridge is needed.

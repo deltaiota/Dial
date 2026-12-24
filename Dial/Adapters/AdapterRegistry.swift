@@ -19,7 +19,13 @@ final class AdapterRegistry {
     private var knownIdentities: [String: [AppExtensionIdentity]] = [:]
     private let logger = Logger(subsystem: "d.iota.Dial", category: "Adapters")
 
-    private init() {}
+    private convenience init() {
+        self.init(adapters: [])
+    }
+
+    init(adapters: [AdapterClient]) {
+        self.adapters = adapters
+    }
 
     func start() {
         guard legacyTask == nil, monitorTask == nil else { return }
@@ -31,6 +37,24 @@ final class AdapterRegistry {
         } else {
             startLegacyDiscovery()
         }
+    }
+
+    func retry(_ adapter: AdapterClient) async {
+        switch adapter.state {
+        case .idle, .failed:
+            break
+        case .connecting, .ready:
+            return
+        }
+        guard adapters.contains(where: { $0 === adapter }) else { return }
+
+        let generation = discoveryGeneration
+        await adapter.connect()
+
+        guard generation == discoveryGeneration,
+              adapters.contains(where: { $0 === adapter }),
+              adapter.state == .ready else { return }
+        didUpdate?()
     }
 
     func stop() {

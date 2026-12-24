@@ -1,6 +1,386 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Adapter catalog unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载适配器目录"
+          }
+        }
+      }
+    },
+    "An app already exists at this location. Nothing was replaced." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标位置已有应用，未替换任何文件。"
+          }
+        }
+      }
+    },
+    "Choose %@.app to install in ~/Applications." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 %@.app 并安装到 ~/Applications。"
+          }
+        }
+      }
+    },
+    "Choose the matching adapter app with its Dial extension." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择包含对应 Dial 扩展的适配器应用。"
+          }
+        }
+      }
+    },
+    "Couldn’t copy the adapter to ~/Applications." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将适配器复制到 ~/Applications。"
+          }
+        }
+      }
+    },
+    "Couldn’t open the adapter app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开适配器应用。"
+          }
+        }
+      }
+    },
+    "Couldn’t refresh the catalog. Showing the last available version." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法刷新目录，正在显示上次可用的内容。"
+          }
+        }
+      }
+    },
+    "Discover" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发现"
+          }
+        }
+      }
+    },
+    "Discover Adapters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发现适配器"
+          }
+        }
+      }
+    },
+    "Download available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可下载"
+          }
+        }
+      }
+    },
+    "Download" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载"
+          }
+        }
+      }
+    },
+    "Download Version %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载 %@ 版"
+          }
+        }
+      }
+    },
+    "Enable…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用…"
+          }
+        }
+      }
+    },
+    "Extension not active" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扩展未激活"
+          }
+        }
+      }
+    },
+    "Import DialKrita.zip in Krita and enable Dial Bridge. Test the connection in the adapter app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Krita 中导入 DialKrita.zip 并启用 Dial Bridge，然后在适配器应用中测试连接。"
+          }
+        }
+      }
+    },
+    "Incompatible" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不兼容"
+          }
+        }
+      }
+    },
+    "Incompatible Dial protocol" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与当前 Dial 协议不兼容"
+          }
+        }
+      }
+    },
+    "Install" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装"
+          }
+        }
+      }
+    },
+    "Install from File…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件安装…"
+          }
+        }
+      }
+    },
+    "Installed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装"
+          }
+        }
+      }
+    },
+    "No matching adapters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的适配器"
+          }
+        }
+      }
+    },
+    "No public download yet. You can install a signed copy of the adapter app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂未提供公开下载。你可以从本地安装已签名的适配器应用。"
+          }
+        }
+      }
+    },
+    "Open Adapter App" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开适配器应用"
+          }
+        }
+      }
+    },
+    "Open the adapter app once, then enable it in Manage Adapters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次打开适配器应用后，在“管理适配器”中启用扩展。"
+          }
+        }
+      }
+    },
+    "Refresh Catalog" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新目录"
+          }
+        }
+      }
+    },
+    "Refresh adapter catalog" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新适配器目录"
+          }
+        }
+      }
+    },
+    "Requires" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统要求"
+          }
+        }
+      }
+    },
+    "Search adapters…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索适配器…"
+          }
+        }
+      }
+    },
+    "Source Code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "源代码"
+          }
+        }
+      }
+    },
+    "Start the bridge in the adapter app and leave it open while using Resolve." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在适配器应用中启动桥接服务，使用 Resolve 期间保持该应用打开。"
+          }
+        }
+      }
+    },
+    "The adapter and Dial use different protocol versions. Install compatible versions of both." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适配器与 Dial 的协议版本不同。请安装互相兼容的版本。"
+          }
+        }
+      }
+    },
+    "The adapter and its extension must be signed by Dial’s developer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适配器应用及其扩展必须由 Dial 的开发者签名。"
+          }
+        }
+      }
+    },
+    "This adapter needs an update to work with this version of Dial." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此适配器需要更新才能与当前版本的 Dial 配合使用。"
+          }
+        }
+      }
+    },
+    "This adapter requires macOS %@ or later." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此适配器需要 macOS %@ 或更高版本。"
+          }
+        }
+      }
+    },
+    "Unzip the download, then select the adapter app to install it in ~/Applications." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解压下载的文件，选择适配器应用并将它安装到 ~/Applications。"
+          }
+        }
+      }
+    },
+    "Update Dial before installing this adapter." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先更新 Dial，再安装此适配器。"
+          }
+        }
+      }
+    },
+    "Update available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有可用更新"
+          }
+        }
+      }
+    },
+    "macOS %@+" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS %@ 或更高版本"
+          }
+        }
+      }
+    },
     "Spatial Preview" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "空间预览" } } } },
     "Stylus" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手写笔" } } } },
     "Drag to position the dial. Scroll to rotate." : {

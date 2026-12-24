@@ -16,36 +16,66 @@ nonisolated enum AdapterApplicationScope: Equatable {
 }
 
 struct AdapterDetailsView: View {
-    let adapter: AdapterClient
+    let item: AdapterListItem
     @Binding var isPresented: Bool
+    let installed: () -> Void
+    @Environment(\.locale) private var locale
+    @State private var isInstalling = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemSymbol: adapter.metadata?.symbol ?? .puzzlepieceExtensionFill)
+                Image(systemSymbol: item.symbol)
                     .font(.title2)
-                Text(verbatim: adapter.providerName)
+                Text(verbatim: item.entry?.name ?? item.name)
                     .font(.headline)
                 Spacer()
-                if let version = adapter.metadata?.version {
+                if let version = item.container?.version ?? item.client?.metadata?.version ?? item.entry?.release?.version {
                     Text("Version \(version)").foregroundStyle(.secondary)
                 }
             }
             .padding(16)
             Divider()
             LuminareForm {
-                if let metadata = adapter.metadata {
-                    if let description = metadata.description {
-                        Text(verbatim: description)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                let metadata = item.client?.metadata
+                if let description = metadata?.description ?? item.entry?.localizedSummary(locale: locale) {
+                    Text(verbatim: description)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if let adapter = item.client, adapter.state != .ready {
+                    if adapter.incompatibleProtocol {
+                        Text("The adapter and Dial use different protocol versions. Install compatible versions of both.")
+                    } else {
+                        Text(verbatim: AdapterSettingsPresentation.status(adapter))
+                        if adapter.state != .connecting {
+                            LuminareSection {
+                                Button("Retry") { Task { await AdapterRegistry.shared.retry(adapter) } }
+                            }
+                        }
                     }
+                }
+                if let entry = item.entry {
+                    AdapterSetupView(entry: entry, item: item, isInstalling: $isInstalling) {
+                        isPresented = false
+                        installed()
+                    }
+                }
+                if item.entry != nil || metadata != nil {
                     LuminareSection {
-                        if let developer = metadata.developer, !developer.isEmpty {
+                        if let developer = metadata?.developer ?? item.entry?.developer, !developer.isEmpty {
                             LuminareCompose("Developer") { Text(verbatim: developer) }
                         }
-                        applications(AdapterApplicationScope(metadata.applicationCompatibility))
+                        if let metadata {
+                            applications(AdapterApplicationScope(metadata.applicationCompatibility))
+                        }
+                        if let entry = item.entry {
+                            LuminareCompose("Requires") { Text("macOS \(entry.minimumMacOS)+") }
+                            Link("Source Code", destination: entry.website)
+                        }
                     }
+                }
+                if let metadata {
                     if !metadata.actions.isEmpty {
                         LuminareSection("Supported Actions") {
                             ForEach(metadata.actions) { action in
@@ -68,12 +98,11 @@ struct AdapterDetailsView: View {
                             }
                         }
                     }
-                } else {
-                    Text(verbatim: AdapterSettingsPresentation.status(adapter))
                 }
             }
             Divider()
             Button(TK.Action.done) { isPresented = false }
+                .disabled(isInstalling)
                 .buttonStyle(.luminare(overrideUseMainStyle: true))
                 .keyboardShortcut(.defaultAction)
                 .luminareCornerRadius(8)
@@ -81,7 +110,7 @@ struct AdapterDetailsView: View {
                 .padding(16)
         }
         .frame(width: 440, height: 460)
-        .onExitCommand { isPresented = false }
+        .onExitCommand { if !isInstalling { isPresented = false } }
     }
 
     @ViewBuilder

@@ -17,6 +17,7 @@ final class AdapterClient: Identifiable {
     private(set) var state: State = .idle
     private(set) var metadata: DialAdapterMetadata?
     private(set) var latestOutput: DialAdapterOutput?
+    private(set) var incompatibleProtocol = false
 
     private let transport: any AdapterTransport
     private var lifecycleGeneration: UInt = 0
@@ -42,6 +43,7 @@ final class AdapterClient: Identifiable {
 
         let generation = lifecycleGeneration
         connectionAttemptGeneration = generation
+        incompatibleProtocol = false
         state = .connecting
         defer { finishConnectionAttempt(generation: generation) }
 
@@ -57,6 +59,7 @@ final class AdapterClient: Identifiable {
                 self.metadata = metadata
                 state = .ready
             case let .failure(failure):
+                incompatibleProtocol = failure.code == "protocol-version"
                 throw AdapterHostError.remote(failure.message)
             default:
                 throw AdapterHostError.invalidResponse
@@ -121,6 +124,7 @@ final class AdapterClient: Identifiable {
         transport.invalidate()
         metadata = nil
         latestOutput = nil
+        incompatibleProtocol = false
         state = .idle
     }
 

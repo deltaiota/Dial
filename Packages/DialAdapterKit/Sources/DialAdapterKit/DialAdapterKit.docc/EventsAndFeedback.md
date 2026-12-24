@@ -13,16 +13,19 @@ Handle every ``DialAdapterRequest`` deliberately:
 | ``DialAdapterRequest/metadata(protocolVersion:)`` | Return ``DialAdapterResponse/metadata(_:)``. When using ``DialAdapterService``, the handler only receives a compatible metadata request. |
 | ``DialAdapterRequest/ping`` | Return ``DialAdapterResponse/pong`` without changing session state. |
 | ``DialAdapterRequest/beginSession(_:)`` | Clear stale state, validate the target and action, save the session, then return ``DialAdapterResponse/acknowledged``. |
+| ``DialAdapterRequest/executeCommand(_:)`` | Validate and execute the one-shot command. Return ``DialAdapterResponse/handled(_:)``, `acknowledged`, or a failure without replacing the active tool session. |
 | ``DialAdapterRequest/handle(_:)`` | Require an active session. Return ``DialAdapterResponse/handled(_:)`` when there is output, or `acknowledged` when the event intentionally has no output. |
 | ``DialAdapterRequest/endSession`` | Release target resources, clear all state, and acknowledge. Make repeated cleanup harmless. |
 
-A session identifies the frontmost target at the moment Dial starts the action: bundle identifier, process identifier, optional application version, action identifier, and normalized configuration. Validate the action ID and any target constraints in `beginSession`. If a target process is required, validate its PID again when communicating with it because processes and frontmost applications can change.
+A session identifies the frontmost target when Dial starts a tool or executes a command: bundle identifier, process identifier, optional application version, action identifier, and normalized configuration. Validate the action ID and any target constraints in `beginSession` and `executeCommand`. If a target process is required, validate its PID again when communicating with it because processes and frontmost applications can change. Command execution is independent of the active tool session; do not install its payload as the current session or clear existing interaction state.
 
 Dial awaits adapter operations in order for an active action. A handler actor also prevents data races, but actor methods are reentrant across `await`; don't leave partially updated state around an asynchronous target call. The extension can be terminated and recreated, so don't depend on process-global state for durable settings.
 
 Changing actions or ending the active action sends `endSession`. Cancellation sends a ``DialAdapterEvent/cancelled(timestamp:)`` event first and then ends the session. Treat `cancelled` as a chance to undo or stop an in-progress operation, and still perform final cleanup on `endSession`. ``DialAdapterEvent/interactionEnded(timestamp:)`` ends the current physical gesture, not the adapter session; it is useful for committing a batch or stopping shuttle-like behavior.
 
 ## Interpret events
+
+Dial sends `interactionEnded` after a pause in free rotation or on release of a held turn. A pause while the button is down does not end the turn. For contextual tools, resolve one target on the first rotation, verify it before every write, and stop if it changes. Resolve again only after the boundary. Keep longer-lived choices, such as the selected brush parameter, until the session ends.
 
 ``DialAdapterEvent/rotation(delta:velocity:isPressed:timestamp:)`` carries a signed delta, current velocity, whether the dial is held, and a monotonic uptime timestamp. Use the full delta rather than only its sign: stepped and coalesced delivery can produce magnitudes greater than one. Don't interpret the timestamp as wall-clock time.
 

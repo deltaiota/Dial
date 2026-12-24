@@ -33,6 +33,8 @@ class FakeTimeline:
         self.markers = {} if markers is None else markers
         self.set_calls = []
         self.set_result = True
+        self.add_marker_calls = []
+        self.add_marker_result = True
         self.readback_override = None
 
     def GetSettings(self):
@@ -60,6 +62,12 @@ class FakeTimeline:
 
     def GetMarkers(self):
         return self.markers
+
+    def AddMarker(self, frame, color, name, note, duration, custom_data):
+        self.add_marker_calls.append((frame, color, name, note, duration, custom_data))
+        if self.add_marker_result:
+            self.markers[frame] = {"name": name}
+        return self.add_marker_result
 
 
 class FakeProject:
@@ -130,6 +138,31 @@ class TimelineTests(unittest.TestCase):
             },
         )
         self.assertEqual(timeline.set_calls, [])
+
+    def test_add_marker_writes_current_relative_frame_and_returns_updated_snapshot(self):
+        timeline = FakeTimeline(
+            current_timecode="01:00:00:05",
+            markers={0: {"name": "In"}},
+        )
+
+        result = self.run_execute(timeline, "addMarker")
+
+        self.assertEqual(timeline.add_marker_calls, [(5, "Blue", "Dial", "", 1, "")])
+        self.assertEqual(result["timecode"], "01:00:00:05")
+        self.assertEqual(result["markerName"], "Dial")
+        self.assertEqual(result["markers"], [0.0, 5 / 99])
+        self.assertTrue(result["moved"])
+        self.assertEqual(timeline.set_calls, [])
+
+    def test_add_marker_failure_is_reported_without_retry(self):
+        timeline = FakeTimeline(current_timecode="01:00:00:05")
+        timeline.add_marker_result = False
+
+        with self.assertRaises(TimelineError) as caught:
+            self.run_execute(timeline, "addMarker")
+
+        self.assertEqual(str(caught.exception), "markerFailed")
+        self.assertEqual(timeline.add_marker_calls, [(5, "Blue", "Dial", "", 1, "")])
 
     def test_frame_move_writes_native_timecode_and_reads_it_back(self):
         timeline = FakeTimeline(

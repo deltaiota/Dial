@@ -17,6 +17,7 @@ public actor CommonAdapterHandler: DialAdapterHandler {
         case .metadata: return .metadata(Self.metadata)
         case .ping: return .pong
         case let .beginSession(details): return begin(details)
+        case let .executeCommand(details): return executeCommand(details)
         case .endSession, .handle(.cancelled):
             session = nil
             return .acknowledged
@@ -27,6 +28,13 @@ public actor CommonAdapterHandler: DialAdapterHandler {
             case let .shortcut(shortcut): return shortcut.handle(event)
             }
         }
+    }
+
+    private func executeCommand(_ details: DialAdapterSession) -> DialAdapterResponse {
+        guard let command = Self.commands.first(where: { $0.action.id == details.actionID }) else {
+            return failure("unknown-command", "This command is unavailable.")
+        }
+        return .handled(command.output)
     }
 
     private func begin(_ details: DialAdapterSession) -> DialAdapterResponse {

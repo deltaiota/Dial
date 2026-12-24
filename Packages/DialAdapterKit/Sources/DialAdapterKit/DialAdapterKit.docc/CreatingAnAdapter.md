@@ -82,7 +82,9 @@ Renaming an identifier during development creates a new extension or action iden
 
 ## Describe actions and compatibility
 
-Return ``DialAdapterMetadata`` for the metadata request. Metadata needs at least one ``DialAdapterAction`` to expose actions in Dial. Each action needs a stable identifier, localized name, SFSafeSymbols symbol, and one or more uniquely identified ``DialActionInputDescription`` values. Input descriptions tell people exactly what turning, clicking, pressing, or press-turning does.
+Return ``DialAdapterMetadata`` for the metadata request. Metadata needs at least one ``DialAdapterAction`` to expose actions in Dial. Each action needs a stable identifier, localized name, and SFSafeSymbols symbol. Tool actions also need one or more uniquely identified ``DialActionInputDescription`` values that tell people exactly what turning, clicking, pressing, or press-turning does.
+
+Create one-shot actions with ``DialAdapterAction/command(id:name:symbol:description:configuration:commandDismissal:)``. Commands do not open a tool session or require input descriptions and rotation details. The default dismissal closes the menu after a successful command; pass ``DialAdapterCommandDismissal/keepOpen`` for commands people commonly repeat. Handle ``DialAdapterRequest/executeCommand(_:)`` using its session-shaped target and normalized configuration payload without replacing any active tool session.
 
 Set `developer` to the person or organization that publishes the adapter. Dial shows this optional credit in adapter details alongside the version, description, supported applications and actions. It is not a code signing identity.
 
@@ -94,7 +96,7 @@ Choose a rotation mode based on the operation:
 - ``DialAdapterRotationMode/stepped`` converts rotation into integral step deltas in the host.
 - ``DialAdapterRotationMode/coalesced`` keeps continuous behavior while merging queued, same-direction rotation events.
 
-Describe the command with `.click`. The host sends it on release after a stationary hold. Taps and double taps are reserved for tool selection and the menu. ``DialClickPolicy`` remains in the wire format for compatibility; it no longer changes physical gesture recognition. Do not require double-click events.
+For a tool action, describe a stationary hold operation with `.click`. The host sends it on release. Taps and double taps are reserved for tool selection and the menu. ``DialClickPolicy`` remains in the wire format for compatibility; it no longer changes physical gesture recognition. Do not require double-click events. One-shot command actions use the command factory instead of a click input description.
 
 ## Add settings and localization
 

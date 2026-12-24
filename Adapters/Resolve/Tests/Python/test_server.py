@@ -26,7 +26,8 @@ class ServerTests(unittest.TestCase):
         for raw in [b"[]", b"invalid", b'{"version":true,"op":"status"}',
                     b'{"version":1,"op":"status","delta":1}', b'{"version":1,"op":"move"}',
                     b'{"version":1,"op":"marker","delta":false}', b'{"version":1,"op":"move","delta":1000001}',
-                    b'{"version":1,"op":"move","delta":0}', b'{"version":1,"op":"unknown","delta":1}']:
+                    b'{"version":1,"op":"addMarker","delta":0}', b'{"version":1,"op":"move","delta":0}',
+                    b'{"version":1,"op":"unknown","delta":1}']:
             with self.subTest(raw=raw):
                 self.assertEqual(server.dispatch(raw, connect), {"ok": False, "error": "invalidRequest"})
         connect.assert_not_called()
@@ -34,6 +35,12 @@ class ServerTests(unittest.TestCase):
     def test_valid_command_reports_disconnected_resolve(self):
         result = server.dispatch(b'{"version":1,"op":"status"}', lambda: None)
         self.assertEqual(result, {"ok": False, "error": "offline"})
+
+    def test_add_marker_is_forwarded_without_a_delta(self):
+        with patch.object(server, "execute", return_value={"ok": True}) as execute:
+            result = server.dispatch(b'{"version":1,"op":"addMarker"}', lambda: 42)
+            self.assertEqual(result, {"ok": True})
+            execute.assert_called_once_with(42, "addMarker", 0)
 
     def test_disconnect_during_marker_seek_never_replays_it(self):
         with patch.object(server, "execute", side_effect=RuntimeError("closed")) as execute:

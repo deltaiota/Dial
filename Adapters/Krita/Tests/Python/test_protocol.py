@@ -15,6 +15,17 @@ from dial_krita.krita_api import KritaOperationError
 from dial_krita.protocol import RequestHandler
 
 
+def context_mappings():
+    return {
+        "brush": {"normal": "size", "held": "opacity"},
+        "dynamicBrush": {"normal": "size", "held": "fine"},
+        "multibrush": {"normal": "flow", "held": "fine"},
+        "fill": {"normal": "opacity", "held": "size"},
+        "gradient": {"normal": "opacity", "held": "fine"},
+        "zoom": {"normal": "zoom", "held": "rotation"},
+    }
+
+
 class FakeFacade:
     def __init__(self):
         self.calls = []
@@ -44,9 +55,12 @@ class FakeFacade:
         self.calls.append(("brushParameter", parameter, delta, fine))
         return {"size": 12.25, "opacity": 0.75, "flow": 0.5}[parameter]
 
-    def contextual_tool(self, token, delta, fine):
-        self.calls.append(("contextTool", token, delta, fine))
-        return "a" * 32, "zoom", 1.5
+    def contextual_tool(self, token, mappings, delta, held):
+        self.calls.append(("contextTool", token, mappings, delta, held))
+        parameter = mappings["zoom"]["held" if held else "normal"]
+        if parameter == "rotation":
+            return "a" * 32, "zoom", parameter, -12.0, -15.0
+        return "a" * 32, "zoom", parameter, 1.5, None
 
     def canvas_rotation(self, delta, fine):
         self.calls.append(("canvasRotation", delta, fine))
@@ -83,16 +97,42 @@ class RequestHandlerTests(unittest.TestCase):
             self.assertFalse(response["ok"])
             self.assertEqual(response["error"], "pid is required")
 
-    def test_context_requires_valid_input_before_resolving_a_tool(self):
-        request = dict(version=1, op="contextTool", pid=123, delta=3, fine=False)
-        for invalid in [dict(pid=999), dict(token=None), dict(token=""), dict(delta=0),
-                        dict(delta=True), dict(fine=1), dict(parameter="size")]:
+    def test_context_requires_valid_mappings_before_resolving_a_tool(self):
+        mappings = context_mappings()
+        request = dict(
+            version=1, op="contextTool", pid=123, delta=3,
+            fine=False, mappings=mappings,
+        )
+        invalid_mappings = [
+            None,
+            {},
+            {**mappings, "brush": {"normal": "fine", "held": "size"}},
+            {**mappings, "zoom": {"normal": "zoom", "held": "spacing"}},
+            {**mappings, "fill": {"normal": "opacity"}},
+        ]
+        invalid_requests = [
+            dict(pid=999), dict(token=None), dict(token=""), dict(delta=0),
+            dict(delta=True), dict(fine=1), dict(parameter="size"),
+            *(dict(mappings=value) for value in invalid_mappings),
+        ]
+        for invalid in invalid_requests:
             self.assertFalse(self.send({**request, **invalid})["ok"])
         self.assertEqual(self.facade.calls, [])
+
         reply = self.send(request)
-        self.assertEqual(reply, dict(ok=True, pid=123, parameter="zoom", token="a" * 32, value=1.5, unit="scale"))
-        self.send({**request, "token": reply["token"], "fine": True})
-        self.assertEqual(self.facade.calls, [("contextTool", None, 3, False), ("contextTool", "a" * 32, 3, True)])
+        self.assertEqual(reply, dict(
+            ok=True, pid=123, tool="zoom", parameter="zoom",
+            token="a" * 32, value=1.5, unit="scale",
+        ))
+        held_reply = self.send({**request, "token": reply["token"], "fine": True})
+        self.assertEqual(held_reply, dict(
+            ok=True, pid=123, tool="zoom", parameter="rotation",
+            token="a" * 32, value=-12.0, previous=-15.0, unit="degrees",
+        ))
+        self.assertEqual(self.facade.calls, [
+            ("contextTool", None, mappings, 3, False),
+            ("contextTool", "a" * 32, mappings, 3, True),
+        ])
 
     def test_wrong_pid_cannot_read_or_write(self):
         requests = [

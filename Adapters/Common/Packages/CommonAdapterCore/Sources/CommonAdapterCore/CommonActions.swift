@@ -7,6 +7,11 @@ extension CommonAdapterHandler {
     static let counterID = "counter.value"
     static let incrementID = "increment"
 
+    struct Command: Sendable {
+        let action: DialAdapterAction
+        let output: DialAdapterOutput
+    }
+
     struct Shortcut: Sendable {
         let action: DialAdapterAction
         let forward: DialAdapterOutput
@@ -33,6 +38,33 @@ extension CommonAdapterHandler {
             hostAction: .keyChord(keyCode: UInt16(keyCode), modifiers: modifiers.rawValue),
             feedback: .symbol,
             symbolOverride: symbol
+        )
+    }
+
+    private static func command(
+        _ id: String,
+        _ name: String.LocalizationValue,
+        _ symbol: SFSymbol,
+        _ description: String.LocalizationValue,
+        keyCode: Int,
+        modifiers: DialKeyModifiers,
+        dismissal: DialAdapterCommandDismissal = .dismiss
+    ) -> Command {
+        let localizedName = String(localized: name, bundle: .module)
+        return .init(
+            action: .command(
+                id: id,
+                name: localizedName,
+                symbol: symbol,
+                description: String(localized: description, bundle: .module),
+                commandDismissal: dismissal
+            ),
+            output: .init(
+                haptic: .confirmation,
+                hostAction: .keyChord(keyCode: UInt16(keyCode), modifiers: modifiers.rawValue),
+                feedback: .symbol,
+                symbolOverride: .init(name: localizedName, symbol: symbol)
+            )
         )
     }
 
@@ -70,6 +102,61 @@ extension CommonAdapterHandler {
             rotationMode: .stepped
         )
     }
+
+    static let commands: [Command] = [
+        command(
+            "edit.undo",
+            "Undo",
+            .arrowUturnBackward,
+            "Undo the last change.",
+            keyCode: kVK_ANSI_Z,
+            modifiers: .command,
+            dismissal: .keepOpen
+        ),
+        command(
+            "edit.redo",
+            "Redo",
+            .arrowUturnForward,
+            "Redo the last change.",
+            keyCode: kVK_ANSI_Z,
+            modifiers: [.shift, .command],
+            dismissal: .keepOpen
+        ),
+        command(
+            "file.save",
+            "Save",
+            .squareAndArrowDown,
+            "Save the current document.",
+            keyCode: kVK_ANSI_S,
+            modifiers: .command
+        ),
+        command(
+            "view.zoom-in",
+            "Zoom In",
+            .plusMagnifyingglass,
+            "Zoom in.",
+            keyCode: kVK_ANSI_Equal,
+            modifiers: .command,
+            dismissal: .keepOpen
+        ),
+        command(
+            "view.zoom-out",
+            "Zoom Out",
+            .minusMagnifyingglass,
+            "Zoom out.",
+            keyCode: kVK_ANSI_Minus,
+            modifiers: .command,
+            dismissal: .keepOpen
+        ),
+        command(
+            "system.screenshot",
+            "Screenshot",
+            .cameraViewfinder,
+            "Open the screenshot controls.",
+            keyCode: kVK_ANSI_5,
+            modifiers: [.shift, .command]
+        )
+    ]
 
     static let shortcuts: [Shortcut] = [
         .init(
@@ -131,7 +218,7 @@ extension CommonAdapterHandler {
         version: "0.1.0",
         developer: "deltaiota",
         symbol: .bookClosed,
-        description: String(localized: "Count, zoom, undo and redo, switch tabs, or turn pages.", bundle: .module),
+        description: String(localized: "Count, edit, save, navigate, or capture the screen.", bundle: .module),
         actions: [
             action(
                 counterID,
@@ -149,6 +236,6 @@ extension CommonAdapterHandler {
                     )
                 ]
             )
-        ] + shortcuts.map(\.action)
+        ] + shortcuts.map(\.action) + commands.map(\.action)
     )
 }

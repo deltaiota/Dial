@@ -25,6 +25,24 @@ struct CounterAdapterHandlerTests {
         #expect(output.haptic == .confirmation)
     }
 
+    @Test func commandsAreRejectedWithoutReplacingTheActiveToolSession() async throws {
+        let handler = CounterAdapterHandler()
+        _ = await handler.handle(session(increment: 3))
+        _ = await handler.handle(turn(2))
+
+        let command = DialAdapterRequest.executeCommand(.init(
+            targetBundleIdentifier: "com.example.AnyApp",
+            targetProcessIdentifier: 42,
+            targetApplicationVersion: nil,
+            actionID: "counter.command",
+            configuration: [:]
+        ))
+        #expect(await handler.handle(command).failureCode == "unknown-command")
+
+        let output = try #require(await handler.handle(turn(1)).output)
+        #expect(output.displayValue == "9")
+    }
+
     @Test func sessionsDoNotLeakStateAndEndedSessionsRejectInput() async throws {
         let handler = CounterAdapterHandler()
         _ = await handler.handle(session(increment: 3))

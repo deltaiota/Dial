@@ -11,6 +11,26 @@
         }
       }
     },
+    "Add a marker at the current timeline position." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在当前时间线位置添加标记。"
+          }
+        }
+      }
+    },
+    "Add Timeline Marker" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加时间线标记"
+          }
+        }
+      }
+    },
     "Cannot read this timeline’s timecode." : {
       "localizations" : {
         "zh-Hans" : {
@@ -147,6 +167,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resolve"
+          }
+        }
+      }
+    },
+    "Resolve could not add a timeline marker." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve 无法添加时间线标记。"
           }
         }
       }

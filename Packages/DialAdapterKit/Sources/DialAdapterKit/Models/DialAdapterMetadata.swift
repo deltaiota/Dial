@@ -107,6 +107,11 @@ public enum DialAdapterRotationMode: String, Codable, Sendable {
     case coalesced
 }
 
+public enum DialAdapterCommandDismissal: String, Codable, Hashable, Sendable {
+    case keepOpen
+    case dismiss
+}
+
 public enum DialActionInput: String, CaseIterable, Codable, Hashable, Sendable {
     case generic = "input"
     case rotate
@@ -166,6 +171,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
     public let clickPolicy: DialClickPolicy
     public let configuration: [DialAdapterConfigurationField]
     public let rotationMode: DialAdapterRotationMode
+    public let commandDismissal: DialAdapterCommandDismissal?
 
     public init(
         id: String,
@@ -175,12 +181,16 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         description: String? = nil,
         clickPolicy: DialClickPolicy = .singleOnly,
         configuration: [DialAdapterConfigurationField] = [],
-        rotationMode: DialAdapterRotationMode = .continuous
+        rotationMode: DialAdapterRotationMode = .continuous,
+        commandDismissal: DialAdapterCommandDismissal? = nil
     ) {
         self.id = id
         self.name = name
         self.symbolName = symbol.rawValue
-        precondition(!inputDescriptions.isEmpty, "Adapter actions must describe at least one input.")
+        precondition(
+            commandDismissal != nil || !inputDescriptions.isEmpty,
+            "Adapter tool actions must describe at least one input."
+        )
         precondition(
             Set(inputDescriptions.map(\.id)).count == inputDescriptions.count,
             "Adapter action input description IDs must be unique."
@@ -190,6 +200,26 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         self.clickPolicy = clickPolicy
         self.configuration = configuration
         self.rotationMode = rotationMode
+        self.commandDismissal = commandDismissal
+    }
+
+    public static func command(
+        id: String,
+        name: String,
+        symbol: SFSymbol,
+        description: String? = nil,
+        configuration: [DialAdapterConfigurationField] = [],
+        commandDismissal: DialAdapterCommandDismissal = .dismiss
+    ) -> Self {
+        .init(
+            id: id,
+            name: name,
+            symbol: symbol,
+            inputDescriptions: [],
+            description: description,
+            configuration: configuration,
+            commandDismissal: commandDismissal
+        )
     }
 
     public var symbol: SFSymbol {
@@ -201,14 +231,18 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         self.id = try container.decode(String.self, forKey: .id)
         self.name = try container.decode(String.self, forKey: .name)
         self.symbolName = try container.decode(String.self, forKey: .symbolName)
+        self.commandDismissal = try container.decodeIfPresent(
+            DialAdapterCommandDismissal.self,
+            forKey: .commandDismissal
+        )
         self.inputDescriptions = try container.decode([DialActionInputDescription].self, forKey: .inputDescriptions)
-        guard !inputDescriptions.isEmpty,
+        guard commandDismissal != nil || !inputDescriptions.isEmpty,
               Set(inputDescriptions.map(\.id)).count == inputDescriptions.count
         else {
             throw DecodingError.dataCorruptedError(
                 forKey: .inputDescriptions,
                 in: container,
-                debugDescription: "Adapter actions must provide uniquely identified input descriptions."
+                debugDescription: "Adapter actions must provide valid, uniquely identified input descriptions."
             )
         }
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
@@ -233,6 +267,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         try container.encode(clickPolicy, forKey: .clickPolicy)
         try container.encode(configuration, forKey: .configuration)
         try container.encode(rotationMode, forKey: .rotationMode)
+        try container.encodeIfPresent(commandDismissal, forKey: .commandDismissal)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -244,6 +279,7 @@ public struct DialAdapterAction: Codable, Equatable, Identifiable, Sendable {
         case clickPolicy
         case configuration
         case rotationMode
+        case commandDismissal
     }
 }
 

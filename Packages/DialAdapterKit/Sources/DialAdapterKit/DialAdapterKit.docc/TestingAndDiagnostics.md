@@ -71,7 +71,7 @@ A discovered extension then connects and must return ``DialAdapterResponse/metad
 - Use ``DialAdapterService`` to configure and resume the XPC connection.
 - Return metadata, not an acknowledgement, for the metadata request.
 - Build the extension and Dial against compatible DialAdapterKit protocol versions. The service rejects an exact version mismatch before calling the handler.
-- Empty metadata can connect successfully but exposes no actions. Each declared action must have at least one uniquely identified input description.
+- Empty metadata can connect successfully but exposes no actions. Each tool action must have at least one uniquely identified input description; command actions created with `.command` do not need input descriptions.
 - Read the failure shown in the Adapters row and the discovery log before changing signing or identifiers.
 
 ### An existing action says unavailable

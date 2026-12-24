@@ -35,6 +35,7 @@ Start from the copyable `Templates/Adapter` project. It contains a working stepp
 - ``DialActionInput``
 - ``DialClickPolicy``
 - ``DialAdapterRotationMode``
+- ``DialAdapterCommandDismissal``
 - ``DialAdapterApplicationCompatibility``
 - ``DialAdapterConfigurationField``
 - ``DialAdapterConfigurationValue``

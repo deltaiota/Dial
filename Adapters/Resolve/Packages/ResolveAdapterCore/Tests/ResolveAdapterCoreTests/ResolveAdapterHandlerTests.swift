@@ -36,20 +36,34 @@ private enum TestFailure: Error {
 struct ResolveAdapterHandlerTests {
     private static let bundleIdentifier = "com.blackmagic-design.DaVinciResolve"
 
+    private func target(
+        bundleIdentifier: String = Self.bundleIdentifier,
+        processIdentifier: Int32 = 42,
+        actionID: String = "resolve.timeline",
+        framesPerStep: Double? = nil
+    ) -> DialAdapterSession {
+        let configuration = framesPerStep.map { ["framesPerStep": DialAdapterConfigurationValue.number($0)] } ?? [:]
+        return .init(
+            targetBundleIdentifier: bundleIdentifier,
+            targetProcessIdentifier: processIdentifier,
+            targetApplicationVersion: "21.1",
+            actionID: actionID,
+            configuration: configuration
+        )
+    }
+
     private func session(
         bundleIdentifier: String = Self.bundleIdentifier,
         processIdentifier: Int32 = 42,
         actionID: String = "resolve.timeline",
         framesPerStep: Double? = nil
     ) -> DialAdapterRequest {
-        let configuration = framesPerStep.map { ["framesPerStep": DialAdapterConfigurationValue.number($0)] } ?? [:]
-        return .beginSession(
-            .init(
-                targetBundleIdentifier: bundleIdentifier,
-                targetProcessIdentifier: processIdentifier,
-                targetApplicationVersion: "21.1",
+        .beginSession(
+            target(
+                bundleIdentifier: bundleIdentifier,
+                processIdentifier: processIdentifier,
                 actionID: actionID,
-                configuration: configuration
+                framesPerStep: framesPerStep
             )
         )
     }
@@ -82,7 +96,7 @@ struct ResolveAdapterHandlerTests {
             Issue.record("Missing Resolve timeline action")
             return
         }
-        #expect(metadata.actions.count == 1)
+        #expect(metadata.actions.count == 2)
         #expect(action.id == "resolve.timeline")
         #expect(action.rotationMode == .stepped)
         #expect(Set(action.inputDescriptions.map(\.input)) == [.rotate, .click, .pressRotateClockwise, .pressRotateCounterclockwise])
@@ -98,6 +112,39 @@ struct ResolveAdapterHandlerTests {
         #expect(defaultValue == 1)
         #expect(range == 1 ... 120)
         #expect(step == 1)
+
+        let command = metadata.actions.first { $0.id == "resolve.timeline.addMarker" }
+        #expect(command?.commandDismissal == .dismiss)
+        #expect(command?.inputDescriptions.isEmpty == true)
+    }
+
+    @Test func addMarkerCommandKeepsTheActiveTimelineSession() async {
+        let bridge = BridgeRecorder([
+            snapshot(progress: 0.5, markerName: "Dial", moved: true),
+            snapshot(progress: 0.6, moved: true)
+        ])
+        let adapter = ResolveAdapterHandler(
+            send: { try await bridge.send($0) },
+            processCheck: { _, _ in true }
+        )
+        #expect(await adapter.handle(session(framesPerStep: 3)) == .acknowledged)
+
+        guard case let .handled(marker) = await adapter.handle(
+            .executeCommand(target(actionID: "resolve.timeline.addMarker"))
+        ) else {
+            Issue.record("Missing add-marker command feedback")
+            return
+        }
+        #expect(marker.displaySubtitle == "Dial")
+        #expect(marker.haptic == .detent)
+
+        guard case .handled = await adapter.handle(
+            .handle(.rotation(delta: 2, velocity: 0, isPressed: false, timestamp: 1))
+        ) else {
+            Issue.record("Add-marker command replaced the active timeline session")
+            return
+        }
+        #expect(await bridge.commands == [.addMarker, .move(6)])
     }
 
     @Test func routesClickFramesAndMarkersWithoutReplaying() async {

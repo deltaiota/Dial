@@ -19,6 +19,8 @@ public actor CounterAdapterHandler: DialAdapterHandler {
             .pong
         case let .beginSession(details):
             begin(details)
+        case let .executeCommand(details):
+            executeCommand(details)
         case .endSession:
             end()
         case let .handle(event):
@@ -43,6 +45,13 @@ public actor CounterAdapterHandler: DialAdapterHandler {
 
         session = Session(increment: Int(increment))
         return .acknowledged
+    }
+
+    private func executeCommand(_ details: DialAdapterSession) -> DialAdapterResponse {
+        failure(
+            code: "unknown-command",
+            message: String(localized: "The selected counter command is unavailable.", bundle: .module)
+        )
     }
 
     private func end() -> DialAdapterResponse {

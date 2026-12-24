@@ -3,7 +3,7 @@ import Foundation
 
 public struct ResolveBridge: Sendable {
     public enum Command: Equatable, Sendable {
-        case status, move(Int), marker(Int)
+        case status, move(Int), marker(Int), addMarker
     }
 
     public struct Snapshot: Decodable, Sendable {
@@ -25,12 +25,13 @@ public struct ResolveBridge: Sendable {
             case .status: (self.op, self.delta) = ("status", nil)
             case let .move(frames): (self.op, self.delta) = ("move", frames)
             case let .marker(count): (self.op, self.delta) = ("marker", count)
+            case .addMarker: (self.op, self.delta) = ("addMarker", nil)
             }
         }
     }
 
     public enum Failure: String, LocalizedError {
-        case stopped, offline, noTimeline, unsupportedRate, invalidTimecode, seekFailed, invalidRequest, unavailable
+        case stopped, offline, noTimeline, unsupportedRate, invalidTimecode, seekFailed, markerFailed, invalidRequest, unavailable
 
         public var errorDescription: String? {
             switch self {
@@ -40,6 +41,7 @@ public struct ResolveBridge: Sendable {
             case .unsupportedRate: String(localized: "Unsupported timeline frame rate.", bundle: .module)
             case .invalidTimecode: String(localized: "Cannot read this timeline’s timecode.", bundle: .module)
             case .seekFailed: String(localized: "Resolve could not move the playhead.", bundle: .module)
+            case .markerFailed: String(localized: "Resolve could not add a timeline marker.", bundle: .module)
             case .invalidRequest: String(localized: "Incompatible Resolve bridge.", bundle: .module)
             case .unavailable: String(localized: "Resolve did not return a valid timeline position.", bundle: .module)
             }

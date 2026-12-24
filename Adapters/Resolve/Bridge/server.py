@@ -22,7 +22,7 @@ def dispatch(data, connect):
         return {"ok": False, "error": "invalidRequest"}
     op = request.get("op")
     delta = request.get("delta", 0)
-    expected = {"version", "op"} if op == "status" else {"version", "op", "delta"}
+    expected = {"version", "op"} if op in ("status", "addMarker") else {"version", "op", "delta"}
     if set(request) != expected:
         return {"ok": False, "error": "invalidRequest"}
     try:

@@ -39,7 +39,7 @@ public actor ResolveAdapterHandler: DialAdapterHandler {
                 reset()
                 guard target.targetBundleIdentifier == Self.targetBundleIdentifier,
                       target.targetProcessIdentifier > 0,
-                      target.actionID == Self.actionID,
+                      target.actionID == Self.timelineActionID,
                       await processCheck(target.targetBundleIdentifier, target.targetProcessIdentifier)
                 else {
                     throw ResolveAdapterFailure.invalidTarget
@@ -54,6 +54,16 @@ public actor ResolveAdapterHandler: DialAdapterHandler {
                 framesPerStep = Int(configuredFrames)
                 session = target
                 return .acknowledged
+            case let .executeCommand(command):
+                guard command.targetBundleIdentifier == Self.targetBundleIdentifier,
+                      command.targetProcessIdentifier > 0,
+                      command.actionID == Self.addMarkerActionID,
+                      await processCheck(command.targetBundleIdentifier, command.targetProcessIdentifier)
+                else {
+                    throw ResolveAdapterFailure.invalidTarget
+                }
+                let snapshot = try await send(.addMarker)
+                return .handled(output(for: snapshot))
             case let .handle(event):
                 if case .cancelled = event {
                     reset()
@@ -150,7 +160,7 @@ public extension ResolveAdapterHandler {
         applicationCompatibility: .whitelist([targetBundleIdentifier]),
         actions: [
             .init(
-                id: actionID,
+                id: timelineActionID,
                 name: String(localized: "Timeline", bundle: .module),
                 symbol: .filmStack,
                 inputDescriptions: [
@@ -193,6 +203,12 @@ public extension ResolveAdapterHandler {
                     )
                 ],
                 rotationMode: .stepped
+            ),
+            .command(
+                id: addMarkerActionID,
+                name: String(localized: "Add Timeline Marker", bundle: .module),
+                symbol: .flagFill,
+                description: String(localized: "Add a marker at the current timeline position.", bundle: .module)
             )
         ]
     )
@@ -200,7 +216,8 @@ public extension ResolveAdapterHandler {
 
 private extension ResolveAdapterHandler {
     static let targetBundleIdentifier = "com.blackmagic-design.DaVinciResolve"
-    static let actionID = "resolve.timeline"
+    static let timelineActionID = "resolve.timeline"
+    static let addMarkerActionID = "resolve.timeline.addMarker"
     static let framesPerStepConfigurationID = "framesPerStep"
     static let maximumWireDelta = 1_000_000
 }

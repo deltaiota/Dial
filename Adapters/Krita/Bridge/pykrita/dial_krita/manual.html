@@ -6,12 +6,12 @@
 <p>This extension lets Dial control the active view’s foreground color, brush parameters, current tool size and canvas rotation through Krita’s native API. It listens only on <code>127.0.0.1:49382</code>.</p>
 <p>Import the plugin ZIP with <b>Tools → Scripts → Import Python Plugin…</b>, restart Krita, enable <b>Dial Bridge</b> under <b>Settings → Configure Krita… → Python Plugin Manager</b>, then restart Krita again.</p>
 <p><b>Controls:</b> Brush Parameters reads size, opacity and flow from the active view. Canvas Rotation changes the view, not the image. Native stepped size actions are also supported for tools that enable Krita's Increase/Decrease Brush Size actions, but those tool-specific values are not reported as brush values.</p>
-<p><b>Contextual Tool:</b> Turn to adjust brush size with Freehand Brush, Dynamic Brush or Multibrush, opacity with Fill or Gradient, or magnification with Zoom. Hold and turn for fine control. Pause or release the dial before changing tools or documents.</p>
+<p><b>Contextual Tool:</b> Configure separate turn and press-turn mappings for Freehand Brush, Dynamic Brush, Multibrush, Fill, Gradient and Zoom. By default, turning adjusts brush size, fill or gradient opacity, or canvas zoom; pressing and turning fine-adjusts that tool’s normal mapping. Any tool can instead map either gesture to brush size, opacity, flow, canvas zoom or canvas rotation—for example, brush size while turning and opacity while pressed, or zoom while turning and canvas rotation while pressed. Pause or release the dial before changing tools or documents.</p>
 <hr>
 <h1 lang="zh-Hans">Dial 桥接</h1>
 <p lang="zh-Hans">此扩展通过 Krita 原生 API 控制活动视图的前景色、笔刷参数、当前工具大小和画布旋转。服务仅监听 <code>127.0.0.1:49382</code>。</p>
 <p lang="zh-Hans">在 <b>工具 → 脚本 → 导入 Python 插件…</b> 中导入 ZIP，重启 Krita，然后在 <b>设置 → 配置 Krita… → Python 插件管理器</b> 中启用 <b>Dial 桥接</b>，再次重启 Krita。</p>
 <p lang="zh-Hans"><b>操作：</b>笔刷参数组从当前视图读取大小、不透明度和流量。画布旋转只改变视图，不改变图像。支持当前工具已启用的 Krita 原生增大/减小笔刷操作，但不会把无法读回的工具专属值冒充为笔刷数值。</p>
-<p lang="zh-Hans"><b>上下文工具：</b>旋转可调节手绘笔刷、动态笔刷或多重笔刷的大小，填充或渐变的不透明度，或缩放工具的画布倍率。按住旋转可微调。切换工具或文档前，请先停转或松开旋钮。</p>
+<p lang="zh-Hans"><b>上下文工具：</b>可分别配置手绘笔刷、动态笔刷、多重笔刷、填充、渐变和缩放工具的旋转与按住旋转映射。默认旋转会调整笔刷大小、填充或渐变不透明度、或画布缩放；按住旋转会微调该工具的普通映射。每种工具的两个手势也都可以改为笔刷大小、不透明度、流量、画布缩放或画布旋转，例如旋转调整笔刷大小、按住旋转调整不透明度，或旋转缩放、按住旋转调整画布角度。切换工具或文档前，请先停转或松开旋钮。</p>
 </body>
 </html>

@@ -3,6 +3,7 @@ import Foundation
 public enum DialAdapterRequest: Codable, Equatable, Sendable {
     case metadata(protocolVersion: Int)
     case beginSession(DialAdapterSession)
+    case executeCommand(DialAdapterSession)
     case handle(DialAdapterEvent)
     case endSession
     case ping

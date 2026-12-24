@@ -13,6 +13,17 @@ if "dial_krita" not in sys.modules:
 from dial_krita.krita_api import KritaFacade, KritaOperationError
 
 
+def context_mappings():
+    return {
+        "brush": {"normal": "size", "held": "fine"},
+        "dynamicBrush": {"normal": "size", "held": "fine"},
+        "multibrush": {"normal": "size", "held": "fine"},
+        "fill": {"normal": "opacity", "held": "fine"},
+        "gradient": {"normal": "opacity", "held": "fine"},
+        "zoom": {"normal": "zoom", "held": "fine"},
+    }
+
+
 class FakeQColor:
     def __init__(self, red, green, blue, alpha):
         self.values = (red, green, blue, alpha)
@@ -233,8 +244,11 @@ class KritaFacadeTests(unittest.TestCase):
                 view = FakeView()
                 facade = self.make_facade(view)
                 window = self.application.window
-                token, parameter, value = facade.contextual_tool(None, 3, False)
-                self.assertEqual((parameter, value), ("size", 10.3))
+                token, tool, parameter, value, previous = facade.contextual_tool(
+                    None, context_mappings(), 3, False
+                )
+                self.assertEqual((tool, parameter, value, previous),
+                                 ("brush", "size", 10.3, None))
                 if change == "tool":
                     window.buttons[0].checked = False
                     window.buttons.append(FakeToolButton("KritaFill/KisToolFill"))
@@ -247,7 +261,7 @@ class KritaFacadeTests(unittest.TestCase):
                 else:
                     view.currentToolChanged.emit()
                 with self.assertRaises(KritaOperationError):
-                    facade.contextual_tool(token, 7, False)
+                    facade.contextual_tool(token, context_mappings(), 7, False)
                 self.assertEqual(len(view.size_writes), 1)
                 self.assertEqual(window.view.opacity_writes, [])
                 if change == "view":
@@ -258,15 +272,65 @@ class KritaFacadeTests(unittest.TestCase):
         facade = self.make_facade(view)
         window = self.application.window
         window.buttons = [FakeToolButton("KritaFill/KisToolGradient")]
-        token, parameter, value = facade.contextual_tool(None, 10, True)
-        self.assertEqual((parameter, value), ("opacity", 0.61))
-        self.assertEqual(facade.contextual_tool(token, -10, False), (token, "opacity", 0.51))
+        mappings = context_mappings()
+        token, tool, parameter, value, previous = facade.contextual_tool(
+            None, mappings, 10, True
+        )
+        self.assertEqual((tool, parameter, value, previous),
+                         ("gradient", "opacity", 0.61, None))
+        self.assertEqual(
+            facade.contextual_tool(token, mappings, -10, False),
+            (token, "gradient", "opacity", 0.51, None),
+        )
         window.buttons = [FakeToolButton("ZoomTool")]
-        new_token, parameter, value = facade.contextual_tool(None, 100, False)
+        new_token, tool, parameter, value, previous = facade.contextual_tool(
+            None, mappings, 100, False
+        )
         self.assertNotEqual(token, new_token)
-        self.assertEqual((parameter, value), ("zoom", 2.0))
-        self.assertEqual(facade.contextual_tool(new_token, 400, False)[2], 4.0)
+        self.assertEqual((tool, parameter, value, previous),
+                         ("zoom", "zoom", 2.0, None))
+        self.assertEqual(
+            facade.contextual_tool(new_token, mappings, 400, False)[3], 4.0
+        )
         self.assertEqual(view.size_writes, [])
+
+    def test_context_supports_mapped_parameters_for_all_six_tools(self):
+        mappings = {
+            "brush": {"normal": "size", "held": "opacity"},
+            "dynamicBrush": {"normal": "opacity", "held": "flow"},
+            "multibrush": {"normal": "flow", "held": "size"},
+            "fill": {"normal": "opacity", "held": "zoom"},
+            "gradient": {"normal": "zoom", "held": "rotation"},
+            "zoom": {"normal": "zoom", "held": "rotation"},
+        }
+        tool_objects = (
+            ("KritaShape/KisToolBrush", "brush", "size", "opacity"),
+            ("KritaShape/KisToolDyna", "dynamicBrush", "opacity", "flow"),
+            ("KritaShape/KisToolMultiBrush", "multibrush", "flow", "size"),
+            ("KritaFill/KisToolFill", "fill", "opacity", "zoom"),
+            ("KritaFill/KisToolGradient", "gradient", "zoom", "rotation"),
+            ("ZoomTool", "zoom", "zoom", "rotation"),
+        )
+        for object_name, expected_tool, expected_parameter, expected_held in tool_objects:
+            with self.subTest(tool=expected_tool):
+                view = FakeView()
+                facade = self.make_facade(view)
+                self.application.window.buttons = [FakeToolButton(object_name)]
+                token, tool, parameter, _, _ = facade.contextual_tool(
+                    None, mappings, 2, False
+                )
+                self.assertEqual((tool, parameter),
+                                 (expected_tool, expected_parameter))
+                held = facade.contextual_tool(token, mappings, 2, True)
+                self.assertEqual(held[1:3], (expected_tool, expected_held))
+
+        view = FakeView()
+        facade = self.make_facade(view)
+        self.application.window.buttons = [FakeToolButton("ZoomTool")]
+        token, _, _, _, _ = facade.contextual_tool(None, mappings, 10, False)
+        result = facade.contextual_tool(token, mappings, 10, True)
+        self.assertEqual(result[1:3], ("zoom", "rotation"))
+        self.assertEqual(result[3:], (10.0, 0.0))
 
     def test_no_document_unsupported_and_ambiguous_tools_do_not_edit(self):
         view = FakeView()
@@ -275,10 +339,10 @@ class KritaFacadeTests(unittest.TestCase):
         for buttons in ([], [FakeToolButton("KisToolTransform")], window.buttons + [FakeToolButton("ZoomTool")]):
             window.buttons = buttons
             with self.assertRaises(KritaOperationError):
-                facade.contextual_tool(None, 10, False)
+                facade.contextual_tool(None, context_mappings(), 10, False)
         window.view = None
         with self.assertRaises(KritaOperationError):
-            facade.contextual_tool(None, 10, False)
+            facade.contextual_tool(None, context_mappings(), 10, False)
         self.assertEqual(view.size_writes, [])
         self.assertEqual(view.canvas().zoomLevel(), 1.0)
 
@@ -304,22 +368,49 @@ class KritaFacadeTests(unittest.TestCase):
     def test_adjusts_native_brush_size_and_returns_actual_read_back(self):
         view = FakeView()
         facade = self.make_facade(view)
-        self.assertEqual(facade.adjust_brush_size(3, False), 13.0)
-        self.assertEqual(facade.adjust_brush_size(-7, True), 12.3)
+        self.assertEqual(facade.adjust_brush_size(3, False), 10.3)
+        self.assertEqual(facade.adjust_brush_size(-7, True), 10.23)
         self.assertEqual(facade.adjust_brush_size(-1000, False), 0.01)
+
+    def test_brush_size_scales_proportionally_across_sizes_and_speeds(self):
+        for initial, fine, scale in (
+            (1.0, False, 1.01),
+            (100.0, False, 1.01),
+            (100.0, True, 1.001),
+        ):
+            with self.subTest(initial=initial, fine=fine):
+                view = FakeView()
+                view.brush_size = initial
+                facade = self.make_facade(view)
+
+                facade.adjust_brush_size(10, fine)
+
+                self.assertAlmostEqual(
+                    view.size_writes[-1], initial * scale**10
+                )
+
+    def test_brush_size_reverses_and_clamps_at_minimum(self):
+        view = FakeView()
+        facade = self.make_facade(view)
+
+        self.assertEqual(facade.adjust_brush_size(25, False), 12.82)
+        self.assertEqual(facade.adjust_brush_size(-25, False), 10.0)
+        view.brush_size = 0.02
+        self.assertEqual(facade.adjust_brush_size(-1000, False), 0.01)
+        self.assertEqual(view.size_writes[-1], facade.MINIMUM_BRUSH_SIZE)
 
     def test_brush_parameters_use_native_units_limits_and_actual_readback(self):
         view = FakeView()
         facade = self.make_facade(view)
 
-        self.assertEqual(facade.brush_parameter("size", 3, False), 13.0)
+        self.assertEqual(facade.brush_parameter("size", 3, False), 10.3)
         self.assertEqual(facade.brush_parameter("opacity", 7, True), 0.61)
         self.assertEqual(view.flow, 0.4)
         self.assertEqual(facade.brush_parameter("flow", 80, False), 1.0)
         self.assertEqual(facade.brush_parameter("flow", -200, False), 0.0)
         self.assertEqual(view.opacity, 0.61)
-        self.assertEqual(view.brush_size, 13.0)
-        self.assertEqual(view.size_writes, [13.0])
+        self.assertEqual(view.brush_size, 10.3)
+        self.assertEqual(view.size_writes, [10 * 1.01**3])
         self.assertEqual(view.opacity_writes, [0.607])
 
     def test_zero_delta_reads_brush_parameter_without_writing(self):

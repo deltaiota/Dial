@@ -3,6 +3,12 @@ import Foundation
 @testable import KritaAdapterCore
 import Testing
 
+private actor Counter {
+    private(set) var value = 0
+
+    func increment() { value += 1 }
+}
+
 private actor Canvas {
     var color = [1.0, 0, 0, 1]
     var size = 10.0
@@ -18,6 +24,12 @@ private actor Canvas {
     var writes = 0
     var reads = 0
     var conflicts = 0
+    var contextualTool = KritaBridge.ContextTool.brush
+    var tokens: [String?] = []
+    var receivedMappings: [[String: KritaBridge.ContextMapping]] = []
+    private var locked: KritaBridge.ContextTool?
+
+    func changeTool(_ tool: KritaBridge.ContextTool) { contextualTool = tool }
     private let conditional: Bool
 
     init(conditional: Bool = true) { self.conditional = conditional }
@@ -44,8 +56,45 @@ private actor Canvas {
             writes += 1
             color = try #require(request.rgba).map { ($0 * 255).rounded() / 255 }
             result.rgba = color
+        case .contextTool:
+            tokens.append(request.token)
+            if request.token == nil { locked = contextualTool }
+            guard locked == contextualTool else { throw KritaBridge.Failure.remote("Target changed") }
+            let delta = try Double(#require(request.delta))
+            let mappings = try #require(request.mappings)
+            receivedMappings.append(mappings)
+            let mapping = try #require(mappings[contextualTool.rawValue])
+            let selection = request.fine == true ? mapping.held : mapping.normal
+            let fine = selection == .fine
+            let parameter = try #require(fine ? mapping.normal.parameter : selection.parameter)
+            result.parameter = parameter
+            result.tool = contextualTool
+            result.token = String(repeating: "a", count: 32)
+            switch parameter {
+            case .size:
+                size *= pow(fine ? 1.001 : 1.01, delta)
+                result.value = size
+                result.unit = "px"
+            case .opacity:
+                opacity = min(1, max(0, opacity + delta * (fine ? 0.001 : 0.01)))
+                result.value = opacity
+                result.unit = "fraction"
+            case .flow:
+                flow = min(1, max(0, flow + delta * (fine ? 0.001 : 0.01)))
+                result.value = flow
+                result.unit = "fraction"
+            case .zoom:
+                result.value = 2
+                result.unit = "scale"
+            case .rotation:
+                result.previous = rotation
+                rotation += delta * (fine ? 0.1 : 1)
+                result.value = rotation
+                result.unit = "degrees"
+            }
         case .adjustTool:
-            try size += Double(#require(request.delta)) * (request.fine == true ? 0.1 : 1)
+            let scale = request.fine == true ? 1.001 : 1.01
+            try size *= pow(scale, Double(#require(request.delta)))
             result.value = size
             result.unit = "px"
         case .stepTool: try steps.append(#require(request.delta))
@@ -59,7 +108,7 @@ private actor Canvas {
             let scale = fine ? 0.1 : 1
             switch parameter {
             case .size:
-                size += Double(delta) * scale
+                size *= pow(fine ? 1.001 : 1.01, Double(delta))
                 result.value = size
                 result.unit = "px"
             case .opacity:
@@ -94,8 +143,12 @@ private actor Canvas {
 }
 
 struct KritaAdapterTests {
+    private func target(_ id: String, bundle: String = "org.krita", alpha: Bool = false) -> DialAdapterSession {
+        .init(targetBundleIdentifier: bundle, targetProcessIdentifier: 42, targetApplicationVersion: "5.3.5", actionID: id, configuration: ["alpha": .bool(alpha)])
+    }
+
     private func session(_ id: String, bundle: String = "org.krita", alpha: Bool = false) -> DialAdapterRequest {
-        .beginSession(.init(targetBundleIdentifier: bundle, targetProcessIdentifier: 42, targetApplicationVersion: "5.3.5", actionID: id, configuration: ["alpha": .bool(alpha)]))
+        .beginSession(target(id, bundle: bundle, alpha: alpha))
     }
 
     private func turn(_ degrees: Int, fine: Bool = false) -> DialAdapterRequest {
@@ -184,6 +237,137 @@ struct KritaAdapterTests {
         #expect(await canvas.color == [picked[0], picked[1], picked[2], 128.0 / 255])
     }
 
+    @Test func contextualTurnsDoNotRetargetUntilTheBoundary() async throws {
+        let canvas = Canvas()
+        let adapter = KritaAdapterHandler { try await canvas.send($0) }
+        let declaration = try #require(KritaAdapterHandler.metadata.actions.first { $0.id == "tool.contextual" })
+        #expect(declaration.rotationMode == .coalesced)
+        #expect(await adapter.handle(session(declaration.id)) == .acknowledged)
+        guard case let .handled(size) = await adapter.handle(turn(10, fine: true)) else {
+            Issue.record("Missing contextual size")
+            return
+        }
+        #expect(size.displaySubtitle == "Brush Size")
+        #expect(await canvas.size == 10 * pow(1.001, 10.0))
+        await canvas.changeTool(.fill)
+        guard case let .handled(stopped) = await adapter.handle(turn(10, fine: true)) else {
+            Issue.record("Missing target change")
+            return
+        }
+        #expect(stopped.displayValue == "Target changed")
+        #expect(await adapter.handle(turn(1, fine: true)) == .acknowledged)
+        #expect(await canvas.opacity == 0.75)
+        #expect(await canvas.tokens == [nil, String(repeating: "a", count: 32)])
+        _ = await adapter.handle(.handle(.interactionEnded(timestamp: 1)))
+        guard case let .handled(result) = await adapter.handle(turn(-5)), case let .gauge(progress, _) = result.feedback else {
+            Issue.record("Expected an opacity gauge after the boundary")
+            return
+        }
+        #expect(progress == 0.7 && result.displaySubtitle == "Opacity")
+        _ = await adapter.handle(.handle(.interactionEnded(timestamp: 2)))
+        await canvas.changeTool(.zoom)
+        guard case let .handled(zoom) = await adapter.handle(turn(20)) else {
+            Issue.record("Missing contextual zoom")
+            return
+        }
+        #expect(zoom.displaySubtitle == "Canvas Zoom" && zoom.displayValue == 2.0.formatted(.percent))
+        #expect(await canvas.tokens.suffix(2) == [nil, nil])
+    }
+
+    @Test func contextualMappingsConfigureEveryToolAndKeepOneLockedTarget() async throws {
+        let declaration = try #require(KritaAdapterHandler.metadata.actions.first { $0.id == "tool.contextual" })
+        #expect(declaration.configuration.count == KritaBridge.ContextTool.allCases.count * 2)
+        #expect(Set(declaration.configuration.map(\.id)) == Set(KritaBridge.ContextTool.allCases.flatMap {
+            ["\($0.rawValue).normal", "\($0.rawValue).held"]
+        }))
+        let heldBrush = try #require(declaration.configuration.first { $0.id == "brush.held" })
+        #expect(heldBrush.label(forChoice: "fine") == "Fine adjustment")
+        #expect(heldBrush.label(forChoice: "rotation") == "Canvas Rotation")
+
+        let canvas = Canvas()
+        let adapter = KritaAdapterHandler { try await canvas.send($0) }
+        let configuration: [String: DialAdapterConfigurationValue] = [
+            "brush.held": .string("opacity"),
+            "zoom.held": .string("rotation")
+        ]
+        #expect(await adapter.handle(.beginSession(.init(
+            targetBundleIdentifier: "org.krita",
+            targetProcessIdentifier: 42,
+            targetApplicationVersion: "5.3.5",
+            actionID: declaration.id,
+            configuration: configuration
+        ))) == .acknowledged)
+
+        guard case let .handled(size) = await adapter.handle(turn(10)) else {
+            Issue.record("Missing configured brush size")
+            return
+        }
+        #expect(size.displaySubtitle == "Brush Size")
+        guard case let .handled(opacity) = await adapter.handle(turn(10, fine: true)),
+              case let .gauge(opacityProgress, _) = opacity.feedback else {
+            Issue.record("Missing configured held opacity")
+            return
+        }
+        #expect(opacity.displaySubtitle == "Opacity")
+        #expect(abs(opacityProgress - 0.85) < 0.000_001)
+        #expect(await canvas.tokens == [nil, String(repeating: "a", count: 32)])
+
+        _ = await adapter.handle(.handle(.interactionEnded(timestamp: 1)))
+        await canvas.changeTool(.zoom)
+        guard case let .handled(zoom) = await adapter.handle(turn(10)) else {
+            Issue.record("Missing configured canvas zoom")
+            return
+        }
+        #expect(zoom.displaySubtitle == "Canvas Zoom")
+        guard case let .handled(rotation) = await adapter.handle(turn(10, fine: true)),
+              case let .bipolar(progress, value) = rotation.feedback else {
+            Issue.record("Missing configured held canvas rotation")
+            return
+        }
+        #expect(rotation.displaySubtitle == "Rotation")
+        #expect(abs(progress - 10.0 / 180) < 0.000_001)
+        #expect(value.contains("10"))
+        #expect(await canvas.rotation == 10)
+
+        let mappings = try #require(await canvas.receivedMappings.first)
+        #expect(Set(mappings.keys) == Set(KritaBridge.ContextTool.allCases.map(\.rawValue)))
+        #expect(mappings["brush"] == .init(normal: .size, held: .opacity))
+        #expect(mappings["fill"] == .init(normal: .opacity, held: .fine))
+        #expect(mappings["zoom"] == .init(normal: .zoom, held: .rotation))
+    }
+
+    @Test func contextualMappingsRequireTheUpdatedBridgeWithoutLegacyFallback() async {
+        let requests = Counter()
+        let adapter = KritaAdapterHandler { request in
+            await requests.increment()
+            #expect(request.mappings?.count == KritaBridge.ContextTool.allCases.count)
+            throw KritaBridge.Failure.remote("unexpected field")
+        }
+        _ = await adapter.handle(session("tool.contextual"))
+        guard case let .handled(output) = await adapter.handle(turn(1)) else {
+            Issue.record("Missing bridge update guidance")
+            return
+        }
+        #expect(output.displayValue == "Update Dial Bridge")
+        #expect(await adapter.handle(turn(1)) == .acknowledged)
+        #expect(await requests.value == 1)
+    }
+
+    @Test func contextualTurnDoesNotRetryAnUnconfirmedWrite() async {
+        let adapter = KritaAdapterHandler { _ in throw KritaBridge.Failure.offline }
+        _ = await adapter.handle(session("tool.contextual"))
+        guard case .handled = await adapter.handle(turn(1)) else {
+            Issue.record("Missing bridge error")
+            return
+        }
+        #expect(await adapter.handle(turn(1)) == .acknowledged)
+        _ = await adapter.handle(.handle(.cancelled(timestamp: 3)))
+        guard case .failure = await adapter.handle(turn(1)) else {
+            Issue.record("A cancelled session accepted another edit")
+            return
+        }
+    }
+
     @Test func toolStepsShowMeasuredSizesOnly() async {
         let adapter = KritaAdapterHandler { _ in .init(ok: true, pid: 42, value: 23.5, unit: "px") }
         _ = await adapter.handle(session("tool.primary"))
@@ -222,9 +406,10 @@ struct KritaAdapterTests {
         _ = await adapter.handle(session("brush.size"))
         _ = await adapter.handle(turn(7))
         let readout = await adapter.handle(turn(-5, fine: true))
-        #expect(await canvas.size == 16.5)
+        let expected: Double = 10 * pow(1.01, 7.0) * pow(1.001, -5.0)
+        #expect(await abs(canvas.size - expected) < 0.000_001)
         guard case let .handled(output) = readout else { Issue.record("No brush readback"); return }
-        #expect(output.displayValue?.contains(16.5.formatted()) == true)
+        #expect(output.displayValue?.contains(expected.formatted(.number.precision(.fractionLength(0 ... 2)))) == true)
         #expect(output.displayValue?.contains("px") == true)
     }
 
@@ -237,8 +422,9 @@ struct KritaAdapterTests {
             Issue.record("Missing brush size readout")
             return
         }
+        let expectedSize: Double = 10 * pow(1.01, 5.0)
         #expect(size.displaySubtitle == String(localized: "Brush Size", bundle: .module))
-        #expect(size.displayValue?.contains(15.formatted()) == true)
+        #expect(size.displayValue?.contains(expectedSize.formatted(.number.precision(.fractionLength(0 ... 2)))) == true)
         #expect(size.feedback == nil)
 
         guard case let .handled(opacity) = await adapter.handle(.handle(.click(timestamp: 0))),
@@ -272,7 +458,7 @@ struct KritaAdapterTests {
             Issue.record("Missing cycled brush size readout")
             return
         }
-        #expect(cycledSize.displayValue?.contains(15.formatted()) == true)
+        #expect(cycledSize.displayValue?.contains(expectedSize.formatted(.number.precision(.fractionLength(0 ... 2)))) == true)
         #expect(cycledSize.haptic == .detent)
         #expect(await canvas.parameters == [.size, .opacity, .opacity, .flow, .size])
         #expect(await canvas.parameterDeltas == [5, 0, -5, 0, 0])
@@ -335,6 +521,33 @@ struct KritaAdapterTests {
         #expect(await canvas.rotation == 0)
         #expect(await canvas.rotationDeltas == [170, 20, 175, -5, 1, 0])
         #expect(await canvas.rotationFine == [false, false, false, false, true, false])
+    }
+
+    @Test func resetCanvasRotationCommandKeepsTheActiveToolSession() async {
+        let canvas = Canvas()
+        let adapter = KritaAdapterHandler { try await canvas.send($0) }
+        #expect(await adapter.handle(session("canvas.rotation")) == .acknowledged)
+        _ = await adapter.handle(turn(45))
+
+        guard case let .handled(reset) = await adapter.handle(
+            .executeCommand(target("canvas.rotation.reset"))
+        ) else {
+            Issue.record("Missing reset canvas command feedback")
+            return
+        }
+        #expect(reset.haptic == .detent)
+        #expect(await canvas.rotation == 0)
+
+        guard case .handled = await adapter.handle(turn(5)) else {
+            Issue.record("Reset command replaced the active canvas tool session")
+            return
+        }
+        #expect(await canvas.rotation == 5)
+        #expect(await canvas.rotationDeltas == [45, 0, 5])
+
+        let command = KritaAdapterHandler.metadata.actions.first { $0.id == "canvas.rotation.reset" }
+        #expect(command?.commandDismissal == .dismiss)
+        #expect(command?.inputDescriptions.isEmpty == true)
     }
 
     @Test func remoteFailurePreservesUnknownDetail() {

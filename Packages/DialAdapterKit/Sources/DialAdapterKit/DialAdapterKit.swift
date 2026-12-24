@@ -1,3 +1,3 @@
 public enum DialAdapterKit {
-    public static let protocolVersion = 10
+    public static let protocolVersion = 11
 }

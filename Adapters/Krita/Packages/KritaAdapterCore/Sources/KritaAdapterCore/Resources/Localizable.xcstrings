@@ -1,6 +1,216 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Activate Krita" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请激活 Krita"
+          }
+        }
+      }
+    },
+    "Canvas Zoom" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画布缩放"
+          }
+        }
+      }
+    },
+    "Contextual Tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下文工具"
+          }
+        }
+      }
+    },
+    "Open a document" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请打开文档"
+          }
+        }
+      }
+    },
+    "Target changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标已切换"
+          }
+        }
+      }
+    },
+    "%@ — Press and rotate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — 按住旋转"
+          }
+        }
+      }
+    },
+    "%@ — Rotate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — 旋转"
+          }
+        }
+      }
+    },
+    "Adjust the held parameter mapped to the current tool, or fine-adjust its normal parameter." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整当前工具映射的按住参数，或微调其普通参数。"
+          }
+        }
+      }
+    },
+    "Adjust the parameter mapped to the current tool. Pause before switching tools." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整当前工具映射的参数。切换工具前请先停转。"
+          }
+        }
+      }
+    },
+    "Dynamic Brush" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动态笔刷"
+          }
+        }
+      }
+    },
+    "Fill Tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填充工具"
+          }
+        }
+      }
+    },
+    "Fine adjustment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "微调"
+          }
+        }
+      }
+    },
+    "Freehand Brush" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手绘笔刷"
+          }
+        }
+      }
+    },
+    "Gradient Tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渐变工具"
+          }
+        }
+      }
+    },
+    "Multibrush" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多重笔刷"
+          }
+        }
+      }
+    },
+    "Zoom Tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩放工具"
+          }
+        }
+      }
+    },
+    "Unsupported tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此工具"
+          }
+        }
+      }
+    },
+    "Update Dial Bridge" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请更新 Dial 桥接"
+          }
+        }
+      }
+    },
+    "Zoom unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法缩放"
+          }
+        }
+      }
+    },
+    "invalid rotation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的旋转量"
+          }
+        }
+      }
+    },
+    "invalid target" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的目标"
+          }
+        }
+      }
+    },
     "%@ px" : {
       "localizations" : {
         "zh-Hans" : {
@@ -247,6 +457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住并旋转"
+          }
+        }
+      }
+    },
+    "Reset Canvas Rotation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置画布旋转"
           }
         }
       }

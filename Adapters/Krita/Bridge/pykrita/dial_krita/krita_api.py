@@ -9,12 +9,12 @@ class KritaOperationError(RuntimeError):
 
 
 class ContextTarget:
-    PARAMETERS = {
-        "KritaShape/KisToolBrush": "size",
-        "KritaShape/KisToolDyna": "size",
-        "KritaShape/KisToolMultiBrush": "size",
-        "KritaFill/KisToolFill": "opacity",
-        "KritaFill/KisToolGradient": "opacity",
+    TOOLS = {
+        "KritaShape/KisToolBrush": "brush",
+        "KritaShape/KisToolDyna": "dynamicBrush",
+        "KritaShape/KisToolMultiBrush": "multibrush",
+        "KritaFill/KisToolFill": "fill",
+        "KritaFill/KisToolGradient": "gradient",
         "ZoomTool": "zoom",
     }
 
@@ -22,19 +22,19 @@ class ContextTarget:
         # Krita's tool actions aren't checkable. The toolbox buttons are.
         buttons = [
             button for button in window.qwindow().findChildren(button_type)
-            if button.objectName() in self.PARAMETERS and button.isChecked()
+            if button.objectName() in self.TOOLS and button.isChecked()
         ]
         if len(buttons) != 1 or not buttons[0].isEnabled():
             raise KritaOperationError("Unsupported tool")
         self.button = buttons[0]
-        self.parameter = self.PARAMETERS[self.button.objectName()]
+        self.tool = self.TOOLS[self.button.objectName()]
         self.token = uuid.uuid4().hex
         self.window = window
         self.view = view
         # libkis wraps the underlying view anew on each query. Also catch A → B → A.
         window.activeViewChanged.connect(self.invalidate)
         view.currentToolChanged.connect(self.invalidate)
-        if self.parameter == "size":
+        if self.tool in ("brush", "dynamicBrush", "multibrush"):
             view.currentBrushPresetChanged.connect(self.invalidate)
 
     def invalidate(self, *_):
@@ -48,8 +48,8 @@ class ContextTarget:
 class KritaFacade:
     """The small, fixed subset of libkis that the bridge is allowed to use."""
 
-    COARSE_PIXELS_PER_DEGREE = 1.0
-    FINE_PIXELS_PER_DEGREE = 0.1
+    COARSE_BRUSH_SCALE_PER_DEGREE = 1.01
+    FINE_BRUSH_SCALE_PER_DEGREE = 1.001
     COARSE_FRACTION_PER_DEGREE = 0.01
     FINE_FRACTION_PER_DEGREE = 0.001
     COARSE_ROTATION_DEGREES_PER_DEGREE = 1.0
@@ -111,7 +111,7 @@ class KritaFacade:
         view.setForeGroundColor(converted)
         return self.foreground_rgba()
 
-    def contextual_tool(self, token, delta, fine):
+    def contextual_tool(self, token, mappings, delta, held):
         target = self._target
         self._target = None
         window = self._application.activeWindow()
@@ -125,23 +125,33 @@ class KritaFacade:
         elif target is None or not target.matches(token, view):
             raise KritaOperationError("Target changed")
 
-        parameter = target.parameter
+        mapping = mappings[target.tool]
+        selection = mapping["held"] if held else mapping["normal"]
+        fine = selection == "fine"
+        parameter = mapping["normal"] if fine else selection
+        previous = None
         if parameter == "zoom":
-            canvas = view.canvas()
-            level = float(canvas.zoomLevel())
-            if not math.isfinite(level) or level <= 0:
-                raise KritaOperationError("Zoom unavailable")
-            scale = 0.001 if fine else 0.01
-            canvas.setZoomLevel(level * 2 ** (scale * max(-1024, min(delta, 1024))))
-            value = float(canvas.zoomLevel())
-            if not math.isfinite(value) or value <= 0:
-                raise KritaOperationError("Zoom unavailable")
+            value = self._canvas_zoom(view, delta, fine)
+        elif parameter == "rotation":
+            value, previous = self._canvas_rotation(view, delta, fine)
         else:
             value = self._brush_parameter(view, parameter, delta, fine)
         if target.token is None:
             raise KritaOperationError("Target changed")
         self._target = target
-        return target.token, parameter, value
+        return target.token, target.tool, parameter, value, previous
+
+    def _canvas_zoom(self, view, delta, fine):
+        canvas = view.canvas()
+        level = float(canvas.zoomLevel())
+        if not math.isfinite(level) or level <= 0:
+            raise KritaOperationError("Zoom unavailable")
+        scale = 0.001 if fine else 0.01
+        canvas.setZoomLevel(level * 2 ** (scale * max(-1024, min(delta, 1024))))
+        value = float(canvas.zoomLevel())
+        if not math.isfinite(value) or value <= 0:
+            raise KritaOperationError("Zoom unavailable")
+        return value
 
     def adjust_brush_size(self, delta, fine):
         return self.brush_parameter("size", delta, fine)
@@ -163,8 +173,12 @@ class KritaFacade:
         value = float(getter())
         if delta and math.isfinite(value):
             if size:
-                scale = self.FINE_PIXELS_PER_DEGREE if fine else self.COARSE_PIXELS_PER_DEGREE
-                setter(max(self.MINIMUM_BRUSH_SIZE, value + delta * scale))
+                scale = (
+                    self.FINE_BRUSH_SCALE_PER_DEGREE
+                    if fine
+                    else self.COARSE_BRUSH_SCALE_PER_DEGREE
+                )
+                setter(max(self.MINIMUM_BRUSH_SIZE, value * scale**delta))
             else:
                 scale = self.FINE_FRACTION_PER_DEGREE if fine else self.COARSE_FRACTION_PER_DEGREE
                 setter(min(1.0, max(0.0, value + delta * scale)))
@@ -174,7 +188,10 @@ class KritaFacade:
         return value
 
     def canvas_rotation(self, delta, fine):
-        canvas = self._require_view().canvas()
+        return self._canvas_rotation(self._require_view(), delta, fine)
+
+    def _canvas_rotation(self, view, delta, fine):
+        canvas = view.canvas()
         current = float(canvas.rotation())
         if not math.isfinite(current):
             raise KritaOperationError("canvas rotation is unavailable")

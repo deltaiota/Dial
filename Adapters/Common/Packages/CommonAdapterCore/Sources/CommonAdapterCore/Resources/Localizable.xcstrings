@@ -21,12 +21,12 @@
         }
       }
     },
-    "Count, zoom, undo and redo, switch tabs, or turn pages." : {
+    "Count, edit, save, navigate, or capture the screen." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "计数、缩放、撤销和重做、切换标签页或翻页。"
+            "value" : "计数、编辑、存储、导航或截取屏幕。"
           }
         }
       }
@@ -77,6 +77,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "向上翻一页。"
+          }
+        }
+      }
+    },
+    "Open the screenshot controls." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开截屏控制项。"
           }
         }
       }
@@ -161,6 +171,36 @@
         }
       }
     },
+    "Save" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储"
+          }
+        }
+      }
+    },
+    "Save the current document." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储当前文稿。"
+          }
+        }
+      }
+    },
+    "Screenshot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截屏"
+          }
+        }
+      }
+    },
     "Select the next tab." : {
       "localizations" : {
         "zh-Hans" : {
@@ -241,6 +281,16 @@
         }
       }
     },
+    "This command is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此命令不可用。"
+          }
+        }
+      }
+    },
     "Turn to count · Click to reset" : {
       "localizations" : {
         "zh-Hans" : {
@@ -291,12 +341,32 @@
         }
       }
     },
+    "Zoom In" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大"
+          }
+        }
+      }
+    },
     "Zoom in." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "放大。"
+          }
+        }
+      }
+    },
+    "Zoom Out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小"
           }
         }
       }

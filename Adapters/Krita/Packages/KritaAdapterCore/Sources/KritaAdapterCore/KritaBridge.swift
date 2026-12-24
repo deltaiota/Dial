@@ -4,7 +4,31 @@ import Foundation
 public struct KritaBridge: Sendable {
     public init() {}
 
-    enum Operation: String, Encodable { case status, color, setColor, adjustTool, stepTool, brushParameter, canvasRotation }
+    enum Operation: String, Encodable { case status, color, setColor, adjustTool, stepTool, brushParameter, canvasRotation, contextTool }
+
+    enum ContextTool: String, CaseIterable, Codable, Equatable, Sendable {
+        case brush
+        case dynamicBrush
+        case multibrush
+        case fill
+        case gradient
+        case zoom
+    }
+
+    enum ContextParameter: String, CaseIterable, Codable, Equatable, Sendable {
+        case size, opacity, flow, zoom, rotation
+    }
+
+    enum ContextMappingValue: String, CaseIterable, Codable, Equatable, Sendable {
+        case size, opacity, flow, zoom, rotation, fine
+
+        var parameter: ContextParameter? { ContextParameter(rawValue: rawValue) }
+    }
+
+    struct ContextMapping: Codable, Equatable, Sendable {
+        let normal: ContextMappingValue
+        let held: ContextMappingValue
+    }
 
     enum BrushParameter: String, CaseIterable, Encodable, Equatable, Sendable {
         case size, opacity, flow
@@ -19,6 +43,8 @@ public struct KritaBridge: Sendable {
         var parameter: BrushParameter?
         var delta: Int?
         var fine: Bool?
+        var token: String?
+        var mappings: [String: ContextMapping]?
     }
 
     struct Response: Decodable, Sendable {
@@ -32,6 +58,9 @@ public struct KritaBridge: Sendable {
         var value: Double?
         var previous: Double?
         var unit: String?
+        var token: String?
+        var parameter: ContextParameter?
+        var tool: ContextTool?
 
         func foreground() throws -> HUDColor {
             guard let rgba, rgba.count == 4, rgba.allSatisfy({ (0 ... 1).contains($0) }) else { throw Failure.invalidReply }

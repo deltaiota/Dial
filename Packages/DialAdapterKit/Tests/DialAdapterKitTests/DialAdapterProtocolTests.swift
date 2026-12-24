@@ -19,6 +19,18 @@ struct DialAdapterProtocolTests {
         #expect(try codec.decodeRequest(codec.encode(request)) == request)
     }
 
+    @Test func commandRequestRoundTripsWithoutASeparatePayloadType() throws {
+        let request = DialAdapterRequest.executeCommand(.init(
+            targetBundleIdentifier: "com.example.Editor",
+            targetProcessIdentifier: 42,
+            targetApplicationVersion: "2.0",
+            actionID: "timeline.reset",
+            configuration: ["confirm": .bool(true)]
+        ))
+
+        #expect(try codec.decodeRequest(codec.encode(request)) == request)
+    }
+
     @Test func outputRoundTripsHostAction() throws {
         let response = DialAdapterResponse.handled(
             .init(
@@ -93,6 +105,37 @@ struct DialAdapterProtocolTests {
 
         #expect(decoded.applicationCompatibility == .blacklist([]))
         #expect(decoded.developer == nil)
+    }
+
+    @Test func commandActionFactorySuppliesCommandDefaults() throws {
+        let action = DialAdapterAction.command(
+            id: "timeline.reset",
+            name: "Reset Timeline",
+            symbol: .arrowCounterclockwise,
+            description: "Return to the start."
+        )
+
+        #expect(action.inputDescriptions.isEmpty)
+        #expect(action.commandDismissal == .dismiss)
+        #expect(action.rotationMode == .continuous)
+        #expect(try JSONDecoder().decode(
+            DialAdapterAction.self,
+            from: JSONEncoder().encode(action)
+        ) == action)
+    }
+
+    @Test func toolActionDecodesWithoutCommandMetadata() throws {
+        let action = DialAdapterAction(
+            id: "timeline",
+            name: "Timeline",
+            symbol: .filmStack,
+            inputDescriptions: [
+                .init(input: .rotate, title: "Rotate", description: "Move through the timeline.")
+            ]
+        )
+        let data = try JSONEncoder().encode(action)
+
+        #expect(try JSONDecoder().decode(DialAdapterAction.self, from: data).commandDismissal == nil)
     }
 
     @Test func adapterActionRejectsMissingInputDescriptions() throws {

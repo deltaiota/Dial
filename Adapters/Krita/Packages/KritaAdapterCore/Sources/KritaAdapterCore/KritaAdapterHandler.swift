@@ -6,6 +6,13 @@ public actor KritaAdapterHandler: DialAdapterHandler {
     private var session: DialAdapterSession?
     private var color: ColorEdit?
     private var brushParameter = KritaBridge.BrushParameter.size
+    private var context: ContextTurn?
+    private var contextMappings: [String: KritaBridge.ContextMapping] = [:]
+
+    private final class ContextTurn {
+        var target: (token: String, tool: KritaBridge.ContextTool)?
+        var stopped = false
+    }
 
     public init() { self.send = KritaBridge().send }
 
@@ -25,15 +32,38 @@ public actor KritaAdapterHandler: DialAdapterHandler {
                 reset()
                 guard case let .whitelist(apps) = Self.metadata.applicationCompatibility,
                       apps.contains(target.targetBundleIdentifier), target.targetProcessIdentifier > 0,
-                      KritaAction(rawValue: target.actionID) != nil else { throw KritaBridge.Failure.wrongProcess }
+                      let action = KritaAction(rawValue: target.actionID), action != .resetCanvasRotation
+                else { throw KritaBridge.Failure.wrongProcess }
                 session = target
+                if action == .contextual {
+                    contextMappings = try Self.contextMappings(for: target)
+                }
                 return .acknowledged
+            case let .executeCommand(command):
+                guard case let .whitelist(apps) = Self.metadata.applicationCompatibility,
+                      apps.contains(command.targetBundleIdentifier), command.targetProcessIdentifier > 0,
+                      KritaAction(rawValue: command.actionID) == .resetCanvasRotation
+                else { throw KritaBridge.Failure.wrongProcess }
+                let response = try await send(
+                    .init(
+                        op: .canvasRotation,
+                        pid: command.targetProcessIdentifier,
+                        delta: 0,
+                        fine: false
+                    )
+                )
+                return try .handled(canvasRotationReadout(response))
             case let .handle(event):
                 guard let session, let action = KritaAction(rawValue: session.actionID) else { throw KritaBridge.Failure.wrongProcess }
                 let pid = session.targetProcessIdentifier
                 switch (action, event) {
                 case (.color, .click), (.color, .rotation):
                     return try await .handled(changeColor(event, session: session))
+                case let (.contextual, .rotation(delta, _, pressed, _)) where delta != 0:
+                    return await adjustContext(pid: pid, delta: delta, pressed: pressed)
+                case (.contextual, .interactionEnded):
+                    context = nil
+                    return .acknowledged
                 case let (.brush, .rotation(delta, _, pressed, _)):
                     let response = try await send(.init(op: .adjustTool, pid: pid, delta: delta, fine: pressed))
                     return try .handled(brushReadout(response, haptic: .none))
@@ -76,8 +106,80 @@ public actor KritaAdapterHandler: DialAdapterHandler {
 
     private func reset() {
         session = nil
+        context = nil
         color = nil
         brushParameter = .size
+        contextMappings = [:]
+    }
+
+    private static func contextMappings(for session: DialAdapterSession) throws -> [String: KritaBridge.ContextMapping] {
+        let values = metadata.configurationValues(for: session.actionID, overrides: session.configuration)
+        return try Dictionary(uniqueKeysWithValues: KritaBridge.ContextTool.allCases.map { tool in
+            guard case let .string(normalValue) = values["\(tool.rawValue).normal"],
+                  case let .string(heldValue) = values["\(tool.rawValue).held"],
+                  let normal = KritaBridge.ContextMappingValue(rawValue: normalValue), normal.parameter != nil,
+                  let held = KritaBridge.ContextMappingValue(rawValue: heldValue)
+            else { throw KritaBridge.Failure.invalidReply }
+            return (tool.rawValue, .init(normal: normal, held: held))
+        })
+    }
+
+    private func adjustContext(pid: Int32, delta: Int, pressed: Bool) async -> DialAdapterResponse {
+        let turn = context ?? ContextTurn()
+        guard !turn.stopped else { return .acknowledged }
+        context = turn
+        do {
+            let response = try await send(.init(
+                op: .contextTool,
+                pid: pid,
+                delta: delta,
+                fine: pressed,
+                token: turn.target?.token,
+                mappings: contextMappings
+            ))
+            guard context === turn else { return .acknowledged }
+            guard let token = response.token, token.utf8.count == 32,
+                  let tool = response.tool, let parameter = response.parameter,
+                  turn.target.map({ $0.token == token && $0.tool == tool }) ?? true,
+                  let mapping = contextMappings[tool.rawValue]
+            else { throw KritaBridge.Failure.invalidReply }
+            let selection = pressed ? mapping.held : mapping.normal
+            let isFine = selection == .fine
+            guard parameter == (isFine ? mapping.normal.parameter : selection.parameter) else {
+                throw KritaBridge.Failure.invalidReply
+            }
+            turn.target = (token, tool)
+            switch parameter {
+            case .size:
+                return try .handled(brushReadout(response, haptic: .none))
+            case .opacity:
+                return try .handled(brushParameterReadout(response, parameter: .opacity, haptic: .none))
+            case .flow:
+                return try .handled(brushParameterReadout(response, parameter: .flow, haptic: .none))
+            case .zoom:
+                guard let zoom = response.value, zoom.isFinite, zoom > 0, response.unit == "scale" else {
+                    throw KritaBridge.Failure.invalidReply
+                }
+                return .handled(.init(
+                    displayValue: zoom.formatted(.percent.precision(.fractionLength(0 ... 1))),
+                    displaySubtitle: String(localized: "Canvas Zoom", bundle: .module)
+                ))
+            case .rotation:
+                let rotationDelta = Double(delta) * (isFine ? 0.1 : 1)
+                return try .handled(canvasRotationReadout(response, rotationDelta: rotationDelta))
+            }
+        } catch {
+            guard context === turn else { return .acknowledged }
+            // Never start another target after an uncertain write, even if the next packet succeeds.
+            turn.stopped = true
+            let message: String = if case let KritaBridge.Failure.remote(detail) = error,
+                                     detail == "unsupported operation" || detail == "unexpected field" {
+                String(localized: "Update Dial Bridge", bundle: .module)
+            } else {
+                error.localizedDescription
+            }
+            return .handled(.init(displayValue: message, displaySubtitle: String(localized: "Contextual Tool", bundle: .module)))
+        }
     }
 
     private func brushReadout(_ response: KritaBridge.Response, haptic: DialAdapterOutput.Haptic) throws -> DialAdapterOutput {

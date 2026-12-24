@@ -1,8 +1,8 @@
 """Native DaVinci Resolve timeline navigation.
 
-The bridge intentionally uses only Timeline playhead APIs.  Timeline marker frame
-IDs are offsets from the timeline start, while Resolve timecodes are labels based
-on the timeline's start timecode.
+The bridge intentionally uses only Timeline playhead and marker APIs. Timeline
+marker frame IDs are offsets from the timeline start, while Resolve timecodes are
+labels based on the timeline's start timecode.
 """
 
 from bisect import bisect_left, bisect_right
@@ -49,11 +49,11 @@ def _sdk_call(instance, method_name, *args, error="unavailable"):
 
 
 def validate_request(op, delta):
-    if op not in ("status", "move", "marker"):
+    if op not in ("status", "move", "marker", "addMarker"):
         raise TimelineError("invalidRequest")
     if isinstance(delta, bool) or not isinstance(delta, int):
         raise TimelineError("invalidRequest")
-    if op == "status":
+    if op in ("status", "addMarker"):
         if delta != 0:
             raise TimelineError("invalidRequest")
     elif delta == 0 or abs(delta) > _MAX_DELTA:
@@ -282,7 +282,7 @@ def _result(rate, timecode, relative, duration, entries, moved):
 
 
 def execute(resolve, op, delta=0):
-    """Execute a status, frame move, or marker move against the current timeline.
+    """Execute a status, frame move, marker move, or marker insertion.
 
     Returns a protocol success dictionary.  All failures are raised as
     ``TimelineError`` with one of the protocol's machine-readable error codes.
@@ -314,6 +314,15 @@ def execute(resolve, op, delta=0):
 
     if op == "status":
         return _result(rate, current_timecode, relative, duration, entries, False)
+
+    if op == "addMarker":
+        if _sdk_call(
+            timeline, "AddMarker", relative, "Blue", "Dial", "", 1, "",
+            error="markerFailed"
+        ) is not True:
+            raise TimelineError("markerFailed")
+        entries = _marker_entries(_sdk_call(timeline, "GetMarkers"), duration)
+        return _result(rate, current_timecode, relative, duration, entries, True)
 
     if op == "move":
         target = max(0, min(duration - 1, relative + delta))

@@ -13,6 +13,10 @@ class ProtocolError(ValueError):
 
 class RequestHandler:
     VERSION = 1
+    CONTEXT_TOOLS = {
+        "brush", "dynamicBrush", "multibrush", "fill", "gradient", "zoom"
+    }
+    CONTEXT_PARAMETERS = {"size", "opacity", "flow", "zoom", "rotation"}
     OPERATIONS = {
         "status",
         "color",
@@ -33,7 +37,9 @@ class RequestHandler:
             "version", "pid", "op", "parameter", "delta", "fine"
         },
         "canvasRotation": {"version", "pid", "op", "delta", "fine"},
-        "contextTool": {"version", "pid", "op", "delta", "fine", "token"},
+        "contextTool": {
+            "version", "pid", "op", "delta", "fine", "token", "mappings"
+        },
     }
 
     def __init__(self, facade, process_id=None):
@@ -86,15 +92,30 @@ class RequestHandler:
             return self._success(rgba=self._facade.set_foreground_rgba(rgba), applied=True)
         if operation == "contextTool":
             delta = self._require_integer(request, "delta")
-            fine = self._require_boolean(request, "fine")
+            held = self._require_boolean(request, "fine")
             if not delta or abs(delta) > 36000:
                 raise ProtocolError("invalid rotation")
             token = request.get("token")
             if "token" in request and (not isinstance(token, str) or len(token) != 32):
                 raise ProtocolError("invalid target")
-            token, parameter, value = self._facade.contextual_tool(token, delta, fine)
-            unit = {"size": "px", "opacity": "fraction", "zoom": "scale"}[parameter]
-            return self._success(token=token, parameter=parameter, value=value, unit=unit)
+            mappings = self._validate_mappings(request.get("mappings"))
+            token, tool, parameter, value, previous = self._facade.contextual_tool(
+                token, mappings, delta, held
+            )
+            unit = {
+                "size": "px",
+                "opacity": "fraction",
+                "flow": "fraction",
+                "zoom": "scale",
+                "rotation": "degrees",
+            }[parameter]
+            fields = dict(
+                token=token, tool=tool, parameter=parameter,
+                value=float(value), unit=unit
+            )
+            if previous is not None:
+                fields["previous"] = float(previous)
+            return self._success(**fields)
         if operation == "adjustTool":
             delta = self._require_integer(request, "delta")
             fine = self._require_boolean(request, "fine")
@@ -152,6 +173,23 @@ class RequestHandler:
         if not isinstance(value, bool):
             raise ProtocolError("%s must be a boolean" % field)
         return value
+
+    @classmethod
+    def _validate_mappings(cls, value):
+        if not isinstance(value, dict) or set(value) != cls.CONTEXT_TOOLS:
+            raise ProtocolError("invalid mappings")
+        result = {}
+        for tool, mapping in value.items():
+            if not isinstance(mapping, dict) or set(mapping) != {"normal", "held"}:
+                raise ProtocolError("invalid mapping")
+            normal = mapping["normal"]
+            held = mapping["held"]
+            if not isinstance(normal, str) or normal not in cls.CONTEXT_PARAMETERS:
+                raise ProtocolError("invalid normal parameter")
+            if not isinstance(held, str) or (held != "fine" and held not in cls.CONTEXT_PARAMETERS):
+                raise ProtocolError("invalid held parameter")
+            result[tool] = {"normal": normal, "held": held}
+        return result
 
     @staticmethod
     def _validate_rgba(value):

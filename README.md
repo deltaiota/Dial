@@ -25,11 +25,11 @@ In action details, open the reset menu next to **Done**. **Reset Input** restore
 
 ## Choose an Action
 
-Turn to use the selected action. Tap to switch immediately to the next quick action in profile order, or the next available action if none are marked. Double-tap to undo the switch and open the menu on the original action. No need to keep holding the button.
+Turn to use the selected action. Tap to open the menu. Start turning right away to browse without waiting for the double-tap interval. Double-tap outside the menu to swap the two most recently selected tools in the current app. With no previous tool available, nothing changes.
 
 - **Hold and release** to run the action’s former click command. Turning before release cancels that command, even after the hold cue.
 - **Hold and turn** uses the action’s original pressed controls unless you assign a **Secondary action** under **Input**. The secondary uses its own normal rotation and input settings. Release to return. If it’s unavailable, the original controls still work. To reach those controls directly, tap once, then press again and turn within the double-tap interval.
-- **In the menu**, turn to browse all available actions and tap to select immediately. Hold and release to dismiss without selecting, or let the menu time out after ten seconds. Pressed turns do nothing in the menu. Mark quick actions in **Input** to customize the tap cycle outside the menu.
+- **In the menu**, turn to browse all available actions and tap to select immediately. Hold and release to dismiss without selecting, or let the menu time out after ten seconds. Pressed turns do nothing in the menu.
 
 If another app takes focus during a turn, pause briefly before turning to control it. Dial won’t send the rest of the turn to the new app. The Applications action intentionally keeps switching until you stop.
 
@@ -42,7 +42,7 @@ If another app takes focus during a turn, pause briefly before turning to contro
 | Media | Seek; hold and turn to skip tracks | Play or pause |
 | Applications | Switch apps; hold and turn to use the app switcher | Next window in the current app |
 
-Adjust hold time and double-tap interval in **General → Gesture Recognition**. Existing double-click shortcuts are preserved but inactive: the host reserves double taps for the menu.
+Adjust hold time and double-tap interval in **General → Gesture Recognition**. Existing double-click shortcuts are preserved but inactive: the host reserves double taps for switching back.
 
 Enable up to 24 actions. With more than eight, the ring shows seven full-size actions. Smaller icons preview the next actions without adding steps. The rotation setting applies to the menu, adapter selectors and color wheels. When the ring rotates, turn clockwise to bring the next item or a higher channel value to twelve o’clock.
 
@@ -61,12 +61,13 @@ Run **DialCommonAdapter** in the workspace. Enable **The Phonebook** under **Ada
 Run the **DialKritaAdapter** scheme for **Dial for Krita**, save `DialKrita.zip`, then use **Tools → Scripts → Import Python Plugin** in Krita. Enable **Dial Bridge** and restart Krita. If needed, enable it in **Preferences → Python Plugin Manager**. Open a document and use **Test Connection** in the adapter app. In Dial, enable the extension under **Adapters → Manage Adapters** and add its actions under **Actions**.
 
 - **Foreground Color**: turn to edit, hold and release to cycle channels, hold and turn for fine control. In the action’s **Settings**, choose HSB, sRGB, CIE L*a*b* or XYZ, original-color comparison and optional alpha. The bridge exchanges canvas RGBA; the working space does not change the document profile.
+- **Contextual Tool**: in **Settings**, map rotation and held rotation separately for Freehand Brush, Dynamic Brush, Multibrush, Fill, Gradient and Zoom. Choose brush size, opacity, flow, canvas zoom or rotation. By default, holding fine-tunes the normal parameter. For example, assign size and opacity to the brush, or zoom and rotation to Zoom. Update Dial Bridge in Krita before using these mappings. Switching tools or views stops adjustment until you pause or release.
 - **Current Tool Size**: use Krita’s native increase/decrease actions per detent. The HUD shows pixels only when the brush size actually changes.
 - **Brush Size**: change the brush continuously, or hold and turn for tenths of a pixel. The HUD shows the value Krita reports.
 - **Brush Parameters**: start with size, then hold and release to cycle through opacity, flow and size. Turn to adjust the selected parameter, or hold and turn for one-tenth speed. Switching parameters only reads their current values.
 - **Canvas Rotation**: rotate the view without editing the image. Hold and turn for tenths of a degree. Hold and release to return to zero.
 
-Rebuild Dial and its adapters together for protocol 10. Reimport the latest ZIP and restart Krita for the new actions. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
+Use the same DialAdapterKit protocol version for Dial and its adapters (currently 11). Reimport the latest ZIP and restart Krita for the new actions. Dial Bridge listens on `127.0.0.1:49382` for a single Krita instance. Other local processes can also use the fixed color and tool operations. Disable the plugin and restart Krita to stop the listener.
 
 ## DaVinci Resolve Studio
 
@@ -82,9 +83,9 @@ While running, the bridge accepts local requests on `127.0.0.1:49383`. Other loc
 
 Start with the [Counter adapter template](Templates/Adapter/) and the [DialAdapterKit guide](Packages/DialAdapterKit/Sources/DialAdapterKit/DialAdapterKit.docc/). Run `cd Templates/Adapter && xcodegen generate`, then open `DialCounterAdapter.xcodeproj`. To browse the API and guides in Xcode, open `Packages/DialAdapterKit` and choose **Product → Build Documentation**.
 
-In a Debug build, open **About → Open Dial Input Inspector**. Pick a sample or use **Record** and **Stop** with a real Dial. Release the button before stopping. **Save** and **Open** exchange JSON recordings; **Clear** clears the log only. **Replay** shows gestures without running actions. **Run Actions in 3s** gives you time to focus another app, then executes real actions with that app’s settings. Stop or close the inspector to cancel.
+In a Debug build, open **About → Dial Input Inspector**. Pick a sample or use **Record** and **Stop** with a real Dial. Release the button before stopping. **Save** and **Open** exchange JSON recordings; **Clear** clears the log only. **Replay** shows gestures without running actions. **Run Actions in 3s** gives you time to focus another app, then executes real actions with that app’s settings. Stop or close the inspector to cancel.
 
-For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `doubleTap`, `pressTurn`, `menu`, or a JSON path to `Dial.app/Contents/MacOS/Dial` (Debug). It prints gestures as JSON and exits. Each `frames` entry in a version 1 recording has an `offsetUS` from the first report and `bytes` including the HID report ID. Each frame records its own `unitsPerTurn`: normally 360, or 180 during a fast menu sweep. Omitting it means 360, as in this 45° counterclockwise turn:
+For a gesture-only run without a Dial, pass `--dial-replay` and `turn`, `previousAction`, `pressTurn`, `menu`, or a JSON path to `Dial.app/Contents/MacOS/Dial` (Debug). It prints gestures as JSON and exits. Each `frames` entry in a version 1 recording has an `offsetUS` from the first report and `bytes` including the HID report ID. Each frame records its own `unitsPerTurn`: normally 360, or 180 during a fast menu sweep. Omitting it means 360, as in this 45° counterclockwise turn:
 
 ```json
 {"version":1,"frames":[{"offsetUS":0,"bytes":[1,0,211,255]}]}

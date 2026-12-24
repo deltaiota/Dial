@@ -1,5 +1,6 @@
 .DS_Store
 .build/
+*.profraw
 __pycache__/
 Tools/DialSimulator/DialSimulator.xcodeproj/
 build/

@@ -34,19 +34,19 @@ Treat `Digitizer/Touch` as a raw bit, independent of the button. It changes off-
 
 ## Distinguish Clicks, Holds and Turns
 
-[Gesture recognition](Dial/Gestures/DialGestureRecognizer.swift) belongs to the host. A tap advances in profile order through available quick actions, or all available tools if none are marked. A second press within the double-click interval restores the original selection. Releasing opens the hands-free menu; turning instead uses the original tool’s pressed rotation. A free turn after a tap ends the double-click window. No external command is executed speculatively.
+[Gesture recognition](Dial/Gestures/DialGestureRecognizer.swift) belongs to the host. A tap opens the hands-free menu after the double-tap interval, or on the first intentional turn, which counts toward navigation. A second tap switches back on release without opening the menu. Turning on the second press instead uses the original tool’s pressed controls.
 
 A stationary hold arms the action’s click; only release commits it. Motion beyond the click tolerance cancels the armed click, even after the hold threshold. An assigned secondary receives plain rotation, never its own pressed gesture or another secondary. Otherwise the primary gets its normal pressed turn. Keep the adapter event format stable. Existing double-click bindings remain stored but the physical double click belongs to the host.
 
-The menu always lists all available tools. Turn freely to browse, tap to select immediately, or hold and release to dismiss without selecting. Ignore deliberate pressed turns, including their release. Quick membership lives only in settings and affects only the tap cycle outside the menu. Sensitivity scales the physical angle before comparing with `360° / min(action count, 8)`. Keep unused angle between reports and an unbounded ring position for seamless wraparound.
+The menu always lists all available tools. Turn freely to browse, tap to select immediately, or hold until the close cue and release to dismiss. Pressed movement suppresses a short tap but never cancels a hold to dismiss. Sensitivity scales the physical angle before comparing with `360° / min(action count, 8)`. Keep unused angle between reports and an unbounded ring position for seamless wraparound.
 
 Estimate rotation speed from HID timestamps, not the spacing between callbacks in a Bluetooth batch. Only the start of a free turn waits for a possible click. Continuous scrolling carries fractional pixels between frames and discards them on reversal or axis changes.
 
-A tap changes the active tool immediately. Only its idle HUD preview waits for the double-tap interval; a second press or live rotation supersedes it. Menu dismissal keeps the highlighted ring on screen during the exit animation even when the active tool is restored immediately.
+During a run, keep one previous tool ID per app, separate from Debug Actions. Only committing a different tool changes the pair. Browsing, dismissal, commands and secondary controls do not affect it. Show the new tool immediately after a double tap. Keep the highlighted item visible during menu exit.
 
 ### Debug prototype: instant commands
 
-With Debug Actions enabled, Undo and Save simulate menu-only commands without sending external input. Undo keeps the menu open for repeat taps; Save closes it. Neither replaces the current tool or enters the tap cycle. Keep one ring and readout alive across tool, center button and full button states so switching materials never resets the current rotation. This does not add a command API to adapters.
+With Debug Actions enabled, Undo and Save simulate menu-only commands without sending external input. Undo keeps the menu open for repeat taps; Save closes it. Neither replaces the current tool or enters tool history. Adapter commands use `executeCommand` without replacing the current tool session. Keep one ring and readout alive across tool, center button and full button states so switching materials never resets the current rotation.
 
 ## Replay Input Without a Dial
 
@@ -64,7 +64,7 @@ Applications share the global list until given a profile, an independent copy in
 
 The profile answers **what is available**, the user chooses **what to do**, and each turn binds **one target**. A menu is a snapshot: highlight is provisional until confirmation, cancellation restores the original selection, and pending profile changes wait. During an ordinary turn, a foreground change cancels output and discards the remaining rotation until idle or a new press. Applications is the exception because changing focus is its purpose.
 
-Future adaptive actions must be explicit, stable menu items, not automatic routing rules:
+Adaptive actions must be explicit, stable menu items, not automatic routing rules:
 
 - A fixed action ignores pointer, pen and tool changes. Hover must never select, reorder or insert an action.
 - **Adjust Under Cursor** resolves a compatible control under the pointer at the start of the turn. Leaving the control does not retarget the turn. Moving the HUD does not change what it controls.
@@ -90,7 +90,7 @@ In Debug, **Action HUD** in the Input Inspector previews the components with the
 
 The menu and adapter selectors share one ring. One item has a 240° highlight with the gap at the bottom. Two to eight items divide the full circle equally. Nine to 24 show the selected item and three neighbors on either side, wrapping in both directions. One smaller, faded icon on each side frames the empty portal. It never takes an extra step to cross the portal.
 
-**P3 — sub-detent motion.** Use the unused fraction of a step to pull the selection fan (or action ring) a short distance with diminishing gain. Keep the opposite layer fixed. Reverse along the same path. Only a crossed detent changes the selection and qualifies for a haptic; release settles on the last crossed step. Keep the mechanical threshold, feedback rate limit and reduced-motion behavior independent of the visual offset.
+**Sub-detent motion.** Between clicks, the moving layer of the ring or the highlighted dot follows the unused fraction of a step with diminishing gain. Pausing a free turn settles the visual offset without losing the physical remainder. Reduce Motion disables the pull. Only full steps reach actions. Never probe an adapter with a speculative edit to obtain an initial value. A fast sweep preserves every step but suppresses repeated detent pulses; confirmations and errors remain separate.
 
 Use a selector for named choices. Unlabeled steps wrap on a full ring or stop at the ends of a 270° arc. The same arc shows a bounded position, elapsed progress or remaining progress without changing the reported value. A free rotation turns the scale around an upright symbol, with no implied bounds or count.
 
@@ -112,11 +112,13 @@ An adapter shortcut belongs to the foreground process that began its session. Un
 
 ### Krita Bridge
 
+Contextual Tool is opt-in. Each supported Krita tool declares rotation and held rotation as ordinary adapter choices, with fine adjustment relative to the normal mapping. A mapping requires a compatible bridge; never silently substitute a default. Krita resolves the checked toolbox button and active view on the first rotation. A turn token binds subsequent writes to that target, even when two different tools adjust the same parameter. A tool, brush preset or view change invalidates the binding. An unsupported target or an uncertain write ends adjustment for the turn. Never substitute the fixed brush action. Free rotation ends on idle; a held turn ends on release. Neither ends the longer adapter session.
+
 Brush parameter selection belongs to the action session, not to saved settings. Switching parameters is read-only. A bipolar gauge shows a signed value relative to neutral. The adapter requests the neutral detent because it knows whether a sign change crossed zero or wrapped around the back of the dial.
 
 Continuous color edits use the last canvas RGBA as a write precondition. Krita checks it on the UI thread before changing the color. If an eyedropper pick intervenes, rebase the turn once on the returned sample. A second conflict leaves the external pick untouched. Keep the unquantized edit separate so fine turns accumulate even on an 8-bit canvas.
 
-The sandboxed extension uses a local-only connection to a Krita Python plugin. The plugin accepts only foreground color, brush parameters, canvas rotation, fixed tool-size actions and status. The target PID guards against sending input to the wrong instance; it is not authentication. Color conversion and channel adjustment live in DialAdapterKit. Dial draws the feedback, not the extension. A tool action without a reliable value returns a symbol rather than an invented size.
+The sandboxed extension uses a local-only connection to a Krita Python plugin. The plugin accepts only foreground color, brush parameters, canvas rotation, contextual adjustments, fixed tool-size actions and status. The target PID and turn token guard against sending input to the wrong instance or view; they are not authentication. Color conversion and channel adjustment live in DialAdapterKit. Dial draws the feedback, not the extension. A tool action without a reliable value returns a symbol rather than an invented size.
 
 ### Resolve Timeline
 
@@ -126,7 +128,8 @@ Use integer frame offsets from the start timecode, not elapsed seconds. Only a c
 
 ## Windows, Settings and Localization
 
-- AppKit owns the settings window and the nonactivating, click-through menu panel. The settings preview and the panel share `DialMenuView`, so the preview uses the same selection geometry. Removing the preview column lets Luminare resize the window to its content.
+- Dial stays a menu bar accessory even with settings open. Closing settings releases that window independently of the inspector and the nonactivating, click-through panel. The settings preview and the panel share `DialMenuView`.
+- Keep the panel on its original display while it is visible. Use the visible desktop bounds, not the full screen, and re-evaluate placement when the desktop changes. A brightness HUD targets its display; moving the pointer does not redirect an active adjustment.
 - Optional window effects are isolated in [WindowEffects.swift](Dial/Private%20APIs/WindowEffects.swift). Device handling, focus and actions must work without private APIs.
 - Request Accessibility access only after a user action. Refresh authorization when macOS reports a change and when Dial becomes active.
 - Use Defaults for typed preferences, LaunchAtLogin for the login item and SFSafeSymbols for symbol names. SwiftUI literals and TranslateKit’s `#tk` cover visible text. Never localize bundle IDs, adapter IDs, symbol names or protocol values.
@@ -134,6 +137,6 @@ Use integer frame offsets from the start timecode, not elapsed seconds. Only a c
 
 ## Dependencies and References
 
-The [project specification](project.yml) follows Luminare’s `main` branch during development. Pin a tested revision before release. Format Swift changes with SwiftFormat before validation.
+The [project specification](project.yml) follows KrLite/Luminare’s `local` branch. Build from the workspace with `-onlyUsePackageVersionsFromResolvedFile` so every release uses the tested revision. Format Swift changes with SwiftFormat before validation.
 
 Luminare is a BSD 3-Clause dependency. NNN-Studio/Dial and MacDial are MIT-licensed protocol references. Loop (GPLv3) informed the window layout and interaction design; its implementation is not included.

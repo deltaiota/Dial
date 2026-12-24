@@ -42,6 +42,7 @@ nonisolated struct ActionInputTransformer {
     private var activeActionID: UUID?
     private var activeRotationIsPressed: Bool?
     private var rotationRemainder = 0.0
+    private(set) var detentFraction: Double?
     private let stepsPerRotation: Int
 
     init(stepsPerRotation: Double = SteppedRotationConfiguration.defaultStepsPerRotation) {
@@ -72,6 +73,7 @@ nonisolated struct ActionInputTransformer {
         activeActionID = nil
         activeRotationIsPressed = nil
         rotationRemainder = 0
+        detentFraction = nil
     }
 
     private mutating func transformedRotation(
@@ -114,8 +116,9 @@ nonisolated struct ActionInputTransformer {
         // Accumulate before dividing so non-divisors of 360 still yield exactly one turn's steps.
         rotationRemainder += Double(delta) * scale
         let emittedDelta = Int(rotationRemainder / threshold)
-        guard emittedDelta != 0 else { return nil }
         rotationRemainder -= Double(emittedDelta) * threshold
+        detentFraction = stepped ? rotationRemainder / threshold : nil
+        guard emittedDelta != 0 else { return nil }
 
         let transformedVelocity = velocity * scale / threshold
 

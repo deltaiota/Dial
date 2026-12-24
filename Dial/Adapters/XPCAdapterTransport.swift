@@ -9,6 +9,8 @@ final class XPCAdapterTransport: AdapterTransport {
     private var process: AppExtensionProcess?
     private var connection: NSXPCConnection?
     private var connectionGeneration: UInt = 0
+    private var pendingResponses: [UUID: AdapterResponseGate] = [:]
+    private var invalidationHandler: (@MainActor () -> Void)?
 
     init(identities: [AppExtensionIdentity]) {
         self.identities = identities
@@ -33,12 +35,12 @@ final class XPCAdapterTransport: AdapterTransport {
             connection.remoteObjectInterface = NSXPCInterface(with: DialAdapterXPCProtocol.self)
             connection.interruptionHandler = { [weak self] in
                 Task { @MainActor [weak self] in
-                    self?.disconnect(generation: generation)
+                    self?.disconnect(generation: generation, notifying: true)
                 }
             }
             connection.invalidationHandler = { [weak self] in
                 Task { @MainActor [weak self] in
-                    self?.disconnect(generation: generation)
+                    self?.disconnect(generation: generation, notifying: true)
                 }
             }
             connection.resume()
@@ -72,9 +74,11 @@ final class XPCAdapterTransport: AdapterTransport {
         guard let connection else { throw AdapterHostError.unavailable }
         let generation = connectionGeneration
         let data = try codec.encode(request)
+        let responseID = UUID()
 
         return try await withCheckedThrowingContinuation { continuation in
             let gate = AdapterResponseGate(continuation)
+            pendingResponses[responseID] = gate
             let timeoutTask = Task { @MainActor [weak self] in
                 do {
                     try await Task.sleep(for: .seconds(3))
@@ -82,7 +86,8 @@ final class XPCAdapterTransport: AdapterTransport {
                     return
                 }
                 if gate.resume(.failure(AdapterHostError.timedOut)) {
-                    self?.disconnect(generation: generation)
+                    self?.finishResponse(responseID)
+                    self?.disconnect(generation: generation, notifying: true)
                 }
             }
             gate.installTimeoutTask(timeoutTask)
@@ -90,22 +95,26 @@ final class XPCAdapterTransport: AdapterTransport {
             guard let remote = connection.remoteObjectProxyWithErrorHandler({ [weak self] error in
                 guard gate.resume(.failure(error)) else { return }
                 Task { @MainActor [weak self] in
-                    self?.disconnect(generation: generation)
+                    self?.finishResponse(responseID)
+                    self?.disconnect(generation: generation, notifying: true)
                 }
             }) as? DialAdapterXPCProtocol else {
                 if gate.resume(.failure(AdapterHostError.unavailable)) {
                     Task { @MainActor [weak self] in
-                        self?.disconnect(generation: generation)
+                        self?.finishResponse(responseID)
+                        self?.disconnect(generation: generation, notifying: true)
                     }
                 }
                 return
             }
 
-            remote.send(data) { [codec] responseData in
-                do {
-                    try gate.resume(.success(codec.decodeResponse(responseData)))
-                } catch {
-                    gate.resume(.failure(error))
+            remote.send(data) { [codec, weak self] responseData in
+                let result: Result<DialAdapterResponse, Error> = Result {
+                    try codec.decodeResponse(responseData)
+                }
+                guard gate.resume(result) else { return }
+                Task { @MainActor [weak self] in
+                    self?.finishResponse(responseID)
                 }
             }
         }
@@ -115,9 +124,18 @@ final class XPCAdapterTransport: AdapterTransport {
         disconnect()
     }
 
-    private func disconnect(generation expectedGeneration: UInt? = nil) {
+    func setInvalidationHandler(_ handler: (@MainActor () -> Void)?) {
+        invalidationHandler = handler
+    }
+
+    private func finishResponse(_ id: UUID) {
+        pendingResponses.removeValue(forKey: id)
+    }
+
+    private func disconnect(generation expectedGeneration: UInt? = nil, notifying: Bool = false) {
         if let expectedGeneration, expectedGeneration != connectionGeneration { return }
 
+        let wasConnected = connection != nil || process != nil
         connectionGeneration &+= 1
         let connection = connection
         self.connection = nil
@@ -128,6 +146,14 @@ final class XPCAdapterTransport: AdapterTransport {
         let process = process
         self.process = nil
         process?.invalidate()
+
+        while let (id, gate) = pendingResponses.first {
+            pendingResponses.removeValue(forKey: id)
+            gate.resume(.failure(AdapterHostError.unavailable))
+        }
+        if notifying, wasConnected {
+            invalidationHandler?()
+        }
     }
 }
 

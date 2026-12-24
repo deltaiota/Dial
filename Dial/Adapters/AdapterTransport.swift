@@ -7,6 +7,11 @@ protocol AdapterTransport: AnyObject {
     func connect() async throws
     func send(_ request: DialAdapterRequest) async throws -> DialAdapterResponse
     func invalidate()
+    func setInvalidationHandler(_ handler: (@MainActor () -> Void)?)
+}
+
+extension AdapterTransport {
+    func setInvalidationHandler(_: (@MainActor () -> Void)?) {}
 }
 
 enum AdapterHostError: Error, Equatable {

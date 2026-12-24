@@ -45,10 +45,28 @@ final class SystemActionExecutor {
         media.onHUDChange = { [weak self] hud in self?.onHUDChange?(hud) }
     }
 
+    func detentHUD(for action: DialAction, pressed: Bool) -> ActionHUD? {
+        guard case let .keyboard(keys) = action.kind,
+              pressed ? keys.pressClockwise != nil || keys.pressCounterclockwise != nil : keys.clockwise != nil || keys.counterclockwise != nil
+        else { return nil }
+        return keyboardHUD(for: action, delta: 0)
+    }
+
+    private func keyboardHUD(for action: DialAction, delta: Int) -> ActionHUD {
+        let count = SteppedRotationConfiguration.normalizedStepsPerRotation(
+            action.detentsPerRotation ?? Defaults[.steppedActionStepsPerRotation]
+        )
+        let detents = ActionDetents(position: stepPosition + delta % count, count: count)
+        stepPosition = detents.position
+        return .steps(symbol: action.symbol, detents: detents)
+    }
+
     func perform(_ gesture: DialGesture, for action: DialAction, hapticsEnabled: Bool) {
         let rotation = gesture.rotation
         let mode = action.rotationInputMode(pressed: rotation?.isPressed == true)
-        if hapticsEnabled, mode == .stepped, rotation != nil { device.playSteppedHaptic() }
+        if hapticsEnabled, mode == .stepped, let rotation, !action.isCustomShortcut {
+            device.playDetent(steps: rotation.delta)
+        }
         if case let .scroll(configuration) = action.kind {
             scroll.perform(gesture, configuration: configuration, mode: mode, hapticsEnabled: hapticsEnabled)
             return
@@ -79,12 +97,8 @@ final class SystemActionExecutor {
                 onHUDChange?(.symbol(action.symbol, label: action.name))
                 return
             }
-            let count = SteppedRotationConfiguration.normalizedStepsPerRotation(
-                action.detentsPerRotation ?? Defaults[.steppedActionStepsPerRotation]
-            )
-            let detents = ActionDetents(position: stepPosition + rotation.delta % count, count: count)
-            stepPosition = detents.position
-            onHUDChange?(.steps(symbol: action.symbol, detents: detents))
+            if hapticsEnabled { device.playDetent(steps: rotation.delta) }
+            onHUDChange?(keyboardHUD(for: action, delta: rotation.delta))
         case .scroll, .adapter, .none: break
         }
     }

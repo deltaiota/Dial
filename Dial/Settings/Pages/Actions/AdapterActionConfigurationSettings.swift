@@ -36,7 +36,7 @@ struct AdapterActionConfigurationSettings: View {
             LuminareSlider(
                 value: numberValue(value, for: field.id),
                 in: range,
-                step: step,
+                sliderStep: step,
                 format: .number.precision(.fractionLength(0 ... 6))
             ) {
                 fieldLabel(field)

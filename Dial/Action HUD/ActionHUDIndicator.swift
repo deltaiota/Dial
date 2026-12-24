@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ActionTrack: View {
     let hud: ActionHUD
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let size: CGFloat
     let accent: AnyShapeStyle
     @Environment(\.colorSchemeContrast) private var contrast
@@ -18,20 +19,24 @@ struct ActionTrack: View {
         switch hud {
         case let .gauge(gauge):
             let progress = Double(gauge.value)
-            switch gauge.style {
-            case .bipolar:
-                BipolarArc(progress: progress, track: track, fill: accent)
-            case .position:
-                PositionArc(progress: progress, track: track, fill: accent)
-            case .progress, .remaining:
-                let remaining = gauge.style == .remaining
-                ActionHUDArc(
-                    progress: remaining ? 1 - progress : progress,
-                    track: track,
-                    fill: gauge.muted ? AnyShapeStyle(Color.secondary) : accent
-                )
-                .scaleEffect(x: remaining ? -1 : 1, y: 1)
+            InterpolatedGauge(progress: progress) { progress in
+                switch gauge.style {
+                case .bipolar:
+                    BipolarArc(progress: progress, track: track, fill: accent)
+                case .position:
+                    PositionArc(progress: progress, track: track, fill: accent)
+                case .progress, .remaining:
+                    let remaining = gauge.style == .remaining
+                    ActionHUDArc(
+                        progress: remaining ? 1 - progress : progress,
+                        track: track,
+                        fill: gauge.muted ? AnyShapeStyle(Color.secondary) : accent
+                    )
+                    .scaleEffect(x: remaining ? -1 : 1, y: 1)
+                }
             }
+            .id(gauge.style)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.1), value: progress)
         case let .rotation(_, degrees, _):
             RotationDial(track: track, fill: accent)
                 .rotationEffect(.degrees(degrees.truncatingRemainder(dividingBy: 360)))
@@ -46,6 +51,18 @@ struct ActionTrack: View {
             EmptyView()
         }
     }
+}
+
+private struct InterpolatedGauge<Content: View>: View, @MainActor Animatable {
+    var progress: Double
+    @ViewBuilder let content: (Double) -> Content
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View { content(progress) }
 }
 
 private struct TimelineArc: View {
@@ -236,7 +253,6 @@ private struct ActionHUDArc: View {
         }
     }
 
-    /// Geometry tracks each report immediately. Only the endpoint color fades.
     private struct ArcSegment: Shape {
         let start: Double
         let end: Double
@@ -258,6 +274,11 @@ private struct ActionHUDArc: View {
 }
 
 extension ActionDetents {
+    func offset(fraction: Double, reduceMotion: Bool) -> Double {
+        if !wraps, (position == 0 && fraction < 0) || (position == count - 1 && fraction > 0) { return 0 }
+        return DialMenuGeometry.detentOffset(fraction: fraction, count: count, reduceMotion: reduceMotion, wraps: wraps)
+    }
+
     func degreesFromTop(at index: Int) -> Double {
         if wraps { return Double(index) * 360 / Double(count) }
         return ActionHUDArcGeometry.degreesFromTop(at: count == 1 ? 0.5 : Double(index) / Double(count - 1))
@@ -265,6 +286,8 @@ extension ActionDetents {
 }
 
 private struct ActionHUDSteps: View {
+    @Environment(DialMenuVisibilityState.self) private var visibility: DialMenuVisibilityState?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let detents: ActionDetents
     let track: Color
     let fill: AnyShapeStyle
@@ -277,14 +300,20 @@ private struct ActionHUDSteps: View {
             let radius = diameter / 2
             ZStack {
                 ForEach(0 ..< detents.count, id: \.self) { index in
-                    let selected = index == detents.position
-                    let side = selected ? dot * 1.55 : dot
                     Circle()
-                        .fill(selected ? fill : AnyShapeStyle(track))
-                        .frame(width: side, height: side)
+                        .fill(track)
+                        .frame(width: dot, height: dot)
                         .offset(y: -radius)
                         .rotationEffect(.degrees(detents.degreesFromTop(at: index)))
                 }
+                let position = visibility?.selectorPosition ?? detents.position
+                Circle()
+                    .fill(fill)
+                    .frame(width: dot * 1.55, height: dot * 1.55)
+                    .offset(y: -radius)
+                    .rotationEffect(.degrees(detents.degreesFromTop(at: position)))
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.16), value: position)
+                    .detentRotation(detents.offset(fraction: visibility?.detentFraction ?? 0, reduceMotion: reduceMotion))
             }
             .frame(width: diameter, height: diameter)
         }

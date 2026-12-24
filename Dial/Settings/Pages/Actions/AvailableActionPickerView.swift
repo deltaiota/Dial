@@ -75,6 +75,7 @@ nonisolated enum AvailableActionPickerModel {
 struct AvailableActionPickerView: View {
     let providers: [ActionProvider]
     let onCreateShortcut: () -> Void
+    let onCreateCommand: () -> Void
     let onSelect: (DialAction) -> Void
 
     @Environment(\.luminareDismiss) private var dismiss
@@ -115,24 +116,18 @@ struct AvailableActionPickerView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if !searching {
-                        Button(action: createShortcut) {
-                            HStack(spacing: 8) {
-                                Image(systemSymbol: .keyboard)
-                                    .frame(width: 18)
-                                Text("Create Shortcut…")
-                                Spacer()
-                                Image(systemSymbol: .plus)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.horizontal, 6)
-                            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.luminare)
-                        .luminareFilledStates([.hovering, .pressed])
-                        .luminareBorderedStates(.hovering)
-                        .luminareMinHeight(32)
-                        .accessibilityIdentifier("actions-create-shortcut")
+                        customActionButton(
+                            "Create Shortcut…",
+                            symbol: .keyboard,
+                            identifier: "actions-create-shortcut",
+                            action: createShortcut
+                        )
+                        customActionButton(
+                            "Create Command…",
+                            symbol: .boltFill,
+                            identifier: "actions-create-command",
+                            action: createCommand
+                        )
 
                         if !filteredProviders.isEmpty { Divider() }
                     }
@@ -180,13 +175,44 @@ struct AvailableActionPickerView: View {
                 .luminareSurfaceStyle(Self.translucentButtonSurfaceStyle)
             }
         }
-        .frame(width: 300, height: !searching && providers.isEmpty ? 88 : 300)
+        .frame(width: 300, height: !searching && providers.isEmpty ? 128 : 300)
         .onAppear { searchText = "" }
+    }
+
+    private func customActionButton(
+        _ title: LocalizedStringKey,
+        symbol: SFSymbol,
+        identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemSymbol: symbol)
+                    .frame(width: 18)
+                Text(title)
+                Spacer()
+                Image(systemSymbol: .plus)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.luminare)
+        .luminareFilledStates([.hovering, .pressed])
+        .luminareBorderedStates(.hovering)
+        .luminareMinHeight(32)
+        .accessibilityIdentifier(identifier)
     }
 
     private func createShortcut() {
         dismiss()
         onCreateShortcut()
+    }
+
+    private func createCommand() {
+        dismiss()
+        onCreateCommand()
     }
 
     private func select(_ action: DialAction) {

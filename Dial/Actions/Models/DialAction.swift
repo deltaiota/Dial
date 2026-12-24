@@ -9,6 +9,15 @@ nonisolated enum DialRotationInputMode: String, Codable {
     case stepped
 }
 
+extension DialAction.ApplicationCompatibility {
+    init(_ compatibility: DialAdapterApplicationCompatibility) {
+        switch compatibility {
+        case let .blacklist(identifiers): self.init(mode: .blacklist, bundleIdentifiers: identifiers)
+        case let .whitelist(identifiers): self.init(mode: .whitelist, bundleIdentifiers: identifiers)
+        }
+    }
+}
+
 nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identifiable {
     enum Kind: Codable, Hashable {
         case scroll(ScrollConfiguration)
@@ -135,7 +144,8 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
     var detentsPerRotation: Double?
     var hapticsEnabled: Bool
     var secondaryActionID: UUID?
-    var isQuickAction = false
+    var commandDismissal: DialAdapterCommandDismissal?
+    var isCommand: Bool { commandDismissal != nil }
     var brightnessTarget: BrightnessTarget
     var defaultApplicationCompatibility: ApplicationCompatibility
     var applicationCompatibilityOverride: ApplicationCompatibility?
@@ -152,12 +162,14 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         hapticsEnabled: Bool = true,
         brightnessTarget: BrightnessTarget = .underCursor,
         defaultApplicationCompatibility: ApplicationCompatibility = .allApplications,
-        applicationCompatibilityOverride: ApplicationCompatibility? = nil
+        applicationCompatibilityOverride: ApplicationCompatibility? = nil,
+        commandDismissal: DialAdapterCommandDismissal? = nil
     ) {
         self.id = id
         self.name = name
         self.symbolName = symbol.rawValue
-        precondition(!inputDescriptions.isEmpty, "Actions must describe at least one input.")
+        self.commandDismissal = commandDismissal
+        precondition(commandDismissal != nil || !inputDescriptions.isEmpty, "Actions must describe at least one input.")
         precondition(
             Set(inputDescriptions.map(\.id)).count == inputDescriptions.count,
             "Action input description IDs must be unique."
@@ -175,6 +187,21 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
 
     var symbol: SFSymbol {
         SFSymbol(rawValue: symbolName)
+    }
+
+    mutating func refreshAdapter(from metadata: DialAdapterMetadata) {
+        guard case var .adapter(config) = kind, config.adapterIdentifier == metadata.identifier,
+              let definition = metadata.actions.first(where: { $0.id == config.actionID }) else { return }
+        config.rotationMode = definition.rotationMode
+        config.clickPolicy = definition.clickPolicy
+        config.configuration = metadata.configurationValues(for: config.actionID, overrides: config.configuration)
+        kind = .adapter(config)
+        name = definition.name
+        symbolName = definition.symbol.rawValue
+        defaultApplicationCompatibility = .init(metadata.applicationCompatibility)
+        inputDescriptions = definition.inputDescriptions
+        // Commands may omit inputs. Persist the type change atomically with the descriptions.
+        if isCommand != (definition.commandDismissal != nil) { commandDismissal = definition.commandDismissal }
     }
 
     var isCustomShortcut: Bool {
@@ -235,7 +262,8 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
             [DialActionInputDescription].self,
             forKey: .inputDescriptions
         ) ?? Self.legacyInputDescriptions
-        guard !inputDescriptions.isEmpty,
+        self.commandDismissal = try container.decodeIfPresent(DialAdapterCommandDismissal.self, forKey: .commandDismissal)
+        guard commandDismissal != nil || !inputDescriptions.isEmpty,
               Set(inputDescriptions.map(\.id)).count == inputDescriptions.count
         else {
             throw DecodingError.dataCorruptedError(
@@ -250,7 +278,6 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         self.detentsPerRotation = try container.decodeIfPresent(Double.self, forKey: .detentsPerRotation)
         self.hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
         self.secondaryActionID = try container.decodeIfPresent(UUID.self, forKey: .secondaryActionID)
-        self.isQuickAction = try container.decodeIfPresent(Bool.self, forKey: .isQuickAction) ?? false
         self.brightnessTarget = try container.decodeIfPresent(BrightnessTarget.self, forKey: .brightnessTarget) ?? .underCursor
         self.defaultApplicationCompatibility = try container.decodeIfPresent(
             ApplicationCompatibility.self,
@@ -274,7 +301,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         try container.encodeIfPresent(detentsPerRotation, forKey: .detentsPerRotation)
         try container.encode(hapticsEnabled, forKey: .hapticsEnabled)
         try container.encodeIfPresent(secondaryActionID, forKey: .secondaryActionID)
-        if isQuickAction { try container.encode(true, forKey: .isQuickAction) }
+        try container.encodeIfPresent(commandDismissal, forKey: .commandDismissal)
         if case .brightness = kind {
             try container.encode(brightnessTarget, forKey: .brightnessTarget)
         }
@@ -332,7 +359,7 @@ nonisolated struct DialAction: Codable, Defaults.Serializable, Hashable, Identif
         case sensitivity
         case detentsPerRotation
         case hapticsEnabled
-        case secondaryActionID, isQuickAction
+        case secondaryActionID, commandDismissal
         case brightnessTarget
         case defaultApplicationCompatibility
         case applicationCompatibilityOverride

@@ -37,6 +37,7 @@ extension Defaults.Keys {
     static let applicationActionIDs = Key<[String: [UUID]]>("applicationActionIDs", default: [:], suite: actionSuite)
 
     static let dialMenuAtCursor = Key<Bool>("dialMenuAtCursor", default: true)
+    static let hudPosition = Key<HUDPosition>("hudPosition", default: .bottom)
     static let dialMenuSensitivity = Key<Double>("dialMenuSensitivity", default: DialGestureRecognizer.defaultMenuSensitivity)
     static let dialMenuStageSize = Key<Double>("dialMenuStageSize", default: 112)
     static let dialMenuThickness = Key<Double>("dialMenuThicknessV3", default: 44)

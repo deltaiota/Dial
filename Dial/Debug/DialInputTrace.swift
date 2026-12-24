@@ -90,12 +90,12 @@
         }
 
         enum Sample: String, CaseIterable {
-            case turn, doubleTap, pressTurn, menu
+            case turn, previousAction, pressTurn, menu
 
             var title: LocalizedStringResource {
                 switch self {
                 case .turn: "Turn"
-                case .doubleTap: "Double tap"
+                case .previousAction: "Previous action"
                 case .pressTurn: "Press and turn"
                 case .menu: "Action menu"
                 }
@@ -110,7 +110,7 @@
                 switch self {
                 case .turn:
                     return .init(frames: (0 ..< 30).map { report(UInt64($0) * 16, delta: 3) })
-                case .doubleTap:
+                case .previousAction:
                     return .init(frames: [
                         report(0, pressed: true), report(45), report(140, pressed: true), report(185)
                     ])
@@ -122,8 +122,7 @@
                 case .menu:
                     return .init(frames: [
                         report(0, pressed: true), report(45),
-                        report(140, pressed: true), report(185),
-                        report(240, delta: 45),
+                        report(140, delta: 45),
                         report(400, pressed: true), report(445)
                     ])
                 }

@@ -62,6 +62,37 @@ struct SettingsPreviewModelTests {
         #expect(merged == ["com.example.First", "com.example.Second"])
     }
 
+    @Test func customCommandUsesOneShortcutAndDismissesByDefault() {
+        var command = ActionsSettingsModel.customCommand()
+        var configuration = command.keyboardConfiguration
+        configuration?.press = KeyChord(keyCode: 1, modifiers: [.command])
+        command.keyboardConfiguration = configuration
+
+        #expect(command.isCommand)
+        #expect(command.commandDismissal == .dismiss)
+        #expect(command.keyboardConfiguration?.press == KeyChord(keyCode: 1, modifiers: [.command]))
+        #expect(command.keyboardConfiguration?.clockwise == nil)
+        #expect(command.keyboardConfiguration?.counterclockwise == nil)
+        #expect(command.keyboardConfiguration?.pressClockwise == nil)
+        #expect(command.keyboardConfiguration?.pressCounterclockwise == nil)
+    }
+
+    @Test func mixedToolsAndCommandsKeepTheirProfileOrder() {
+        let firstTool = SystemActionCatalog.defaults[0]
+        let command = ActionsSettingsModel.customCommand()
+        let secondTool = SystemActionCatalog.defaults[1]
+        var profile = ActionProfile(
+            actions: [firstTool, command, secondTool],
+            activeIDs: [secondTool.id, command.id, firstTool.id],
+            mediaDestination: .automatic
+        )
+
+        profile.synchronizeOrder()
+
+        #expect(profile.actions.map(\.id) == [firstTool.id, command.id, secondTool.id])
+        #expect(profile.activeIDs == [firstTool.id, command.id, secondTool.id])
+    }
+
     @Test func detailEditsReplacePersistedActionByID() {
         let original = SystemActionCatalog.defaults
         var updated = original[0]
@@ -94,20 +125,26 @@ struct SettingsPreviewModelTests {
         ) == nil)
     }
 
-    @Test func secondaryActionChoicesAllowMutualPairingButNotSelfOrDisabledActions() {
+    @Test func secondaryActionChoicesAllowMutualPairingButNotSelfCommandsOrDisabledActions() {
         let primary = SystemActionCatalog.defaults[0]
         var recursive = SystemActionCatalog.defaults[1]
         recursive.secondaryActionID = primary.id
         let eligible = SystemActionCatalog.defaults[2]
         let disabled = SystemActionCatalog.defaults[3]
+        let command = ActionsSettingsModel.customCommand()
 
         let choices = ActionDetailsPresentation.secondaryActions(
             for: primary,
-            profileActions: [primary, recursive, eligible, disabled],
-            enabledActionIDs: [primary.id, recursive.id, eligible.id]
+            profileActions: [primary, recursive, command, eligible, disabled],
+            enabledActionIDs: [primary.id, recursive.id, command.id, eligible.id]
         )
 
         #expect(choices.map(\.id) == [recursive.id, eligible.id])
+        #expect(ActionDetailsPresentation.secondaryActions(
+            for: command,
+            profileActions: [primary, recursive, command, eligible],
+            enabledActionIDs: [primary.id, recursive.id, command.id, eligible.id]
+        ).isEmpty)
     }
 
     @Test func presentedInputsHideLegacyDoubleTapAndDescribePrimaryBypass() {

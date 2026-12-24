@@ -24,12 +24,7 @@ enum ActionProviderCatalog {
 
     private static func adapterProvider(_ client: AdapterClient) -> ActionProvider? {
         guard let metadata = client.metadata, !metadata.actions.isEmpty else { return nil }
-        let compatibility: DialAction.ApplicationCompatibility = switch metadata.applicationCompatibility {
-        case let .blacklist(bundleIdentifiers):
-            .init(mode: .blacklist, bundleIdentifiers: bundleIdentifiers)
-        case let .whitelist(bundleIdentifiers):
-            .init(mode: .whitelist, bundleIdentifiers: bundleIdentifiers)
-        }
+        let compatibility = DialAction.ApplicationCompatibility(metadata.applicationCompatibility)
         let actions = metadata.actions.map { action in
             let seed = "\(client.id):\(metadata.identifier):\(action.id)"
             return DialAction(
@@ -47,7 +42,8 @@ enum ActionProviderCatalog {
                     )
                 ),
                 inputDescriptions: action.inputDescriptions,
-                defaultApplicationCompatibility: compatibility
+                defaultApplicationCompatibility: compatibility,
+                commandDismissal: action.commandDismissal
             )
         }
         return ActionProvider(

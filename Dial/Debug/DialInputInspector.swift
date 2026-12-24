@@ -141,6 +141,9 @@
             physicalButtonIsPressed = false
             recognizedPressIsActive = false
             if runActions {
+                recognizer.menuProgress = { [weak router] fraction in
+                    router?.presentation?.trackMenu(fraction: fraction)
+                }
                 recognizer.buttonChanged = { [weak router] pressed in
                     router?.buttonChanged(pressed: pressed)
                 }
@@ -298,19 +301,11 @@
                 rotationEntry(id: id, delta: delta, velocity: velocity, isPressed: false)
             case let .pressRotation(delta, velocity):
                 rotationEntry(id: id, delta: delta, velocity: velocity, isPressed: true)
-            case .switchAction:
+            case .previousAction:
                 simpleEntry(
                     id: id,
-                    title: "Switched action",
-                    detail: "Short tap released",
-                    image: .arrowRightCircle,
-                    category: .actionSelection
-                )
-            case .restoreAction:
-                simpleEntry(
-                    id: id,
-                    title: "Restored action",
-                    detail: "Second press began",
+                    title: "Previous action",
+                    detail: "Second tap released",
                     image: .arrowUturnBackwardCircle,
                     category: .actionSelection
                 )
@@ -336,7 +331,7 @@
                 simpleEntry(
                     id: id,
                     title: "Action menu began",
-                    detail: "Second tap released",
+                    detail: "Single tap resolved",
                     image: .circleHexagongrid,
                     category: .menu
                 )

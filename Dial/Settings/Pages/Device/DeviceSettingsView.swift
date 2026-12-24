@@ -103,7 +103,7 @@ struct DeviceSettingsView: View {
                         LuminareSlider(
                             value: $steppedActionStepsPerRotation,
                             in: SteppedRotationConfiguration.supportedStepsPerRotation,
-                            step: 1,
+                            sliderStep: 1,
                             format: .number.precision(.fractionLength(0))
                         ) { value in
                             HStack(spacing: 4) {

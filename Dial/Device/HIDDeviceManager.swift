@@ -4,6 +4,7 @@ import OSLog
 
 final class HIDDeviceManager: @unchecked Sendable {
     enum Event {
+        case sessionBegan(UInt64)
         case connected(DeviceIdentity)
         case disconnected
         case report(SurfaceDialReport)
@@ -56,6 +57,8 @@ final class HIDDeviceManager: @unchecked Sendable {
     var eventHandler: (@Sendable (Event) -> Void)?
 
     private let queue = DispatchQueue(label: "d.iota.Dial.hid", qos: .userInteractive)
+    private let lifecycleLock = NSLock()
+    private var nextSessionID: UInt64 = 0
     private var resolutionPolicy = HIDDeviceManager.initialPolicy
     private var parser = SurfaceDialReportParser()
     private let serialNumber: String?
@@ -89,12 +92,8 @@ final class HIDDeviceManager: @unchecked Sendable {
         private var listener: DialSimulatorIPC.Listener?
         private var simulator: DialSimulatorIPC?
 
-        func useSimulator(at url: URL?) {
-            queue.async { [weak self] in
-                guard let self, simulatorURL != url else { return }
-                simulatorURL = url
-                restartOnQueue()
-            }
+        func setSimulatorEndpoint(_ url: URL?) {
+            queue.async { [weak self] in self?.simulatorURL = url }
         }
 
         private func startSimulator(at url: URL) {
@@ -133,15 +132,19 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
     #endif
 
-    func start() {
+    @discardableResult
+    func start() -> UInt64 {
+        let sessionID = reserveSessionID()
         queue.async { [weak self] in
             guard let self else { return }
+            eventHandler?(.sessionBegan(sessionID))
             if manager == nil {
                 startOnQueue()
             } else if !isRunning {
                 restartAfterCancellation = true
             }
         }
+        return sessionID
     }
 
     func stop() {
@@ -151,12 +154,23 @@ final class HIDDeviceManager: @unchecked Sendable {
         }
     }
 
-    func restart() {
+    @discardableResult
+    func restart() -> UInt64 {
+        let sessionID = reserveSessionID()
         queue.async { [weak self] in
             guard let self else { return }
+            eventHandler?(.sessionBegan(sessionID))
             recovery = HIDRecovery()
             restartOnQueue()
         }
+        return sessionID
+    }
+
+    private func reserveSessionID() -> UInt64 {
+        lifecycleLock.lock()
+        defer { lifecycleLock.unlock() }
+        nextSessionID &+= 1
+        return nextSessionID
     }
 
     private func restartOnQueue() {

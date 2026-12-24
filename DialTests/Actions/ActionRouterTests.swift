@@ -39,66 +39,29 @@ struct ActionRouterTests {
         #expect(reopened.actions.map(\.id) == [SystemActionCatalog.mediaID])
     }
 
-    @Test func switchingIsImmediateButOnlyTheNewToolGetsAnIdlePreview() async throws {
-        let router = ActionRouter()
-        router.setHUDTesting(true)
-        let presentation = DialMenuController(router: router)
-        presentation.start()
-        defer { presentation.stop() }
-        let next = router.actions[1]
-        router.handle(.switchAction)
-        #expect(router.currentAction?.id == next.id)
-        #expect(!presentation.isPanelVisibleForTesting)
-        let deadline = ContinuousClock.now + DialController.doubleTapInterval + .seconds(1)
-        while !presentation.isContentPresentedForTesting, deadline > .now {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        guard case let .symbol(symbol, label) = presentation.hudForTesting else {
-            Issue.record("The single tap did not preview the new tool")
-            return
-        }
-        #expect(symbol == next.symbol && label == next.name)
-        #expect(presentation.isContentPresentedForTesting)
-    }
-
-    @Test func secondDownCancelsThePreviewEvenIfReleaseIsLate() async throws {
-        let router = ActionRouter()
-        router.setHUDTesting(true)
-        let presentation = DialMenuController(router: router)
-        presentation.start()
-        defer { presentation.stop() }
-        let recognizer = DialController.makeRecognizer(router: router)
-        recognizer.buttonChanged = { router.buttonChanged(pressed: $0) }
-        recognizer.handler = { router.handle($0) }
-        func button(_ down: Bool) {
-            recognizer.process(.init(buttonState: down ? .pressed : .released, rotationDelta: 0, timestamp: 0, bytes: Data()))
-        }
-        let original = router.currentAction?.id
-        button(true); button(false)
-        #expect(router.currentAction?.id != original && presentation.hudForTesting == nil)
-        button(true)
-        #expect(router.currentAction?.id == original && presentation.hudForTesting == nil)
-        try await Task.sleep(for: DialController.doubleTapInterval + .milliseconds(60))
-        #expect(!presentation.isPanelVisibleForTesting && presentation.hudForTesting == nil)
-        button(false)
-        #expect(router.menuIsPresented && presentation.hudForTesting == nil)
-        router.handle(.cancelled)
-    }
-
-    @Test func turningImmediatelyAfterATapDoesNotOverwriteTheGaugeWithAToolPreview() async throws {
+    @Test func doubleTapShowsOnlyThePreviousToolAndNeverOpensTheMenu() async {
         Defaults[.globalHapticsEnabled] = false
         let router = ActionRouter()
         router.setHUDTesting(true)
         let presentation = DialMenuController(router: router)
         presentation.start()
         defer { presentation.stop() }
-        router.handle(.switchAction)
-        router.handle(.rotation(delta: 7, velocity: 0))
-        try await Task.sleep(for: DialController.doubleTapInterval + .milliseconds(50))
-        guard case let .gauge(gauge) = presentation.hudForTesting, case .symbol(.sunMaxFill) = gauge.icon else {
-            Issue.record("Expected immediate brightness feedback to survive the double-tap interval")
+        let first = router.actions[0]
+        router.selectAction(id: router.actions[1].id)
+        let recognizer = DialController.makeRecognizer(router: router)
+        recognizer.buttonChanged = { router.buttonChanged(pressed: $0) }
+        recognizer.handler = { router.handle($0) }
+        for down in [true, false, true, false] {
+            recognizer.process(.init(buttonState: down ? .pressed : .released, rotationDelta: 0, timestamp: 0, bytes: Data()))
+            #expect(!router.menuIsPresented)
+        }
+        await recognizer.finishReplay()
+        #expect(router.currentAction == first)
+        guard case let .symbol(symbol, label) = presentation.hudForTesting else {
+            Issue.record("Missing previous tool HUD")
             return
         }
+        #expect(symbol == first.symbol && label == first.name)
     }
 
     @Test func oneShotCommandStaysOnScreenDuringExitButRestoresTheToolImmediately() async throws {
@@ -163,8 +126,83 @@ struct ActionRouterTests {
         #expect(!controller.isPanelVisibleForTesting)
     }
 
-    @Test func fastMenuSweepsKeepEverySelectionButDoNotQueueClicks() {
-        var feedback = MenuDetentFeedback()
+    @Test func menuPullSettlesWithoutLosingThePhysicalRemainder() async throws {
+        Defaults[.globalHapticsEnabled] = false
+        let router = ActionRouter()
+        router.setHUDTesting(true)
+        let panel = DialMenuController(router: router)
+        panel.setTestPresentationPoint(.init(x: 160, y: 160))
+        panel.start()
+        defer { panel.stop() }
+        let input = DialController.makeRecognizer(router: router)
+        input.handler = { router.handle($0) }
+        input.menuProgress = { panel.trackMenu(fraction: $0) }
+        input.menuSensitivityProvider = { 1 }
+        func send(_ degrees: Int, down: Bool = false) {
+            input.process(.init(buttonState: down ? .pressed : .released, rotationDelta: degrees, timestamp: 0, bytes: Data()))
+        }
+        send(0, down: true); send(0)
+        let original = router.selectionPosition
+        send(-36)
+        #expect(panel.detentFractionForTesting == -0.8 && router.selectionPosition == original)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(panel.detentFractionForTesting == 0 && router.menuIsPresented)
+        send(-10)
+        #expect(router.selectionPosition == original - 1 && panel.detentFractionForTesting < 0)
+        input.cancel()
+        #expect(panel.detentFractionForTesting == 0 && router.selectionPosition == original)
+    }
+
+    @Test func steppedHUDShowsConfirmedValuesBeforeCrossingAndSettlesOnRelease() throws {
+        Defaults[.globalHapticsEnabled] = false
+        let router = ActionRouter()
+        router.setHUDTesting(true)
+        router.setStepsPerRotation(8)
+        let panel = DialMenuController(router: router)
+        panel.start()
+        defer { panel.stop() }
+        func select(_ id: String) throws {
+            let action = try #require(router.actions.first {
+                if case let .adapter(config) = $0.kind { return config.actionID == id }
+                return false
+            })
+            router.selectAction(id: action.id)
+        }
+        try select("steps")
+        router.handle(.rotation(delta: 36, velocity: 0))
+        guard case let .steps(_, initial) = panel.hudForTesting else {
+            Issue.record("Missing step preview")
+            return
+        }
+        #expect(initial.position == 0 && panel.detentFractionForTesting == 0.8)
+        router.handle(.rotation(delta: -36, velocity: 0))
+        #expect(panel.detentFractionForTesting == 0)
+        router.handle(.rotation(delta: -54, velocity: 0))
+        guard case let .steps(_, wrapped) = panel.hudForTesting else {
+            Issue.record("Missing confirmed step")
+            return
+        }
+        #expect(wrapped.position == 11 && panel.detentFractionForTesting == -0.2)
+        try select("selector-tools")
+        router.handle(.pressingChanged(isPressed: true, followsClick: false))
+        router.handle(.pressRotation(delta: 27, velocity: 0))
+        guard case let .selector(_, index) = panel.hudForTesting else {
+            Issue.record("Missing tool preview")
+            return
+        }
+        #expect(index == 0 && panel.detentFractionForTesting == 0.6)
+        router.handle(.pressRotation(delta: 27, velocity: 0))
+        router.handle(.pressingChanged(isPressed: false, followsClick: false))
+        router.handle(.interactionEnded)
+        guard case let .selector(_, selected) = panel.hudForTesting else {
+            Issue.record("Missing selected tool")
+            return
+        }
+        #expect(selected == 1 && panel.detentFractionForTesting == 0)
+    }
+
+    @Test func fastSweepsKeepEverySelectionButDoNotQueueClicks() {
+        var feedback = DetentFeedback()
         let start = ContinuousClock.now
         var pulses: [Int] = []
         for crossing in 0 ..< 80 {
@@ -189,7 +227,8 @@ struct ActionRouterTests {
             recognizer.process(.init(buttonState: button, rotationDelta: degrees, timestamp: 0, bytes: Data()))
         }
         let initial = router.selectionPosition
-        for _ in 0 ..< 2 { send(0, button: .pressed); send(0) }
+        send(0, button: .pressed); send(0)
+        await recognizer.finishReplay()
         try #require(router.menuIsPresented)
         for _ in 0 ..< 900 { send(2) }
         #expect(router.selectionPosition == initial + 10 * router.actions.count)
@@ -201,63 +240,63 @@ struct ActionRouterTests {
         #expect(!router.menuIsPresented)
     }
 
-    @Test func secondTapRestoresOriginalToolAndDoesNotCreateAnAppOverride() {
+    @Test(arguments: [false, true]) func previousToolTracksTheOriginOfEachConfirmedSelection(fromA: Bool) {
         Defaults[.globalHapticsEnabled] = false
-        Defaults[.activeActionIDs] = [SystemActionCatalog.volumeID, SystemActionCatalog.mediaID]
-        Defaults[.currentActionID] = SystemActionCatalog.volumeID
         let router = ActionRouter()
-        router.applicationDidChange(to: "editor")
-        let recognizer = DialController.makeRecognizer(router: router)
-        recognizer.handler = { router.handle($0) }
-        func button(_ down: Bool) {
-            recognizer.process(.init(buttonState: down ? .pressed : .released, rotationDelta: 0, timestamp: 0, bytes: Data()))
+        router.setHUDTesting(true)
+        let tools = router.actions
+        func choose(_ delta: Int) {
+            router.handle(.menuBegan)
+            router.handle(.menuChanged(delta: delta))
+            router.handle(.menuCommitted)
         }
-        button(true); button(false)
-        #expect(router.currentAction?.id == SystemActionCatalog.mediaID)
-        button(true)
-        #expect(router.currentAction?.id == SystemActionCatalog.volumeID)
-        #expect(Defaults[.applicationSelections]["editor"] == nil)
-        button(false)
-        #expect(router.menuIsPresented && router.selectionPosition == 0)
-        recognizer.cancel()
-        #expect(!router.menuIsPresented && router.currentAction?.id == SystemActionCatalog.volumeID)
-    }
-
-    @Test func dismissingMenuReturnsToTheOriginalToolWithoutChangingQuickMembership() {
-        Defaults[.globalHapticsEnabled] = false
-        let router = ActionRouter()
-        var profile = router.profiles.global
-        profile.actions[1].isQuickAction = true
-        router.updateProfile(profile, for: "editor")
-        router.applicationDidChange(to: "editor")
+        router.handle(.previousAction)
+        #expect(router.currentAction == tools[0])
+        choose(1)
+        for index in [0, 1] {
+            router.handle(.previousAction)
+            #expect(router.currentAction == tools[index])
+        }
+        if fromA { router.handle(.previousAction) }
+        choose(fromA ? 5 : 4)
+        #expect(router.currentAction == tools[5])
+        choose(0)
         router.handle(.menuBegan)
-        router.handle(.menuChanged(delta: 1))
+        router.handle(.menuChanged(delta: 2))
         router.handle(.menuDismissed)
-        #expect(!router.menuIsPresented && router.currentAction?.id == profile.activeIDs[0])
-        #expect(ActionProfiles().profile(for: "editor") == profile)
-        #expect(Defaults[.applicationSelections]["editor"] == nil)
+        choose(-6) // Save is a one-shot command.
+        #expect(!router.menuIsPresented && router.commandCount == 1)
+        for index in [fromA ? 0 : 1, 5] {
+            router.handle(.previousAction)
+            #expect(router.currentAction == tools[index])
+        }
     }
 
-    @Test func quickCycleKeepsListOrderAndIgnoresIncompatibleFavorites() {
+    @Test func previousToolIsLocalToEachAppAndMustRemainAvailable() {
         Defaults[.globalHapticsEnabled] = false
+        let ids = [SystemActionCatalog.scrollID, SystemActionCatalog.volumeID, SystemActionCatalog.mediaID]
+        Defaults[.activeActionIDs] = ids
+        Defaults[.currentActionID] = ids[0]
         let router = ActionRouter()
-        var profile = router.profiles.global
-        let ids = profile.activeIDs
-        for i in [1, 3, 4] { profile.actions[i].isQuickAction = true }
-        profile.actions[3].applicationCompatibilityOverride = .init(mode: .blacklist, bundleIdentifiers: ["editor"])
-        router.updateProfile(profile, for: "editor")
         router.applicationDidChange(to: "editor")
-        for index in [1, 4, 1] {
-            router.handle(.switchAction)
-            #expect(router.currentAction?.id == ids[index])
-        }
-        router.handle(.menuBegan)
-        #expect(router.actions.count == ids.count - 1)
-        router.handle(.menuChanged(delta: 1))
-        router.handle(.menuCommitted)
+        router.selectAction(id: ids[1])
+        router.applicationDidChange(to: "reader")
+        router.handle(.previousAction)
+        #expect(Defaults[.applicationSelections]["reader"] == nil)
+        router.selectAction(id: ids[2])
+        router.applicationDidChange(to: "editor")
+        router.handle(.previousAction)
+        #expect(router.currentAction?.id == ids[0])
+        var profile = router.profiles.global
+        profile.activeIDs = [ids[0], ids[2]]
+        router.updateProfile(profile, for: "editor")
+        router.handle(.previousAction)
+        #expect(router.currentAction?.id == ids[0])
+        router.applicationDidChange(to: "reader")
+        router.handle(.previousAction)
+        #expect(router.currentAction?.id == ids[0])
+        router.handle(.previousAction)
         #expect(router.currentAction?.id == ids[2])
-        #expect(router.actions.count == ids.count - 1)
-        #expect(ActionProfiles().selectedID(for: "editor") == ids[2])
     }
 
     @Test func secondaryUsesOnlyFreeTurnAndSecondPressBypassesItWithoutRebinding() throws {
@@ -595,7 +634,8 @@ struct ActionRouterTests {
             func send(_ ticks: Int, button: SurfaceDialReport.ButtonState = .released) {
                 recognizer.process(.init(buttonState: button, rotationDelta: ticks, timestamp: 0, bytes: Data(), resolution: .tenths))
             }
-            for _ in 0 ..< 2 { send(0, button: .pressed); send(0) }
+            send(0, button: .pressed); send(0)
+            await recognizer.finishReplay()
             try #require(router.menuIsPresented)
             let step = Int(450 / sensitivity)
             send(step * 11 - 1)

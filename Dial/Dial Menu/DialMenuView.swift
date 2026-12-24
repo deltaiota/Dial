@@ -21,25 +21,48 @@ nonisolated enum DialMenuLayout {
 @Observable
 final class DialMenuVisibilityState {
     var isPresented = false
+    var snap: DialMenuPlacement.Snap?
+    let flow = DialEdgeFlow()
+    var offset = CGSize.zero
     var buttonDown = false
+    var dismissalArmed = false
     var exitingMenu: ActionSelection?
+    var detentFraction = 0.0
+    @ObservationIgnored var detentDelta = 0
     private(set) var selectorPosition = 0
     var hud: ActionHUD? {
         didSet {
-            guard case let .selector(items, index) = hud else { return }
-            if case let .selector(previous, _) = oldValue, previous == items {
-                selectorPosition = DialRingLayout.nearestPosition(index: index, count: items.count, relativeTo: selectorPosition)
-            } else {
-                selectorPosition = index
+            defer { detentDelta = 0 }
+            switch hud {
+            case let .selector(items, index):
+                if case let .selector(previous, _) = oldValue, previous == items {
+                    selectorPosition = unwrapped(index, count: items.count)
+                } else {
+                    selectorPosition = index
+                }
+            case let .steps(symbol, points):
+                if points.wraps, case let .steps(oldSymbol, previous) = oldValue,
+                   previous.wraps, previous.count == points.count, oldSymbol == symbol {
+                    selectorPosition = unwrapped(points.position, count: points.count)
+                } else {
+                    selectorPosition = points.position
+                }
+            default: break
             }
         }
+    }
+
+    private func unwrapped(_ index: Int, count: Int) -> Int {
+        // Use input direction to disambiguate a half-turn, but never predict an adapter's selection.
+        let target = selectorPosition + detentDelta
+        if (target % count + count) % count == index { return target }
+        return DialRingLayout.nearestPosition(index: index, count: count, relativeTo: selectorPosition)
     }
 }
 
 struct DialMenuView: View {
     @Bindable var router: ActionRouter
-    @Bindable var visibility: DialMenuVisibilityState
-    @Default(.dialMenuRotationMode) private var rotationMode
+    let visibility: DialMenuVisibilityState
 
     init(
         router: ActionRouter = .shared,
@@ -50,18 +73,51 @@ struct DialMenuView: View {
     }
 
     var body: some View {
-        let selection = visibility.exitingMenu ?? router.selection
+        DialMenuPresentation(
+            selection: visibility.exitingMenu ?? router.selection, visibility: visibility,
+            snap: visibility.snap, adapterReadout: router.adapterReadout
+        )
+    }
+}
+
+struct DialMenuPresentation: View {
+    let selection: ActionSelection
+    let visibility: DialMenuVisibilityState
+    let snap: DialMenuPlacement.Snap?
+    var adapterReadout: ActionHUD?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Default(.dialMenuRotationMode) private var rotationMode
+
+    var body: some View {
+        let passage = reduceMotion ? nil : snap
         DialMenuContentView(
             actions: selection.actions,
             selectedIndex: selection.index,
             selectionPosition: selection.position,
             selectorPosition: visibility.selectorPosition,
             rotationMode: rotationMode,
-            adapterReadout: router.adapterReadout,
-            isPresented: visibility.isPresented,
-            buttonDown: visibility.buttonDown,
+            adapterReadout: adapterReadout,
+            isPresented: passage != nil || visibility.isPresented,
+            buttonDown: visibility.buttonDown && !visibility.dismissalArmed,
+            dismissalArmed: visibility.dismissalArmed,
             hud: visibility.hud
         )
+        .environment(visibility)
+        .modifier(EdgePassage(snap: passage, progress: passage == nil || visibility.isPresented ? 1 : 0))
+        .animation(
+            passage == nil ? nil : .easeOut(duration: visibility.isPresented ? 0.29 : 0.18),
+            value: visibility.isPresented
+        )
+        .offset(visibility.offset)
+        .background {
+            if visibility.isPresented, let snap {
+                DialEdgeLight(snap: snap, reduceMotion: reduceMotion, flow: visibility.flow)
+                    .transition(.asymmetric(
+                        insertion: .identity,
+                        removal: .opacity.animation(.easeOut(duration: 0.1).delay(reduceMotion ? 0 : 0.09))
+                    ))
+            }
+        }
     }
 }
 
@@ -78,6 +134,7 @@ struct DialMenuContentView: View {
     var animatesPanRotation: Bool
     var isPresented: Bool
     let buttonDown: Bool
+    let dismissalArmed: Bool
     let hud: ActionHUD?
 
     @Default(.dialMenuStageSize) private var stageSize
@@ -101,6 +158,7 @@ struct DialMenuContentView: View {
         animatesPanRotation: Bool = true,
         isPresented: Bool = true,
         buttonDown: Bool = false,
+        dismissalArmed: Bool = false,
         colorOverride: Color? = nil,
         hud: ActionHUD? = nil
     ) {
@@ -115,16 +173,13 @@ struct DialMenuContentView: View {
         self.animatesPanRotation = animatesPanRotation
         self.isPresented = isPresented
         self.buttonDown = buttonDown
+        self.dismissalArmed = dismissalArmed
         self.colorOverride = colorOverride
         self.hud = hud
     }
 
     private var surface: DialMenuSurface {
-        #if DEBUG
-            guard hud == nil, let id = selectedAction?.id else { return .tool }
-            if id == ActionRouter.commands.first?.id { return .center }
-            if id == ActionRouter.commands.last?.id { return .full }
-        #endif
+        if hud == nil, let dismissal = selectedAction?.commandDismissal { return dismissal == .keepOpen ? .center : .full }
         return .tool
     }
 
@@ -141,22 +196,20 @@ struct DialMenuContentView: View {
             ) {
                 // Keep rotation and portal progress alive when only the material changes.
                 outerRing
-                    .offset(y: surface == .full ? travel : 0)
-                    .animation(pressAnimation, value: buttonDown)
                     .animation(ringAnimation, value: fanAngle)
                     .animation(animatesPanRotation ? ringAnimation : nil, value: panAngle)
                     .background {
-                        #if DEBUG
-                            if actions.last?.id == ActionRouter.commands.last?.id {
-                                CommandKeycap(
-                                    color: theme.primary, stageSize: stageSize, diameter: diameter,
-                                    surface: surface, travel: travel
-                                )
-                                .animation(pressAnimation, value: buttonDown)
-                            }
-                        #endif
+                        if actions.contains(where: \.isCommand) {
+                            CommandKeycap(
+                                color: theme.primary, stageSize: stageSize, diameter: diameter,
+                                surface: surface, travel: travel
+                            )
+                            .animation(pressAnimation, value: buttonDown)
+                        }
                     }
+                    .offset(y: surface == .full ? travel : 0)
             }
+            .animation(pressAnimation, value: buttonDown)
 
             ActionHUDStage(
                 size: stageSize, hud: hud, accent: effectiveThemeStyle,
@@ -192,7 +245,7 @@ struct DialMenuContentView: View {
             DialSelectionRing(
                 items: actions, layout: DialRingLayout(count: actions.count, selectedIndex: normalizedSelectedIndex, position: selectionPosition, mode: rotationMode),
                 thickness: thickness, diameter: diameter, fanAngle: fanAngle, panAngle: panAngle, accent: effectiveThemeStyle,
-                surface: surface
+                surface: surface, dismissalArmed: dismissalArmed
             )
         }
     }
@@ -212,17 +265,21 @@ struct DialMenuContentView: View {
 
     private var centerContent: some View {
         HUDReadoutLayout(size: stageSize) {
-            if let adapterReadout {
+            if dismissalArmed {
+                ActionHUDSymbol(symbol: .xmark, size: min(24, stageSize * 0.21))
+                    .accessibilityHidden(true)
+            } else if let adapterReadout {
                 ActionHUDReadout(hud: adapterReadout, size: stageSize)
             } else {
                 ActionHUDSymbol(symbol: selectedAction?.symbol ?? .hockeyPuck, size: min(28, stageSize * 0.24))
             }
         } detail: {
-            Text(selectedAction?.name ?? "Dial")
+            (dismissalArmed ? Text("Release to close") : Text(verbatim: selectedAction?.name ?? "Dial"))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(surface == .tool ? .secondary : .primary)
-                .contentTransition(reduceMotion ? .opacity : .numericText())
+                .foregroundStyle(surface == .tool && !dismissalArmed ? .secondary : .primary)
+                .contentTransition(reduceMotion || dismissalArmed ? .opacity : .numericText())
         }
+        .animation(.easeOut(duration: 0.12), value: dismissalArmed)
     }
 
     private var selectedAction: DialAction? {
@@ -274,58 +331,63 @@ private enum DialMenuSurface {
     }
 }
 
-#if DEBUG
-    private struct CommandKeycap: View {
-        let color: Color
-        let stageSize: CGFloat
-        let diameter: CGFloat
-        let surface: DialMenuSurface
-        let travel: CGFloat
+private struct CommandKeycap: View {
+    let color: Color
+    let stageSize: CGFloat
+    let diameter: CGFloat
+    let surface: DialMenuSurface
+    let travel: CGFloat
 
-        private var full: Bool { surface == .full }
+    private var full: Bool { surface == .full }
 
-        var body: some View {
-            let size = full ? diameter : stageSize
-            let bevel = min(5, size * 0.04)
-            ZStack {
-                Circle()
-                    .fill(color)
-                    .overlay(Circle().fill(.black.opacity(0.28)))
-                    .offset(y: surface.depth)
-                    .shadow(color: .black.opacity(0.16), radius: max(0, surface.depth - travel) * 0.6, y: 1)
+    var body: some View {
+        let size = full ? diameter : stageSize
+        let bevel = min(5, size * 0.04)
+        ZStack {
+            Circle()
+                .fill(color)
+                .overlay(Circle().fill(.black.opacity(0.28)))
+                .offset(y: full ? surface.depth - travel : surface.depth)
+                .shadow(color: .black.opacity(0.16), radius: max(0, surface.depth - travel) * 0.6, y: 1)
 
-                Circle()
-                    .fill(color)
-                    .overlay {
-                        Circle().fill(LinearGradient(
-                            colors: [.white.opacity(0.13), .clear, .black.opacity(0.08)],
-                            startPoint: .top, endPoint: .bottom
-                        ))
-                    }
-                    .overlay {
-                        // Light rolls over a curved lip rather than tracing a hard outline.
-                        Circle().fill(LinearGradient(
-                            colors: [.white.opacity(0.55), .clear, .black.opacity(0.25)],
-                            startPoint: .top, endPoint: .bottom
-                        ))
-                        .mask(RadialGradient(
-                            colors: [.clear, .white.opacity(0.26), .white, .white.opacity(0.36)],
-                            center: .center, startRadius: size / 2 - bevel, endRadius: size / 2
-                        ))
-                    }
-                    .overlay {
-                        Circle().strokeBorder(.white.opacity(0.4))
-                            .frame(width: stageSize, height: stageSize)
-                            .opacity(full ? 1 : 0)
-                    }
-                    .offset(y: travel)
-            }
-            .frame(width: size, height: size)
-            .opacity(surface == .tool ? 0 : 1)
-            .accessibilityHidden(true)
+            Circle()
+                .fill(color)
+                .overlay {
+                    Circle().fill(LinearGradient(
+                        colors: [.white.opacity(0.13), .clear, .black.opacity(0.08)],
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                }
+                .overlay {
+                    // Light rolls over a curved lip rather than tracing a hard outline.
+                    Circle().fill(LinearGradient(
+                        colors: [.white.opacity(0.55), .clear, .black.opacity(0.25)],
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                    .mask(RadialGradient(
+                        colors: [.clear, .white.opacity(0.12), .white.opacity(0.45), .white.opacity(0.85)],
+                        center: .center, startRadius: size / 2 - bevel, endRadius: size / 2
+                    ))
+                }
+                .overlay {
+                    Circle().strokeBorder(.white.opacity(0.4))
+                        .frame(width: stageSize, height: stageSize)
+                        .opacity(full ? 1 : 0)
+                }
+                .offset(y: full ? 0 : travel)
         }
+        .frame(width: size, height: size)
+        .opacity(surface == .tool ? 0 : 1)
+        .accessibilityHidden(true)
     }
-#endif
+}
+
+extension View {
+    /// Isolate the short pull from the longer snap, so new reports can't restart a step animation.
+    func detentRotation(_ degrees: Double) -> some View {
+        animation(.smooth(duration: 0.1)) { $0.rotationEffect(.degrees(degrees)) }
+    }
+}
 
 private protocol DialRingItem {
     var name: String { get }
@@ -344,12 +406,29 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
     let panAngle: Double
     let accent: AnyShapeStyle
     var surface = DialMenuSurface.tool
+    var dismissalArmed = false
     private var inverted: Bool { surface == .full }
+    private var selectedInk: Color {
+        if dismissalArmed { return Color(nsColor: .unemphasizedSelectedTextColor) }
+        return inverted ? .black : Color(nsColor: .alternateSelectedControlTextColor)
+    }
+
+    private var highlight: AnyShapeStyle {
+        if dismissalArmed { return AnyShapeStyle(Color(nsColor: .unemphasizedSelectedContentBackgroundColor)) }
+        return inverted ? AnyShapeStyle(.white) : accent
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @Environment(DialMenuVisibilityState.self) private var visibility: DialMenuVisibilityState?
 
     var body: some View {
         let count = layout.slots
         let radius = (diameter - thickness) / 2
+        let offset = DialMenuGeometry.detentOffset(
+            fraction: visibility?.detentFraction ?? 0, count: count, reduceMotion: reduceMotion
+        )
+        let panOffset = layout.mode == .dialPan ? offset : 0
         ZStack {
             if count > 0 {
                 DialMenuSegment(
@@ -358,14 +437,16 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                     tangentialPadding: count == 1 ? 0 : 3, cornerRadius: 5,
                     buttonProgress: surface == .tool ? 0 : 1
                 )
-                .fill(inverted ? AnyShapeStyle(.white) : accent)
+                .fill(highlight)
+                .animation(.easeOut(duration: 0.12), value: dismissalArmed)
                 .animation(reduceMotion ? nil : .smooth(duration: 0.15), value: surface)
                 .rotationEffect(.degrees(count == 1 ? 0 : fanAngle + 90))
+                .detentRotation(layout.mode == .selectionFan ? offset : 0)
             }
             if layout.hasPortal {
                 PortalIcons(
                     items: items, layout: layout, radius: radius, thickness: thickness,
-                    position: Double(layout.position), fanAngle: fanAngle, inverted: inverted
+                    position: Double(layout.position), fanAngle: fanAngle, panOffset: panOffset, inverted: inverted, selectedInk: selectedInk
                 )
                 .id(layout.mode)
                 .transition(.opacity)
@@ -376,10 +457,11 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                             let item = items[index]
                             let selected = index == layout.selectedIndex
                             Image(systemSymbol: item.symbol)
-                                .font(.system(size: selected ? 14 : 12, weight: .semibold))
-                                .foregroundStyle(selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8))
+                                .resizable().scaledToFit().fontWeight(.semibold).frame(width: selected ? 16 : 14, height: selected ? 16 : 14)
+                                .foregroundStyle(selected ? selectedInk : Color.primary.opacity(0.8))
                                 .frame(width: 24, height: 24)
                                 .rotationEffect(.degrees(-panAngle))
+                                .detentRotation(-panOffset)
                                 .contentTransition(.symbolEffect(.replace))
                                 .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: item.symbol)
                                 .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
@@ -389,6 +471,7 @@ private struct DialSelectionRing<Item: DialRingItem>: View {
                     }
                 }
                 .rotationEffect(.degrees(panAngle))
+                .detentRotation(panOffset)
             }
         }
         .frame(width: diameter, height: diameter)
@@ -402,13 +485,15 @@ private struct PortalIcons<Item: DialRingItem>: View, @MainActor Animatable {
     let thickness: CGFloat
     var position: Double
     var fanAngle: Double
+    let panOffset: Double
 
     var animatableData: AnimatablePair<Double, Double> {
         get { .init(position, fanAngle) }
         set { (position, fanAngle) = (newValue.first, newValue.second) }
     }
 
-    var inverted = false
+    let inverted: Bool
+    let selectedInk: Color
     var body: some View {
         let nearest = Int(position.rounded()) % items.count
         let selectedIndex = nearest < 0 ? nearest + items.count : nearest
@@ -419,15 +504,17 @@ private struct PortalIcons<Item: DialRingItem>: View, @MainActor Animatable {
                     let item = items[index]
                     let selected = index == selectedIndex
                     Image(systemSymbol: item.symbol)
-                        .font(.system(size: selected ? 14 : 12, weight: .semibold))
-                        .foregroundStyle(inverted ? (selected ? Color.black : Color.white.opacity(0.8)) : (selected ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary.opacity(0.8)))
+                        .resizable().scaledToFit().fontWeight(.semibold).frame(width: selected ? 16 : 14, height: selected ? 16 : 14)
+                        .foregroundStyle(selected ? selectedInk : (inverted ? Color.white : Color.primary).opacity(0.8))
                         .frame(width: 24, height: 24)
                         .blur(radius: 1.5 * placement.compression)
                         .opacity(1 - 0.38 * placement.compression)
                         .rotationEffect(.degrees(-angle))
+                        .detentRotation(-panOffset)
                         .scaleEffect(x: placement.radialScale, y: placement.tangentialScale)
                         .offset(x: radius - thickness * 0.32 * placement.pull * placement.pull)
                         .rotationEffect(.degrees(angle))
+                        .detentRotation(panOffset)
                         .transition(.identity)
                         .accessibilityLabel(Text(verbatim: item.name))
                         .accessibilityHidden(placement.isCompressed)

@@ -68,10 +68,18 @@ struct ActionDetailsView: View {
     @Environment(\.luminareAnimation) private var animation
 
     private var tabs: [Tab] {
-        switch action.kind {
-        case .keyboard, .brightness, .media: [.input, .settings, .compatibility]
-        case .adapter where !configurationFields.isEmpty: [.input, .settings, .compatibility]
-        default: [.input, .compatibility]
+        if action.isCommand {
+            switch action.kind {
+            case .keyboard: [.input, .settings, .compatibility]
+            case .adapter where !configurationFields.isEmpty: [.input, .settings, .compatibility]
+            default: [.input, .compatibility]
+            }
+        } else {
+            switch action.kind {
+            case .keyboard, .brightness, .media: [.input, .settings, .compatibility]
+            case .adapter where !configurationFields.isEmpty: [.input, .settings, .compatibility]
+            default: [.input, .compatibility]
+            }
         }
     }
 
@@ -95,8 +103,12 @@ struct ActionDetailsView: View {
             LuminareSection {
                 LuminarePicker(elements: tabs, selection: $selectedTab, columns: tabs.count) { tab in
                     HStack(spacing: 6) {
-                        Image(systemSymbol: tab.symbol)
-                        Text(tab.title)
+                        Image(systemSymbol: tab == .input && action.isCommand ? .boltFill : tab.symbol)
+                        if tab == .input, action.isCommand {
+                            Text("Command")
+                        } else {
+                            Text(tab.title)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -124,13 +136,13 @@ struct ActionDetailsView: View {
             HStack(spacing: 8) {
                 resetMenu
                 Button(TK.Action.done) {
-                    if action.isCustomShortcut {
+                    if action.keyboardConfiguration != nil {
                         action.name = action.name.trimmingCharacters(in: .whitespacesAndNewlines)
                     }
                     isPresented = false
                 }
                 .buttonStyle(.luminare(overrideUseMainStyle: true))
-                .disabled(action.isCustomShortcut && action.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(action.keyboardConfiguration != nil && action.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .luminareCornerRadius(8)
             .frame(height: 32)
@@ -139,11 +151,6 @@ struct ActionDetailsView: View {
         .animation(animation, value: selectedTab)
         .onChange(of: action) { _, action in
             onActionChange(action)
-        }
-        .onChange(of: persistedQuickMembership) { _, isQuickAction in
-            if let isQuickAction, action.isQuickAction != isQuickAction {
-                action.isQuickAction = isQuickAction
-            }
         }
         .onChange(of: tabs) { _, tabs in
             if !tabs.contains(selectedTab) {
@@ -157,31 +164,36 @@ struct ActionDetailsView: View {
             Button("Reset Input") { action.resetInput() }
                 .disabled(!action.hasCustomInput)
 
-            switch action.kind {
-            case .brightness:
-                Button("Reset Settings") { action.brightnessTarget = .underCursor }
-                    .disabled(action.brightnessTarget == .underCursor)
-            case .media:
-                let defaultPlayer = Defaults.Keys.mediaDestination.defaultValue
-                Button("Reset Settings") { mediaDestination = defaultPlayer }
-                    .disabled(mediaDestination == defaultPlayer)
-            case let .adapter(configuration):
-                if let adapterMetadata {
-                    let defaults = adapterMetadata.configurationValues(for: configuration.actionID, overrides: [:])
-                    if !defaults.isEmpty {
-                        let values = adapterMetadata.configurationValues(
-                            for: configuration.actionID, overrides: configuration.configuration
-                        )
-                        Button("Reset Settings") {
-                            var restored = configuration
-                            restored.configuration = defaults
-                            action.kind = .adapter(restored)
+            if action.isCommand {
+                Button("Reset Settings", action: resetCommandSettings)
+                    .disabled(!hasCustomCommandSettings)
+            } else {
+                switch action.kind {
+                case .brightness:
+                    Button("Reset Settings") { action.brightnessTarget = .underCursor }
+                        .disabled(action.brightnessTarget == .underCursor)
+                case .media:
+                    let defaultPlayer = Defaults.Keys.mediaDestination.defaultValue
+                    Button("Reset Settings") { mediaDestination = defaultPlayer }
+                        .disabled(mediaDestination == defaultPlayer)
+                case let .adapter(configuration):
+                    if let adapterMetadata {
+                        let defaults = adapterMetadata.configurationValues(for: configuration.actionID, overrides: [:])
+                        if !defaults.isEmpty {
+                            let values = adapterMetadata.configurationValues(
+                                for: configuration.actionID, overrides: configuration.configuration
+                            )
+                            Button("Reset Settings") {
+                                var restored = configuration
+                                restored.configuration = defaults
+                                action.kind = .adapter(restored)
+                            }
+                            .disabled(values == defaults)
                         }
-                        .disabled(values == defaults)
                     }
+                default:
+                    EmptyView()
                 }
-            default:
-                EmptyView()
             }
         } label: {
             Image(systemSymbol: .arrowCounterclockwise)
@@ -218,7 +230,24 @@ struct ActionDetailsView: View {
         }
     }
 
-    private var inputSettings: some View {
+    @ViewBuilder private var inputSettings: some View {
+        if action.isCommand {
+            commandInputSettings
+        } else {
+            toolInputSettings
+        }
+    }
+
+    private var commandInputSettings: some View {
+        LuminareSection {
+            CommandDismissalPicker(action: $action, top: true)
+
+            DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
+                .luminareRoundingBehavior(bottom: true)
+        }
+    }
+
+    private var toolInputSettings: some View {
         LuminareSection(footerSpacing: 8) {
             DialToggle(isOn: $action.directionReversed) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -244,7 +273,7 @@ struct ActionDetailsView: View {
                     LuminareSlider(
                         value: detentsPerRotation,
                         in: SteppedRotationConfiguration.supportedStepsPerRotation,
-                        step: 1,
+                        sliderStep: 1,
                         format: .number.precision(.fractionLength(0))
                     ) { value in
                         HStack(spacing: 4) {
@@ -275,10 +304,6 @@ struct ActionDetailsView: View {
                 .accessibilityIdentifier("action-secondary-picker")
             }
             .help("Hold and turn to use the secondary action. Tap, then hold and turn to use the original action instead.")
-
-            DialToggle("Quick action", isOn: $action.isQuickAction)
-                .help("Tap to cycle through quick actions, or all actions if the quick set is empty.")
-                .accessibilityIdentifier("action-quick-toggle")
 
             DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
                 .luminareRoundingBehavior(bottom: true)
@@ -333,6 +358,47 @@ struct ActionDetailsView: View {
         }
     }
 
+    private var defaultCommandDismissal: DialAdapterCommandDismissal? {
+        switch action.kind {
+        case .keyboard:
+            .dismiss
+        case let .adapter(configuration):
+            adapterMetadata?.actions
+                .first(where: { $0.id == configuration.actionID })?
+                .commandDismissal
+        default:
+            nil
+        }
+    }
+
+    private var defaultAdapterConfiguration: [String: DialAdapterConfigurationValue]? {
+        guard case let .adapter(configuration) = action.kind, let adapterMetadata else { return nil }
+        return adapterMetadata.configurationValues(for: configuration.actionID, overrides: [:])
+    }
+
+    private var hasCustomCommandSettings: Bool {
+        guard let defaultCommandDismissal else { return false }
+        if action.commandDismissal != defaultCommandDismissal { return true }
+        guard case let .adapter(configuration) = action.kind,
+              let defaults = defaultAdapterConfiguration,
+              let adapterMetadata
+        else { return false }
+        return adapterMetadata.configurationValues(
+            for: configuration.actionID,
+            overrides: configuration.configuration
+        ) != defaults
+    }
+
+    private func resetCommandSettings() {
+        guard let defaultCommandDismissal else { return }
+        action.commandDismissal = defaultCommandDismissal
+        guard case var .adapter(configuration) = action.kind,
+              let defaults = defaultAdapterConfiguration
+        else { return }
+        configuration.configuration = defaults
+        action.kind = .adapter(configuration)
+    }
+
     private var secondaryActions: [DialAction] {
         ActionDetailsPresentation.secondaryActions(
             for: action,
@@ -355,10 +421,6 @@ struct ActionDetailsView: View {
             action.inputDescriptions,
             secondaryAction: selectedSecondaryAction
         )
-    }
-
-    private var persistedQuickMembership: Bool? {
-        profileActions.first { $0.id == action.id }?.isQuickAction
     }
 
     private var supportsSteppedInput: Bool {
@@ -510,8 +572,11 @@ nonisolated enum ActionDetailsPresentation {
         profileActions: [DialAction],
         enabledActionIDs: Set<UUID>
     ) -> [DialAction] {
+        guard !action.isCommand else { return [] }
         // A secondary runs only its free turn. Two tools can therefore safely point at each other.
-        profileActions.filter { $0.id != action.id && enabledActionIDs.contains($0.id) }
+        return profileActions.filter {
+            !$0.isCommand && $0.id != action.id && enabledActionIDs.contains($0.id)
+        }
     }
 
     static func inputDescriptions(

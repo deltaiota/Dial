@@ -1,8 +1,38 @@
 @testable import Dial
 import Foundation
+import SFSafeSymbols
 import Testing
 
 struct ActionHUDIndicatorGeometryTests {
+    @Test func pullIsReversibleDampedAndStopsAtBounds() {
+        let points = ActionDetents(position: 0, count: 12)
+        let half = points.offset(fraction: 0.5, reduceMotion: false)
+        let end = points.offset(fraction: 1, reduceMotion: false)
+        #expect(half > 0 && half < end && end - half < half)
+        #expect(end < points.degreesFromTop(at: 1) / 2)
+        #expect(points.offset(fraction: -0.5, reduceMotion: false) == -half)
+        #expect(points.offset(fraction: 0.8, reduceMotion: true) == 0)
+        #expect(ActionDetents(position: 0, count: 1).offset(fraction: 0.8, reduceMotion: false) == 0)
+        for index in [0, 11] {
+            let bounded = ActionDetents(position: index, count: 12, wraps: false)
+            let outward = index == 0 ? -0.9 : 0.9
+            #expect(bounded.offset(fraction: outward, reduceMotion: false) == 0)
+            #expect(bounded.offset(fraction: -outward, reduceMotion: false) != 0)
+        }
+    }
+
+    @MainActor @Test func indicatorFollowsTheSignedStepAcrossTheSeamAndResetsOnShapeChange() {
+        let state = DialMenuVisibilityState()
+        state.hud = .steps(symbol: .keyboard, detents: .init(position: 0, count: 8))
+        state.hud = .steps(symbol: .keyboard, detents: .init(position: 7, count: 8))
+        #expect(state.selectorPosition == -1)
+        state.detentDelta = -4
+        state.hud = .steps(symbol: .keyboard, detents: .init(position: 3, count: 8))
+        #expect(state.selectorPosition == -5)
+        state.hud = .steps(symbol: .keyboard, detents: .init(position: 3, count: 8, wraps: false))
+        #expect(state.selectorPosition == 3)
+    }
+
     @Test func boundedPointsIncludeBothEndsWithoutClosingTheRing() {
         #expect(ActionHUDArcGeometry.degreesFromTop(at: 0.5) == 0)
         #expect(ActionDetents(position: 0, count: 1, wraps: false).degreesFromTop(at: 0) == 0)

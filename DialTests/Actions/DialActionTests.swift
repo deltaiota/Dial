@@ -39,6 +39,36 @@ struct DialActionTests {
         ])
     }
 
+    @Test func upgradingAnAdapterPreservesProfilesAcrossToolAndCommandChanges() throws {
+        let original = DialAction(
+            name: "Old", symbol: .keyboard,
+            kind: .adapter(.init(extensionBundleIdentifier: "editor.ext", adapterIdentifier: "editor", actionID: "play")),
+            inputDescriptions: inputDescriptions, sensitivity: 2,
+            applicationCompatibilityOverride: .init(mode: .blacklist, bundleIdentifiers: ["excluded"])
+        )
+        var action = original
+        let command = DialAdapterMetadata(
+            identifier: "editor", name: "Editor", version: "2", applicationCompatibility: .whitelist(["included"]),
+            actions: [.command(id: "play", name: "Play", symbol: .playFill, commandDismissal: .keepOpen)]
+        )
+        action.refreshAdapter(from: command)
+        #expect(action.id == original.id && action.sensitivity == 2)
+        #expect(action.name == "Play" && action.symbol == .playFill)
+        #expect(action.commandDismissal == .keepOpen && action.inputDescriptions.isEmpty)
+        #expect(action.defaultApplicationCompatibility == .init(mode: .whitelist, bundleIdentifiers: ["included"]))
+        #expect(action.applicationCompatibilityOverride == original.applicationCompatibilityOverride)
+        let saved = try JSONEncoder().encode([action, original])
+        #expect(try JSONDecoder().decode([DialAction].self, from: saved) == [action, original])
+        action.commandDismissal = .dismiss
+        action.refreshAdapter(from: command)
+        #expect(action.commandDismissal == .dismiss)
+        action.refreshAdapter(from: .init(
+            identifier: "editor", name: "Editor", version: "3",
+            actions: [.init(id: "play", name: "Play", symbol: .play, inputDescriptions: inputDescriptions)]
+        ))
+        #expect(!action.isCommand && action.inputDescriptions == inputDescriptions)
+    }
+
     @Test func resetInputPreservesShortcutAndCompatibilityAfterSaving() throws {
         var shortcut = DialAction.customShortcut(
             name: "Cut",
@@ -235,19 +265,18 @@ struct DialActionTests {
         #expect(!ActionInputResolver.hapticsEnabled(globalEnabled: true, actionEnabled: false))
     }
 
-    @Test func secondaryAndQuickMembershipAreScopedAndBackwardCompatible() throws {
+    @Test func secondaryAssignmentIsScopedAndBackwardCompatible() throws {
         var action = SystemActionCatalog.defaults[0]
-        action.isQuickAction = true
         action.secondaryActionID = SystemActionCatalog.volumeID
         let stored = try JSONEncoder().encode(action)
         let decoded = try JSONDecoder().decode(DialAction.self, from: stored)
-        #expect(decoded.isQuickAction && decoded.secondaryActionID == SystemActionCatalog.volumeID)
+        #expect(decoded.secondaryActionID == SystemActionCatalog.volumeID)
         #expect(decoded.hasCustomInput)
         var profile = ActionProfile(actions: [decoded], activeIDs: [decoded.id], mediaDestination: .automatic)
         profile.remove(ids: [SystemActionCatalog.volumeID])
         #expect(profile.actions[0].secondaryActionID == nil)
         action.resetInput()
-        #expect(action.secondaryActionID == nil && action.isQuickAction)
+        #expect(action.secondaryActionID == nil)
         #expect(!action.hasCustomInput)
     }
 
@@ -324,7 +353,7 @@ struct DialActionTests {
         #expect(decoded.applicationCompatibility == .allApplications)
         #expect(decoded.inputDescriptions.count == 1)
         #expect(decoded.inputDescriptions[0].id == .generic)
-        #expect(decoded.secondaryActionID == nil && !decoded.isQuickAction)
+        #expect(decoded.secondaryActionID == nil)
     }
 
     @Test func legacyBrightnessActionDefaultsToDisplayUnderCursor() throws {

@@ -75,13 +75,28 @@
             performOutput(gesture, for: action)?.hud
         }
 
-        func performOutput(_ gesture: DialGesture, for action: DialAction) -> Output? {
+        private func demo(for action: DialAction) -> DemoAction? {
             guard case let .adapter(configuration) = action.kind,
                   configuration.extensionBundleIdentifier == extensionIdentifier,
                   configuration.adapterIdentifier == Self.adapterIdentifier,
-                  let demo = DemoAction(rawValue: configuration.actionID),
                   actions.contains(where: { $0.id == action.id })
             else { return nil }
+            return DemoAction(rawValue: configuration.actionID)
+        }
+
+        func detentHUD(for action: DialAction) -> ActionHUD? {
+            guard let demo = demo(for: action) else { return nil }
+            switch demo {
+            case .steps: return stepHUD
+            case .boundedSteps: return boundedStepHUD(for: action)
+            case .tools, .palette, .portal:
+                return .selector(items: demo.selectorItems, selectedIndex: selectorPositions[demo, default: 0])
+            default: return nil
+            }
+        }
+
+        func performOutput(_ gesture: DialGesture, for action: DialAction) -> Output? {
+            guard let demo = demo(for: action) else { return nil }
 
             let previousDiscreteState = discreteState(for: demo)
             let hud = switch demo {
@@ -179,30 +194,38 @@
             ))
         }
 
+        private static let stepCount = 12
+
+        private var stepHUD: ActionHUD {
+            .steps(symbol: .keyboard, detents: .init(position: stepPosition, count: Self.stepCount))
+        }
+
         private func stepsHUD(for gesture: DialGesture) -> ActionHUD? {
-            let count = 12
             switch gesture {
             case let .rotation(delta, _), let .pressRotation(delta, _):
-                stepPosition = wrapped(stepPosition + delta, count: count)
+                stepPosition = wrapped(stepPosition + delta, count: Self.stepCount)
             case .click:
                 stepPosition = 0
             default:
                 return nil
             }
-            return .steps(symbol: .keyboard, detents: .init(position: stepPosition, count: count))
+            return stepHUD
+        }
+
+        private func boundedStepHUD(for action: DialAction) -> ActionHUD? {
+            adapterHUD(.boundedSteps(position: boundedStepPosition, count: Self.stepCount), for: action)
         }
 
         private func boundedStepsHUD(for gesture: DialGesture, action: DialAction) -> ActionHUD? {
-            let count = 12
             switch gesture {
             case let .rotation(delta, _), let .pressRotation(delta, _):
-                boundedStepPosition = min(count - 1, max(0, boundedStepPosition + delta))
+                boundedStepPosition = min(Self.stepCount - 1, max(0, boundedStepPosition + delta))
             case .click:
                 boundedStepPosition = 0
             default:
                 return nil
             }
-            return adapterHUD(.boundedSteps(position: boundedStepPosition, count: count), for: action)
+            return boundedStepHUD(for: action)
         }
 
         private func positionHUD(for gesture: DialGesture, action: DialAction) -> ActionHUD? {

@@ -34,6 +34,12 @@ final class DialController {
             #endif
             self?.router.buttonChanged(pressed: pressed)
         }
+        recognizer.menuProgress = { [weak self] fraction in
+            #if DEBUG
+                if self?.debugCapture != nil { return }
+            #endif
+            self?.router.presentation?.trackMenu(fraction: fraction)
+        }
         recognizer.handler = { [weak self] gesture in
             self?.handle(gesture)
         }
@@ -48,6 +54,7 @@ final class DialController {
                 if self?.debugCapture?.isReplaying == true { return }
             #endif
             self?.recognizer.process(report)
+            self?.router.presentation?.trackEdgeRotation(report.rotationTenths)
         }
         device.onDisconnect = { [weak recognizer] in
             recognizer?.cancel()
@@ -88,10 +95,7 @@ final class DialController {
 
     static func makeRecognizer(router: ActionRouter?) -> DialGestureRecognizer {
         let recognizer = DialGestureRecognizer()
-        #if DEBUG
-            recognizer.repeatCommand = { [weak router] in router?.keepsMenuOpen == true }
-            recognizer.disarmCommand = { [weak router] in router?.disarmCommand() }
-        #endif
+        recognizer.repeatCommand = { [weak router] in router?.keepsMenuOpen == true }
         recognizer.menuActionCountProvider = { [weak router] in
             router?.actions.count ?? Defaults[.activeActionIDs].count
         }
@@ -132,6 +136,7 @@ final class DialController {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        applicationObserver.stop()
         if let wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
             self.wakeObserver = nil

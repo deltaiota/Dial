@@ -141,12 +141,12 @@
         }
       }
     },
-    "Double tap" : {
+    "Previous action" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "双击"
+            "value" : "上一个操作"
           }
         }
       }

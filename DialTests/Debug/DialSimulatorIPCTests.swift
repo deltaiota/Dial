@@ -24,7 +24,8 @@
             recognizer.handler = { interactions.append($0) }
             device.onReport = { deltas.append($0.rotationDegrees); recognizer.process($0) }
             device.onDisconnect = { recognizer.cancel() }
-            manager.useSimulator(at: url)
+            device.simulatorEndpoint = url
+            device.start()
             defer { device.stop() }
             try await waitFor { FileManager.default.fileExists(atPath: url.path) }
             let peer = try DialSimulatorIPC.connect(to: url)
@@ -60,7 +61,7 @@
             try await waitFor { !FileManager.default.fileExists(atPath: url.path) }
         }
 
-        @Test func simulatorDoubleTapOpensMenuAndConfirmsReleasedSelection() async throws {
+        @Test func simulatorSingleClickThenTurnOpensMenuAndConfirmsReleasedSelection() async throws {
             let socket = FileManager.default.temporaryDirectory
                 .appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
             let manager = HIDDeviceManager()
@@ -72,7 +73,8 @@
             recognizer.handler = { interactions.append($0) }
             device.onReport = { recognizer.process($0) }
             device.onDisconnect = { recognizer.cancel() }
-            manager.useSimulator(at: socket)
+            device.simulatorEndpoint = socket
+            device.start()
             defer { device.stop() }
             try await waitFor { FileManager.default.fileExists(atPath: socket.path) }
             let peer = try DialSimulatorIPC.connect(to: socket)
@@ -81,13 +83,11 @@
             peer.receive(packet: { _ in ready = true }, closed: {})
             try await waitFor { ready }
 
-            for packet in [[1, 1, 0, 0], [1, 0, 0, 0], [1, 1, 0, 0], [1, 0, 0, 0]] as [[UInt8]] {
+            for packet in [[1, 1, 0, 0], [1, 0, 0, 0], [1, 0, 194, 1]] as [[UInt8]] {
                 #expect(peer.send(Data(packet)))
             }
-            try await waitFor { interactions.contains(.menuBegan) }
-            #expect(interactions.prefix(3) == [.switchAction, .restoreAction, .menuBegan])
-            #expect(peer.send(Data([1, 0, 194, 1])))
             try await waitFor { interactions.contains(.menuChanged(delta: 1)) }
+            #expect(interactions.prefix(2) == [.menuBegan, .menuChanged(delta: 1)])
             #expect(peer.send(Data([1, 1, 0, 0])))
             #expect(peer.send(Data([1, 0, 0, 0])))
             try await waitFor { interactions.last == .menuCommitted }
@@ -101,7 +101,8 @@
             let device = SurfaceDialDevice(manager: manager, directionReversedProvider: { false })
             var frames: [SurfaceDialReport] = []
             device.onReport = { frames.append($0) }
-            manager.useSimulator(at: socket)
+            device.simulatorEndpoint = socket
+            device.start()
             defer { device.stop() }
             try await waitFor { FileManager.default.fileExists(atPath: socket.path) }
             let peer = try DialSimulatorIPC.connect(to: socket)
@@ -141,7 +142,8 @@
                 )
             }
             device.onDisconnect = { momentum.cancel() }
-            manager.useSimulator(at: url)
+            device.simulatorEndpoint = url
+            device.start()
             defer { device.stop() }
             try await waitFor { FileManager.default.fileExists(atPath: url.path) }
             var angle = 0.0
@@ -171,7 +173,8 @@
                 .appendingPathComponent("dial-\(UUID().uuidString.prefix(10))")
             let manager = HIDDeviceManager()
             let device = SurfaceDialDevice(manager: manager)
-            manager.useSimulator(at: url)
+            device.simulatorEndpoint = url
+            device.start()
             defer { device.stop() }
             try await waitFor { FileManager.default.fileExists(atPath: url.path) }
             let first = try DialSimulatorIPC.connect(to: url)

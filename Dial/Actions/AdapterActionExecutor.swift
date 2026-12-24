@@ -7,26 +7,37 @@ import TranslateKit
 final class AdapterActionExecutor {
     var outputHandler: ((DialAdapterOutput?, Bool) -> Void)?
 
-    private let registry: AdapterRegistry
+    private let lookup: (String) -> AdapterClient?
     private let device: SurfaceDialDevice
     private var activeAdapter: AdapterClient?
     private var activeAction: DialAction.AdapterConfiguration?
-    private var targetPID: pid_t?
+    private let applicationProvider: @MainActor () -> ActionTarget?
+    private var activeTarget: ActionTarget?
     private var operationTask: Task<Void, Never>?
     private var generation = 0
     private var feedbackGeneration = 0
     private var pendingRotation: PendingRotation?
+    private var freeTurn: DialAction.AdapterConfiguration?
 
     private final class PendingRotation {
+        let target: ActionTarget
+        let action: DialAction.AdapterConfiguration
         var event: DialAdapterEvent
-        init(_ event: DialAdapterEvent) { self.event = event }
+
+        init(_ event: DialAdapterEvent, target: ActionTarget, action: DialAction.AdapterConfiguration) {
+            self.event = event
+            self.target = target
+            self.action = action
+        }
     }
 
     init(
-        registry: AdapterRegistry = .shared,
-        device: SurfaceDialDevice = .shared
+        device: SurfaceDialDevice = .shared,
+        applicationProvider: @escaping @MainActor () -> ActionTarget? = ActionTarget.frontmost,
+        lookup: @escaping (String) -> AdapterClient? = { id in AdapterRegistry.shared.adapters.first { $0.id == id } }
     ) {
-        self.registry = registry
+        self.lookup = lookup
+        self.applicationProvider = applicationProvider
         self.device = device
     }
 
@@ -35,14 +46,24 @@ final class AdapterActionExecutor {
         configuration: DialAction.AdapterConfiguration,
         hapticsEnabled: Bool
     ) {
+        guard let target = applicationProvider() else {
+            endSession(cancelled: true)
+            return
+        }
+        switch gesture {
+        case .rotation: freeTurn = configuration
+        case .interactionEnded, .cancelled: freeTurn = nil
+        default: break
+        }
         let event = adapterEvent(for: gesture)
         let pending: PendingRotation?
         if configuration.rotationMode == .coalesced, case .rotation = event {
-            if let pendingRotation, let merged = pendingRotation.event.mergingRotation(event) {
+            if let pendingRotation, pendingRotation.target == target, pendingRotation.action == configuration,
+               let merged = pendingRotation.event.mergingRotation(event) {
                 pendingRotation.event = merged
                 return
             }
-            pending = PendingRotation(event)
+            pending = PendingRotation(event, target: target, action: configuration)
         } else {
             pending = nil
         }
@@ -56,12 +77,19 @@ final class AdapterActionExecutor {
             if pendingRotation === pending { pendingRotation = nil }
             await execute(
                 pending?.event ?? event,
+                target: target,
                 configuration: configuration,
                 hapticsEnabled: hapticsEnabled,
                 generation: generation,
                 feedback: feedback
             )
         }
+    }
+
+    func finishTurn() {
+        guard let freeTurn else { return }
+        // Keep the boundary in the same queue as the edits, without closing the tool session.
+        perform(.interactionEnded, configuration: freeTurn, hapticsEnabled: false)
     }
 
     /// Queued adapter events still need to finish (e.g. stop shuttle), but must not reopen the HUD.
@@ -71,6 +99,7 @@ final class AdapterActionExecutor {
     }
 
     func endSession(cancelled: Bool = false) {
+        freeTurn = nil
         invalidateFeedback()
         generation &+= 1
         outputHandler?(nil, false)
@@ -90,7 +119,7 @@ final class AdapterActionExecutor {
         await activeAdapter?.end()
         activeAdapter = nil
         activeAction = nil
-        targetPID = nil
+        activeTarget = nil
     }
 
     #if DEBUG
@@ -99,23 +128,27 @@ final class AdapterActionExecutor {
 
     private func execute(
         _ event: DialAdapterEvent,
+        target: ActionTarget,
         configuration: DialAction.AdapterConfiguration,
         hapticsEnabled: Bool,
         generation: Int,
         feedback: Int
     ) async {
         do {
-            let adapter = try await prepareAdapter(configuration)
-            guard generation == self.generation else { return }
-            if let output = try await adapter.handle(event), generation == self.generation {
+            guard target == applicationProvider() else { return }
+            if case .interactionEnded = event, activeAction != configuration || activeTarget != target { return }
+            guard let adapter = try await prepareAdapter(configuration, target: target, generation: generation),
+                  generation == self.generation, target == applicationProvider() else { return }
+            if let output = try await adapter.handle(event), generation == self.generation, target == applicationProvider() {
                 if let command = output.hostAction {
-                    guard let targetPID, NSWorkspace.shared.frontmostApplication?.processIdentifier == targetPID else { return }
                     guard CGPreflightPostEventAccess() else {
                         guard feedback == feedbackGeneration else { return }
                         outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: #tk("Accessibility access")), false)
                         return
                     }
-                    guard SystemKeyController.perform(command, targeting: targetPID, event: event, mode: configuration.rotationMode) else { return }
+                    guard SystemKeyController.perform(
+                        command, targeting: target.processIdentifier, event: event, mode: configuration.rotationMode
+                    ) else { return }
                 }
                 if feedback == feedbackGeneration {
                     let allowsGaugePulse: Bool = if case .rotation = event, case .none = output.haptic {
@@ -125,14 +158,21 @@ final class AdapterActionExecutor {
                     }
                     outputHandler?(output, allowsGaugePulse)
                 }
-                if hapticsEnabled, feedback == feedbackGeneration { play(output.haptic) }
+                if hapticsEnabled, feedback == feedbackGeneration {
+                    if case .detent = output.haptic, configuration.rotationMode == .stepped,
+                       case let .rotation(delta, _, _, _) = event {
+                        device.playDetent(steps: delta)
+                    } else {
+                        play(output.haptic)
+                    }
+                }
             }
         } catch {
             guard generation == self.generation else { return }
             self.generation &+= 1
             pendingRotation = nil
             await finish()
-            guard feedback == feedbackGeneration else { return }
+            guard feedback == feedbackGeneration, target == applicationProvider() else { return }
             outputHandler?(
                 .init(
                     displayValue: #tk("Unavailable"),
@@ -146,36 +186,37 @@ final class AdapterActionExecutor {
         }
     }
 
-    private func prepareAdapter(_ configuration: DialAction.AdapterConfiguration) async throws -> AdapterClient {
-        if activeAction == configuration, let activeAdapter {
-            return activeAdapter
+    private func prepareAdapter(
+        _ configuration: DialAction.AdapterConfiguration, target: ActionTarget, generation: Int
+    ) async throws -> AdapterClient? {
+        guard let adapter = lookup(configuration.extensionBundleIdentifier), let bundleIdentifier = target.bundleIdentifier else {
+            throw AdapterHostError.unavailable
+        }
+        if activeAction == configuration, activeTarget == target, activeAdapter === adapter, adapter.state == .ready {
+            return adapter
         }
 
         await finish()
-        guard let adapter = registry.adapters.first(where: { $0.id == configuration.extensionBundleIdentifier }),
-              let metadata = adapter.metadata, metadata.identifier == configuration.adapterIdentifier,
-              metadata.actions.contains(where: { $0.id == configuration.actionID }),
-              let application = NSWorkspace.shared.frontmostApplication,
-              let bundleIdentifier = application.bundleIdentifier
-        else {
+        guard generation == self.generation, target == applicationProvider() else { return nil }
+        if adapter.state != .ready { await adapter.connect() }
+        guard generation == self.generation, target == applicationProvider(),
+              lookup(configuration.extensionBundleIdentifier) === adapter else { return nil }
+        guard let metadata = adapter.metadata, metadata.identifier == configuration.adapterIdentifier,
+              metadata.actions.contains(where: { $0.id == configuration.actionID && $0.commandDismissal == nil }) else {
             throw AdapterHostError.unavailable
         }
-
-        let version = application.bundleURL
-            .flatMap(Bundle.init(url:))?
-            .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         try await adapter.begin(
             .init(
                 targetBundleIdentifier: bundleIdentifier,
-                targetProcessIdentifier: application.processIdentifier,
-                targetApplicationVersion: version,
+                targetProcessIdentifier: target.processIdentifier,
+                targetApplicationVersion: target.version,
                 actionID: configuration.actionID,
                 configuration: metadata.configurationValues(for: configuration.actionID, overrides: configuration.configuration)
             )
         )
         activeAdapter = adapter
         activeAction = configuration
-        targetPID = application.processIdentifier
+        activeTarget = target
         return adapter
     }
 

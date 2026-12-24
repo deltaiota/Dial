@@ -236,27 +236,151 @@ struct DialMenuGeometryTests {
         #expect(band.centerlineRadius + band.lineWidth / 2 == 95)
         #expect(band.centerlineRadius - band.lineWidth / 2 == 61)
     }
+}
+
+struct DialMenuPlacementTests {
+    @Test func cornerSnapAndPenClearance() {
+        let frame = CGRect(x: -800, y: 0, width: 800, height: 600)
+        for x in [-800.0, 0] {
+            for y in [0.0, 600] {
+                let point = CGPoint(x: x, y: y)
+                for radius: CGFloat in [56, 100] {
+                    let center = DialMenuPlacement.center(at: point, radius: radius, in: frame, pen: false)
+                    let inset = radius + DialMenuLayout.shadowPadding
+                    let expected = CGPoint(
+                        x: x == 0 ? frame.maxX - inset : frame.minX + inset,
+                        y: y == 0 ? frame.minY + inset : frame.maxY - inset
+                    )
+                    #expect(center == expected)
+                    let snap = DialMenuPlacement.Snap(center: center, radius: radius, frame: frame)
+                    let edges: Edge.Set = [x == 0 ? .trailing : .leading, y == 0 ? .bottom : .top]
+                    #expect(snap?.edges == edges)
+                    #expect(snap?.reach == inset)
+                    let launch = snap?.launchOffset ?? .zero
+                    #expect(x == 0 ? launch.width > 0 : launch.width < 0)
+                    #expect(y == 0 ? launch.height > 0 : launch.height < 0)
+                    let pen = DialMenuPlacement.center(at: point, radius: radius, in: frame, pen: true)
+                    #expect(abs(pen.x - x) >= radius + 30)
+                }
+            }
+        }
+    }
+
+    #if DEBUG
+        @MainActor @Test func spatialPreviewWrapsWithoutChangingTheLiveSelection() async {
+            var original = ActionSelection()
+            original.load(SystemActionCatalog.defaults)
+            let preview = SpatialPreviewModel(selection: original)
+            preview.rotate(-0.5)
+            #expect(preview.selection.position == 0)
+            #expect(preview.visibility.detentFraction == -0.5)
+            preview.rotate(-0.5)
+            #expect(preview.selection.position == -1)
+            #expect(preview.selection.current == original.actions.last)
+            #expect(preview.visibility.flow.turns < 0)
+            preview.step(1)
+            #expect(preview.selection.current == original.current)
+            #expect(abs(preview.visibility.flow.turns) <= 1.0 / 900)
+            preview.step(1)
+            preview.expanded = false
+            let before = preview.visibility.hud
+            preview.step(-1)
+            guard case let .gauge(initial) = before, case let .gauge(adjusted) = preview.visibility.hud else {
+                Issue.record("Missing preview gauge")
+                return
+            }
+            #expect(adjusted.value < initial.value)
+            preview.expanded = true
+            await preview.present()
+            #expect(preview.visibility.isPresented)
+            #expect(preview.selection.position == 1)
+            #expect(original.position == 0)
+        }
+    #endif
+
+    @MainActor @Test func edgeFlowReversesAcrossTheRepeatBoundary() {
+        let flow = DialEdgeFlow()
+        flow.rotate(tenths: 840)
+        let start = flow.turns
+        flow.rotate(tenths: 180)
+        #expect(flow.turns > 1)
+        flow.rotate(tenths: -180)
+        #expect(abs(flow.turns - start) < 0.0001)
+    }
+
+    @Test(arguments: [42.0, 56, 100, 134])
+    func passageStartsEntirelyOutsideTheVisibleFrame(radius: CGFloat) throws {
+        let frame = CGRect(x: -800, y: -600, width: 800, height: 600)
+        for horizontal in [frame.minX, frame.midX, frame.maxX] {
+            for vertical in [frame.minY, frame.midY, frame.maxY] {
+                let point = CGPoint(x: horizontal, y: vertical)
+                let center = DialMenuPlacement.center(at: point, radius: radius, in: frame, pen: false)
+                let contact = DialMenuPlacement.Snap(center: center, radius: radius, frame: frame)
+                if point == CGPoint(x: frame.midX, y: frame.midY) {
+                    #expect(contact == nil)
+                    continue
+                }
+                let launch = try #require(contact).launchOffset
+                let start = CGPoint(x: center.x + launch.width, y: center.y - launch.height)
+                let nearest = CGPoint(
+                    x: min(frame.maxX, max(frame.minX, start.x)),
+                    y: min(frame.maxY, max(frame.minY, start.y))
+                )
+                #expect(hypot(start.x - nearest.x, start.y - nearest.y) > radius * DialMenuPlacement.Snap.launchScale)
+            }
+        }
+    }
+
+    @Test func lightOriginMatchesTheSnappedEdgeOrCorner() throws {
+        let frame = CGRect(x: -800, y: -600, width: 800, height: 600)
+        for horizontal in [frame.minX, frame.midX, frame.maxX] {
+            for vertical in [frame.minY, frame.midY, frame.maxY] {
+                let point = CGPoint(x: horizontal, y: vertical)
+                guard point != CGPoint(x: frame.midX, y: frame.midY) else { continue }
+                let center = DialMenuPlacement.center(at: point, radius: 100, in: frame, pen: false)
+                let snap = try #require(DialMenuPlacement.Snap(center: center, radius: 100, frame: frame))
+                let origin = CGPoint(x: snap.isCorner ? -snap.reach : 0, y: -snap.reach)
+                    .applying(CGAffineTransform(rotationAngle: snap.lightRotation.radians))
+                #expect(abs(center.x + origin.x - point.x) < 0.001)
+                #expect(abs(center.y - origin.y - point.y) < 0.001)
+            }
+        }
+    }
+
+    @Test func edgeLightFollowsOnlyTheSnappedAxis() {
+        let frame = CGRect(x: -800, y: -600, width: 800, height: 600)
+        func edges(_ x: CGFloat, _ y: CGFloat) -> Edge.Set? {
+            let center = DialMenuPlacement.center(at: CGPoint(x: x, y: y), radius: 100, in: frame, pen: false)
+            return DialMenuPlacement.Snap(center: center, radius: 100, frame: frame)?.edges
+        }
+        #expect(edges(-798, -300) == .leading)
+        #expect(edges(-2, -300) == .trailing)
+        #expect(edges(-400, -598) == .bottom)
+        #expect(edges(-400, -2) == .top)
+        #expect(edges(-400, -300) == nil)
+        #expect(edges(-676, -300) == nil)
+    }
 
     @Test func brightnessHUDUsesStableDisplayRouting() {
         let firstDisplay: CGDirectDisplayID = 41
         let secondDisplay: CGDirectDisplayID = 73
 
-        #expect(DialMenuGeometry.shouldPositionBrightnessHUD(
+        #expect(DialMenuPlacement.shouldPositionBrightnessHUD(
             on: firstDisplay,
             lastPositionedOn: nil,
             continuing: false
         ))
-        #expect(!DialMenuGeometry.shouldPositionBrightnessHUD(
+        #expect(!DialMenuPlacement.shouldPositionBrightnessHUD(
             on: firstDisplay,
             lastPositionedOn: firstDisplay,
             continuing: true
         ))
-        #expect(DialMenuGeometry.shouldPositionBrightnessHUD(
+        #expect(DialMenuPlacement.shouldPositionBrightnessHUD(
             on: secondDisplay,
             lastPositionedOn: firstDisplay,
             continuing: true
         ))
-        #expect(!DialMenuGeometry.shouldPositionBrightnessHUD(
+        #expect(!DialMenuPlacement.shouldPositionBrightnessHUD(
             on: nil,
             lastPositionedOn: firstDisplay,
             continuing: true
@@ -266,19 +390,84 @@ struct DialMenuGeometryTests {
     @Test func hudGeometryUsesNegativeVisibleFrameAndClampsToItsEdges() {
         let visibleFrame = CGRect(x: -1920, y: -1080, width: 1920, height: 1055)
         let size = CGSize(width: 224, height: 224)
-        let target = DialMenuGeometry.hudTarget(in: visibleFrame, panelHeight: size.height, stageSize: 112)
+        let target = DialMenuPlacement.hudTarget(in: visibleFrame, panelHeight: size.height, stageSize: 112)
 
         #expect(target == CGPoint(x: -960, y: -944))
-        #expect(DialMenuGeometry.clampedOrigin(
+        #expect(DialMenuPlacement.clampedOrigin(
             around: CGPoint(x: -2000, y: -1200),
             size: size,
             within: visibleFrame
         ) == CGPoint(x: -1920, y: -1080))
-        #expect(DialMenuGeometry.clampedOrigin(
+        #expect(DialMenuPlacement.clampedOrigin(
             around: CGPoint(x: 100, y: 100),
             size: size,
             within: visibleFrame
         ) == CGPoint(x: -224, y: -249))
+    }
+
+    @Test func hudPositionsAndCornerAttractionRespectTheVisibleDesktop() {
+        let frame = CGRect(x: -1000, y: -200, width: 1000, height: 800)
+        let cursor = CGPoint(x: -888, y: 488)
+        func target(_ mode: HUDPosition) -> CGPoint {
+            DialMenuPlacement.target(mode, in: frame, cursor: cursor, height: 200, stage: 100)
+        }
+        #expect(target(.center) == CGPoint(x: -500, y: 200))
+        #expect(target(.bottom) == CGPoint(x: -500, y: -76))
+        #expect(target(.cursor) == cursor)
+        let origin = DialMenuPlacement.clampedOrigin(around: cursor, size: CGSize(width: 200, height: 200), within: frame)
+        #expect(origin.x > frame.minX && origin.x < cursor.x - 100)
+        #expect(origin.y > cursor.y - 100 && origin.y < frame.maxY - 200)
+    }
+
+    @Test func oversizedPanelPinsToTheVisibleFrameOrigin() {
+        let visibleFrame = CGRect(x: -800, y: -300, width: 120, height: 80)
+
+        #expect(DialMenuPlacement.clampedOrigin(
+            around: CGPoint(x: -500, y: 100),
+            size: CGSize(width: 224, height: 224),
+            within: visibleFrame
+        ) == visibleFrame.origin)
+    }
+
+    @Test func placementUsesTheContainingDisplayAndFallsBackAfterRemoval() {
+        let main = DialMenuPlacement.Screen(
+            frame: CGRect(x: 0, y: 0, width: 1920, height: 1080),
+            visibleFrame: CGRect(x: 0, y: 0, width: 1920, height: 1055)
+        )
+        let external = DialMenuPlacement.Screen(
+            frame: CGRect(x: -1280, y: -200, width: 1280, height: 1024),
+            visibleFrame: CGRect(x: -1280, y: -200, width: 1280, height: 1000)
+        )
+        let anchor = CGPoint(x: -640, y: 400)
+
+        #expect(DialMenuPlacement.visibleFrame(
+            containing: anchor,
+            screens: [main, external],
+            fallback: main
+        ) == external.visibleFrame)
+        #expect(DialMenuPlacement.visibleFrame(
+            containing: anchor,
+            screens: [main],
+            fallback: main
+        ) == main.visibleFrame)
+    }
+
+    @Test func resizingKeepsThePlacementAnchorStable() {
+        let visibleFrame = CGRect(x: 100, y: -500, width: 1000, height: 800)
+        let anchor = CGPoint(x: 600, y: -100)
+        let compactOrigin = DialMenuPlacement.clampedOrigin(
+            around: anchor,
+            size: CGSize(width: 200, height: 200),
+            within: visibleFrame
+        )
+        let expandedOrigin = DialMenuPlacement.clampedOrigin(
+            around: anchor,
+            size: CGSize(width: 400, height: 400),
+            within: visibleFrame
+        )
+
+        #expect(compactOrigin == CGPoint(x: 500, y: -200))
+        #expect(expandedOrigin == CGPoint(x: 400, y: -300))
     }
 }
 

@@ -114,13 +114,8 @@ final class ActionProfiles {
         Defaults[.applicationSelections][identifier] = nil
     }
 
-    func storedSelection(for identifier: String?) -> UUID? {
-        guard let identifier else { return Defaults[.currentActionID] }
-        return Defaults[.applicationSelections][identifier]
-    }
-
     func selectedID(for identifier: String?) -> UUID? {
-        if let saved = storedSelection(for: identifier) { return saved }
+        if let identifier, let saved = Defaults[.applicationSelections][identifier] { return saved }
         return profileID(for: identifier) == nil ? Defaults[.currentActionID] : nil
     }
 

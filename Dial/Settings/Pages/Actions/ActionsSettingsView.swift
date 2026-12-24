@@ -1,9 +1,19 @@
 import Defaults
+import DialAdapterKit
 import Luminare
 import SFSafeSymbols
 import SwiftUI
 
 nonisolated enum ActionsSettingsModel {
+    static func customCommand() -> DialAction {
+        var command = DialAction.customShortcut(
+            name: String(localized: "Command"),
+            symbol: .boltFill
+        )
+        command.commandDismissal = .dismiss
+        return command
+    }
+
     static func replacing(_ action: DialAction, in actions: [DialAction]) -> [DialAction] {
         guard let index = actions.firstIndex(where: { $0.id == action.id }) else { return actions }
         var actions = actions
@@ -69,8 +79,8 @@ private struct ActionListEditor: View {
     @Binding var previewedActionID: UUID?
     @State private var selectedActions: Set<DialAction> = []
     @State private var isActionPickerPresented = false
-    @State private var isShortcutEditorPresented = false
-    @State private var shortcutDraft = DialAction.customShortcut()
+    @State private var isCustomActionEditorPresented = false
+    @State private var customActionDraft = DialAction.customShortcut()
     private let adapterRegistry = AdapterRegistry.shared
     private var actions: [DialAction] { profile.actions }
     private var activeActionIDs: [UUID] { profile.activeIDs }
@@ -98,7 +108,8 @@ private struct ActionListEditor: View {
                 ) {
                     AvailableActionPickerView(
                         providers: availableProviders,
-                        onCreateShortcut: beginCreatingShortcut
+                        onCreateShortcut: beginCreatingShortcut,
+                        onCreateCommand: beginCreatingCommand
                     ) { action in
                         addAction(action)
                     }
@@ -151,7 +162,7 @@ private struct ActionListEditor: View {
                 if activeActionIDs.count >= DialRingLayout.capacity {
                     Text("You can enable up to 24 actions. Turn one off to enable another.")
                 }
-                Text("Tap to switch actions. Double-tap to open the menu, turn to browse, then tap to select.")
+                Text("Tap to open the menu, turn to browse, then tap to select. Double-tap to switch back to the previous tool.")
                 Text("Hold and release to close the menu without selecting.")
             }
             .font(.caption)
@@ -159,11 +170,11 @@ private struct ActionListEditor: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 2)
         }
-        .luminareModal(isPresented: $isShortcutEditorPresented) {
+        .luminareModal(isPresented: $isCustomActionEditorPresented) {
             ShortcutActionEditorView(
-                action: $shortcutDraft,
-                onCancel: { isShortcutEditorPresented = false },
-                onSave: finishCreatingShortcut
+                action: $customActionDraft,
+                onCancel: { isCustomActionEditorPresented = false },
+                onSave: finishCreatingCustomAction
             )
             .frame(width: 440, height: 520)
         }
@@ -189,13 +200,18 @@ private struct ActionListEditor: View {
     }
 
     private func beginCreatingShortcut() {
-        shortcutDraft = .customShortcut()
-        isShortcutEditorPresented = true
+        customActionDraft = .customShortcut()
+        isCustomActionEditorPresented = true
     }
 
-    private func finishCreatingShortcut(_ action: DialAction) {
+    private func beginCreatingCommand() {
+        customActionDraft = ActionsSettingsModel.customCommand()
+        isCustomActionEditorPresented = true
+    }
+
+    private func finishCreatingCustomAction(_ action: DialAction) {
         addAction(action)
-        isShortcutEditorPresented = false
+        isCustomActionEditorPresented = false
     }
 
     private func removeSelectedActions() {
@@ -279,11 +295,11 @@ private struct ActionSettingsRow: View {
 
                 Text(action.name)
                     .lineLimit(1)
-                if action.isQuickAction {
-                    Image(systemSymbol: .starFill)
+                if action.isCommand {
+                    Image(systemSymbol: .boltFill)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("Quick action")
+                        .accessibilityLabel("Command")
                 }
             }
             .padding(.horizontal, 4)

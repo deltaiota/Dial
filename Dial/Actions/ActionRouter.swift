@@ -25,8 +25,16 @@ final class ActionRouter {
     let profiles = ActionProfiles()
     private var frontmostIdentifier: String?
     private var needsResolution = false
-    @ObservationIgnored private var menuFeedback = MenuDetentFeedback()
-    @ObservationIgnored private var previousTap: (action: UUID, position: Int, saved: UUID?)?
+    private enum ToolContext: Hashable {
+        case application(String?)
+        case debug
+    }
+
+    @ObservationIgnored private var previousTools: [ToolContext: UUID] = [:]
+    private var toolContext: ToolContext {
+        usesDebugActions ? .debug : .application(activeApplicationBundleIdentifier)
+    }
+
     @ObservationIgnored private var secondary: DialAction?
     @ObservationIgnored private var outputAction: DialAction?
     @ObservationIgnored private var buttonDown = false
@@ -34,6 +42,8 @@ final class ActionRouter {
     @ObservationIgnored private var interruptedTurn = false
     @ObservationIgnored private lazy var turn = RotationSession<TurnOwner> { [weak self] _ in
         self?.systemExecutor.finishTurn()
+        self?.adapterExecutor.finishTurn()
+        self?.presentation?.settleDetent()
         self?.interruptedTurn = false
         self?.applyFrontmostApplication()
     }
@@ -77,6 +87,7 @@ final class ActionRouter {
     }
 
     func applicationDidChange(to bundleIdentifier: String?) {
+        dispatcher.cancel()
         frontmostIdentifier = bundleIdentifier
         if turn.context == .action {
             guard !interruptedTurn else { return }
@@ -96,7 +107,6 @@ final class ActionRouter {
     private func applyFrontmostApplication() {
         guard !keepsApplicationContext else { return }
         if activeApplicationBundleIdentifier != frontmostIdentifier {
-            previousTap = nil
             adapterExecutor.endSession()
             inputTransformer.reset()
             activeApplicationBundleIdentifier = frontmostIdentifier
@@ -120,8 +130,12 @@ final class ActionRouter {
 
     func removeProfile(for identifier: String) {
         profiles.remove(identifier)
+        previousTools[.application(identifier)] = nil
         if activeApplicationBundleIdentifier == identifier { resolveActions() }
     }
+
+    private let dispatcher = CommandDispatcher()
+    var keepsMenuOpen: Bool { currentAction?.commandDismissal == .keepOpen }
 
     #if DEBUG
         private var hudTestAdapter: HUDTestAdapter?
@@ -130,18 +144,14 @@ final class ActionRouter {
             DialAction.customShortcut(name: String(localized: "Save"), symbol: .squareAndArrowDown)
         ]
         private(set) var commandCount = 0
-        var keepsMenuOpen: Bool { isTestingHUD && currentAction?.id == Self.commands.first?.id }
+
         var isTestingHUD: Bool { hudTestAdapter != nil }
-        func disarmCommand() {
-            guard isTestingHUD, Self.commands.contains(where: { $0.id == currentAction?.id }) else { return }
-            presentation?.buttonChanged(pressed: false)
-            pulse()
-        }
 
         func setHUDTesting(_ enabled: Bool) {
             guard enabled != isTestingHUD else { return }
             cancelTurn(preserveGauge: false)
             hudTestAdapter = enabled ? HUDTestAdapter() : nil
+            previousTools[.debug] = nil
             if let hudTestAdapter {
                 selection.load(hudTestAdapter.actions)
             } else {
@@ -161,7 +171,7 @@ final class ActionRouter {
 
     private func secondaryAction(followsTap: Bool) -> DialAction? {
         guard !followsTap, let action = currentAction, let id = action.secondaryActionID, id != action.id else { return nil }
-        return actions.first { $0.id == id }
+        return actions.first { $0.id == id && !$0.isCommand }
     }
 
     func pressedRotationMode(followsTap: Bool) -> DialRotationInputMode {
@@ -174,19 +184,10 @@ final class ActionRouter {
             if !buttonDown, needsResolution, turn.context == nil, !menuIsPresented { applyFrontmostApplication() }
         }
         switch interaction {
-        case .switchAction:
-            guard let currentAction else { return }
-            previousTap = (currentAction.id, selection.position, profiles.storedSelection(for: activeApplicationBundleIdentifier))
-            selection.advance()
-            pauseForSelection()
-            if self.currentAction?.id != currentAction.id { persistSelection() }
-            presentation?.scheduleSelectionHUD()
-        case .restoreAction:
-            presentation?.cancelSelectionHUD()
-            guard let previousTap else { return }
-            self.previousTap = nil
-            selection.restore(id: previousTap.action, position: previousTap.position)
-            if !usesDebugActions { profiles.remember(previousTap.saved, for: activeApplicationBundleIdentifier) }
+        case .previousAction:
+            guard let previous = previousTools[toolContext], selectAction(id: previous), let currentAction else { return }
+            presentation?.showHUD(.symbol(currentAction.symbol, label: currentAction.name))
+            pulse()
         case .holdArmed:
             guard let currentAction, currentAction.inputDescriptions.contains(where: { $0.input == .click }),
                   currentAction.keyboardConfiguration.map({ $0.press != nil }) ?? true else { return }
@@ -195,7 +196,6 @@ final class ActionRouter {
         case .click:
             perform(.click)
         case let .rotation(delta, velocity):
-            previousTap = nil
             perform(.rotation(delta: delta, velocity: velocity))
         case let .pressingChanged(pressed, followsTap):
             if pressed {
@@ -220,38 +220,42 @@ final class ActionRouter {
             turn.finish()
             guard !actions.isEmpty, !menuIsPresented else { return }
             pauseForSelection()
-            menuFeedback = MenuDetentFeedback()
             selection.beginMenu()
             #if DEBUG
                 if isTestingHUD {
                     commandCount = 0
-                    selection.appendCommands(Self.commands)
+                    selection.appendCommands(Self.commands.enumerated().map { i, command in var item = command; item.commandDismissal = i == 0 ? .keepOpen : .dismiss; return item })
                 }
             #endif
             presentation?.openMenu()
         case let .menuChanged(delta):
             guard menuIsPresented, actions.count > 1, delta != 0 else { return }
             selection.move(delta)
-            if menuFeedback.shouldPulse(steps: delta, at: .now) { pulse() }
+            if Defaults[.globalHapticsEnabled] { device.playDetent(steps: delta) }
+        case .menuDismissArmed:
+            guard menuIsPresented else { return }
+            presentation?.armMenuDismissal()
+            pulse()
         case .menuCommitted, .menuDismissed:
             guard menuIsPresented else { return }
             let closingSelection = selection
             var commit = interaction == .menuCommitted
+            if commit, let command = currentAction, command.isCommand {
+                if !usesDebugActions { dispatcher.execute(command, bundleIdentifier: activeApplicationBundleIdentifier) }
+                #if DEBUG
+                    if isTestingHUD { commandCount += 1 }
+                #endif
+                if command.hapticsEnabled { pulse() }
+                if keepsMenuOpen { return }
+                commit = false
+            }
             #if DEBUG
-                if isTestingHUD {
-                    if commit, Self.commands.contains(where: { $0.id == currentAction?.id }) {
-                        commandCount += 1
-                        pulse()
-                        if keepsMenuOpen { return }
-                        commit = false
-                    }
-                    selection.removeCommands(Self.commands.count)
-                }
+                if isTestingHUD { selection.removeCommands(Self.commands.count) }
             #endif
-            selection.finishMenu(commit: commit)
+            let origin = selection.finishMenu(commit: commit)
             if commit {
                 if let outputAction, currentAction?.id != outputAction.id { stopOutput() }
-                persistSelection()
+                persistSelection(replacing: origin)
                 pulse()
             }
             presentation?.closeMenu(showing: closingSelection)
@@ -266,7 +270,7 @@ final class ActionRouter {
     }
 
     private func perform(_ gesture: DialGesture, physicallyPressed: Bool = false) {
-        guard let currentAction = secondary ?? currentAction else { return }
+        guard let currentAction = secondary ?? currentAction, !currentAction.isCommand else { return }
         if let rotation = gesture.rotation {
             _ = turn.update(pressed: physicallyPressed || rotation.isPressed) {
                 if case .missionControl = currentAction.kind { return .appSwitcher }
@@ -277,11 +281,18 @@ final class ActionRouter {
         guard !interruptedTurn else { return }
         if let outputAction, outputAction.id != currentAction.id { stopOutput() }
         outputAction = currentAction
-        guard let transformedGesture = inputTransformer.transform(
+        let transformed = inputTransformer.transform(
             gesture,
             for: currentAction,
             actionsDirectionReversed: Defaults[.actionsDirectionReversed]
-        ) else { return }
+        )
+        if let rotation = gesture.rotation, let fraction = inputTransformer.detentFraction {
+            presentation?.trackAction(
+                fraction: fraction, steps: transformed?.rotation?.delta ?? 0,
+                initialHUD: detentHUD(for: currentAction, pressed: rotation.isPressed)
+            )
+        }
+        guard let transformedGesture = transformed else { return }
 
         let hapticsEnabled = ActionInputResolver.hapticsEnabled(
             globalEnabled: Defaults[.globalHapticsEnabled],
@@ -292,7 +303,11 @@ final class ActionRouter {
                 if let output = hudTestAdapter.performOutput(transformedGesture, for: currentAction) {
                     presentation?.showHUD(output.hud)
                     if hapticsEnabled, case .detent = output.haptic {
-                        device.playSteppedHaptic()
+                        if let rotation = transformedGesture.rotation, inputTransformer.detentFraction != nil {
+                            device.playDetent(steps: rotation.delta)
+                        } else {
+                            device.playSteppedHaptic()
+                        }
                     }
                 }
                 return
@@ -314,6 +329,13 @@ final class ActionRouter {
         }
     }
 
+    private func detentHUD(for action: DialAction, pressed: Bool) -> ActionHUD? {
+        #if DEBUG
+            if let hudTestAdapter { return hudTestAdapter.detentHUD(for: action) }
+        #endif
+        return systemExecutor.detentHUD(for: action, pressed: pressed)
+    }
+
     private func pauseForSelection() {
         // Ending a provisional adapter session would reset e.g. Krita's current brush parameter.
         adapterExecutor.invalidateFeedback()
@@ -324,6 +346,7 @@ final class ActionRouter {
     }
 
     private func stopOutput(cancelled: Bool = false) {
+        presentation?.settleDetent()
         outputAction = nil
         inputTransformer.reset()
         systemExecutor.cancelAll()
@@ -331,10 +354,10 @@ final class ActionRouter {
     }
 
     func cancelTurn(preserveGauge: Bool) {
+        dispatcher.cancel()
         turn.cancel()
         buttonDown = false
         interruptedTurn = false
-        previousTap = nil
         secondary = nil
         if menuIsPresented {
             #if DEBUG
@@ -347,14 +370,20 @@ final class ActionRouter {
         applyFrontmostApplication()
     }
 
-    func selectAction(id: UUID) {
+    @discardableResult
+    func selectAction(id: UUID) -> Bool {
+        guard !menuIsPresented,
+              let index = actions.firstIndex(where: { $0.id == id && !$0.isCommand }) else { return false }
+        let origin = currentAction?.id
+        if origin == id {
+            persistSelection(replacing: origin)
+            return false
+        }
         turn.finish()
-        guard !menuIsPresented, let index = actions.firstIndex(where: { $0.id == id }) else { return }
-        previousTap = nil
-        presentation?.showHUD(nil)
         stopOutput()
         selection.select(index: index)
-        persistSelection()
+        persistSelection(replacing: origin)
+        return true
     }
 
     private var usesDebugActions: Bool {
@@ -365,8 +394,10 @@ final class ActionRouter {
         #endif
     }
 
-    private func persistSelection() {
-        if !usesDebugActions, let id = currentAction?.id {
+    private func persistSelection(replacing origin: UUID?) {
+        guard let id = currentAction?.id else { return }
+        if let origin, origin != id { previousTools[toolContext] = origin }
+        if !usesDebugActions {
             profiles.remember(id, for: activeApplicationBundleIdentifier)
         }
     }
@@ -379,16 +410,10 @@ final class ActionRouter {
     private func refreshedCatalog(_ storedCatalog: [DialAction]) -> [DialAction] {
         var catalog = SystemActionCatalog.refreshingLocalizedText(in: storedCatalog)
         for index in catalog.indices {
-            guard case var .adapter(config) = catalog[index].kind,
-                  let metadata = AdapterRegistry.shared.adapters.first(where: { $0.id == config.extensionBundleIdentifier })?.metadata,
-                  metadata.identifier == config.adapterIdentifier,
-                  let definition = metadata.actions.first(where: { $0.id == config.actionID }) else { continue }
-            config.rotationMode = definition.rotationMode
-            config.clickPolicy = definition.clickPolicy
-            config.configuration = metadata.configurationValues(for: config.actionID, overrides: config.configuration)
-            catalog[index].kind = .adapter(config)
-            catalog[index].name = definition.name
-            catalog[index].inputDescriptions = definition.inputDescriptions
+            guard case let .adapter(config) = catalog[index].kind,
+                  let metadata = AdapterRegistry.shared.adapters.first(where: { $0.id == config.extensionBundleIdentifier })?.metadata
+            else { continue }
+            catalog[index].refreshAdapter(from: metadata)
         }
         return catalog
     }
@@ -406,6 +431,10 @@ final class ActionRouter {
         systemExecutor.cancelAll()
         systemExecutor.media.destination = profile.mediaDestination
         selection.load(available, selectedID: profiles.selectedID(for: activeApplicationBundleIdentifier))
+        if let previous = previousTools[toolContext],
+           previous == currentAction?.id || !available.contains(where: { $0.id == previous && !$0.isCommand }) {
+            previousTools[toolContext] = nil
+        }
         if currentAction != previousAction || outputAction?.id != currentAction?.id {
             outputAction = nil
             adapterExecutor.endSession()
@@ -414,19 +443,8 @@ final class ActionRouter {
     }
 
     func setStepsPerRotation(_ steps: Double) {
+        presentation?.settleDetent()
         inputTransformer = ActionInputTransformer(stepsPerRotation: steps)
-    }
-}
-
-struct MenuDetentFeedback {
-    private var previousStep: ContinuousClock.Instant?
-
-    mutating func shouldPulse(steps: Int, at now: ContinuousClock.Instant) -> Bool {
-        // Track the last crossing, not the last pulse: a fast sweep must stay quiet until it slows down.
-        defer { previousStep = now }
-        guard steps == 1 || steps == -1 else { return false }
-        guard let previousStep else { return true }
-        return now - previousStep >= .milliseconds(150)
     }
 }
 

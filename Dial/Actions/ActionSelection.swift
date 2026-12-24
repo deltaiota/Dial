@@ -16,23 +16,11 @@ nonisolated struct ActionSelection {
     mutating func load(_ actions: [DialAction], selectedID: UUID? = nil) {
         self = Self()
         self.actions = actions
-        position = actions.firstIndex { $0.id == selectedID } ?? 0
+        position = actions.firstIndex { !$0.isCommand && $0.id == selectedID } ?? actions.firstIndex { !$0.isCommand } ?? 0
     }
 
     mutating func select(index: Int) {
         position = DialRingLayout.nearestPosition(index: index, count: actions.count, relativeTo: position)
-    }
-
-    mutating func restore(id: UUID, position: Int) {
-        guard let target = actions.firstIndex(where: { $0.id == id }) else { return }
-        self.position = DialRingLayout.nearestPosition(index: target, count: actions.count, relativeTo: position)
-    }
-
-    mutating func advance() {
-        guard !actions.isEmpty else { return }
-        let start = index
-        let distance = (1 ... actions.count).first { actions[(start + $0) % actions.count].isQuickAction } ?? 1
-        if distance < actions.count { position += distance }
     }
 
     mutating func beginMenu() { originalPosition = position }
@@ -53,8 +41,12 @@ nonisolated struct ActionSelection {
 
     mutating func move(_ steps: Int) { position += steps }
 
-    mutating func finishMenu(commit: Bool) {
-        if !commit, let originalPosition { position = originalPosition }
+    @discardableResult
+    mutating func finishMenu(commit: Bool) -> UUID? {
+        guard let origin = originalPosition else { return nil }
         originalPosition = nil
+        if !commit { position = origin }
+        let action = actions[Self.index(origin, count: actions.count)]
+        return action.isCommand ? nil : action.id
     }
 }

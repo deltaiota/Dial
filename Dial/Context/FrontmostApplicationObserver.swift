@@ -24,11 +24,17 @@ final class FrontmostApplicationObserver {
             guard let application = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else {
                 return
             }
-            Task { @MainActor [weak self] in
+            MainActor.assumeIsolated {
                 guard let self, self.application != application else { return }
                 self.application = application
-                didChange?(application)
+                self.didChange?(application)
             }
         }
+    }
+
+    func stop() {
+        guard let observer else { return }
+        NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        self.observer = nil
     }
 }

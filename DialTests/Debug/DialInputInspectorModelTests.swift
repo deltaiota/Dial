@@ -28,7 +28,7 @@
 
             model.record(.rotation(delta: 1, velocity: 10))
             model.record(.rotation(delta: 2, velocity: 20))
-            model.record(.switchAction)
+            model.record(.previousAction)
             model.record(.rotation(delta: -1, velocity: -10))
 
             #expect(model.actions.count == 4)

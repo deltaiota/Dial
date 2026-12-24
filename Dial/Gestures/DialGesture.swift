@@ -5,12 +5,12 @@ nonisolated enum DialInteraction: Equatable {
     case rotation(delta: Int, velocity: Double)
     case pressRotation(delta: Int, velocity: Double)
     case pressingChanged(isPressed: Bool, followsClick: Bool)
-    case switchAction
-    case restoreAction
+    case previousAction
     case holdArmed
     case click
     case menuBegan
     case menuChanged(delta: Int)
+    case menuDismissArmed
     case menuDismissed
     case menuCommitted
     case interactionEnded

@@ -107,6 +107,7 @@ struct AboutSettingsView: View {
     }
 
     #if DEBUG
+        @State private var previewSpace = false
         private var debugSection: some View {
             @Bindable var device = SurfaceDialDevice.shared
             return LuminareSection("Debug") {
@@ -125,12 +126,14 @@ struct AboutSettingsView: View {
                     }
                 }
                 LuminareButtonRow {
-                    Button("Open Dial Input Inspector") {
+                    Button("Dial Input Inspector") {
                         DialInputInspectorController.shared.show()
                     }
+                    Button("Spatial Preview") { previewSpace = true }
                 }
                 .luminareRoundingBehavior(bottom: true)
             }
+            .sheet(isPresented: $previewSpace) { SpatialPreview(selection: ActionRouter.shared.selection) }
         }
     #endif
 

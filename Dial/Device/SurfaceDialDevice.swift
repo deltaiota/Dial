@@ -24,18 +24,26 @@ final class SurfaceDialDevice {
     var onDisconnect: (@MainActor () -> Void)?
     var onInputDelay: (@MainActor () -> Void)?
     @ObservationIgnored private var droppingBacklog = false
+    @ObservationIgnored private var menuActive = false
+    @ObservationIgnored private var awaitingSessionBoundary: UInt64?
     #if DEBUG
         var onRawReport: (@MainActor (SurfaceDialReport) -> Void)?
-        var useSimulator = false {
+        var useSimulator: Bool {
+            get { simulatorEndpoint != nil }
+            set { simulatorEndpoint = newValue ? DialSimulatorIPC.endpoint : nil }
+        }
+
+        var simulatorEndpoint: URL? {
             didSet {
-                guard useSimulator != oldValue else { return }
-                connectionState = .discovering
-                manager.useSimulator(at: useSimulator ? DialSimulatorIPC.endpoint : nil)
+                guard simulatorEndpoint != oldValue else { return }
+                manager.setSimulatorEndpoint(simulatorEndpoint)
+                if connectionState != .stopped { reconnect() }
             }
         }
     #endif
 
     private let manager: HIDDeviceManager
+    @ObservationIgnored private var detentFeedback = DetentFeedback()
     @ObservationIgnored private var rotationIdleTask: Task<Void, Never>?
     @ObservationIgnored private var rotationDeadline = ContinuousClock.now
     @ObservationIgnored private let directionReversedProvider: @MainActor () -> Bool
@@ -57,23 +65,30 @@ final class SurfaceDialDevice {
     func start() {
         guard connectionState == .stopped else { return }
         connectionState = .discovering
-        manager.start()
+        awaitingSessionBoundary = manager.start()
     }
 
     func stop() {
         manager.stop()
         connectionState = .stopped
-        lastReport = nil
-        latestPhysicalRotationDegrees = 0
+        resetTransientInputState()
     }
 
     func reconnect() {
+        let previous = connectionState
         connectionState = .discovering
-        manager.restart()
+        resetTransientInputState()
+        if case .connected = previous { onDisconnect?() }
+        awaitingSessionBoundary = manager.restart()
     }
 
     func setMenuActive(_ active: Bool) {
+        menuActive = active
         manager.setMenuActive(active)
+    }
+
+    func playDetent(steps: Int) {
+        if detentFeedback.shouldPulse(steps: steps, at: .now) { playSteppedHaptic() }
     }
 
     func playSteppedHaptic(repetitions: UInt8 = 1) {
@@ -89,30 +104,48 @@ final class SurfaceDialDevice {
     }
 
     private func handle(_ event: HIDDeviceManager.Event) {
+        guard connectionState != .stopped else { return }
+        if let expected = awaitingSessionBoundary {
+            guard case .sessionBegan(expected) = event else { return }
+            awaitingSessionBoundary = nil
+        }
         switch event {
+        case .sessionBegan: break
         case let .connected(identity):
             connectionState = .connected(identity)
+            // The manager drops menu changes while no device is attached. Restore the live
+            // presentation state after every initial connection and reconnect.
+            manager.setMenuActive(menuActive)
         #if DEBUG
             case .simulatorCancelled:
-                lastReport = nil
-                latestPhysicalRotationDegrees = 0
+                resetTransientInputState()
                 onDisconnect?()
         #endif
         case .disconnected:
-            lastReport = nil
-            latestPhysicalRotationDegrees = 0
-            if connectionState != .stopped {
-                connectionState = .discovering
-                onDisconnect?()
-            }
+            guard case .connected = connectionState else { return }
+            resetTransientInputState()
+            connectionState = .discovering
+            onDisconnect?()
         case let .report(report):
+            // Configuration completes before `connected`. Input queued by a prior connection
+            // must not leak into a stopped or reconnecting session.
+            guard case .connected = connectionState else { return }
             process(report, receivedAt: mach_absolute_time())
         case let .failure(failure):
-            lastReport = nil
-            latestPhysicalRotationDegrees = 0
+            resetTransientInputState()
             connectionState = .failed(failure)
             onDisconnect?()
         }
+    }
+
+    private func resetTransientInputState() {
+        lastReport = nil
+        latestPhysicalRotationDegrees = 0
+        droppingBacklog = false
+        detentFeedback = DetentFeedback()
+        rotationIdleTask?.cancel()
+        rotationIdleTask = nil
+        rotationDeadline = .now
     }
 
     func process(_ report: SurfaceDialReport, receivedAt: UInt64? = nil) {
@@ -123,9 +156,14 @@ final class SurfaceDialDevice {
             rotationDeadline = .now + .milliseconds(160)
             if rotationIdleTask == nil {
                 rotationIdleTask = Task { [weak self] in
-                    while let deadline = self?.rotationDeadline, deadline > .now {
-                        try? await Task.sleep(until: deadline, clock: .continuous)
+                    while !Task.isCancelled, let deadline = self?.rotationDeadline, deadline > .now {
+                        do {
+                            try await Task.sleep(until: deadline, clock: .continuous)
+                        } catch {
+                            return
+                        }
                     }
+                    guard !Task.isCancelled else { return }
                     self?.latestPhysicalRotationDegrees = 0
                     self?.rotationIdleTask = nil
                 }

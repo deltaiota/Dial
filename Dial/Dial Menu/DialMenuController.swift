@@ -9,14 +9,21 @@ final class DialMenuController {
     private let router: ActionRouter
     private let cursorHider = BackgroundCursorController()
     private let visibility = DialMenuVisibilityState()
+    private lazy var menuMotion = RotationSession<Void> { [weak self] _ in
+        self?.visibility.detentFraction = 0
+    }
+
     private var panel: ActivePanel?
     private var sizingObservationTask: Task<Void, Never>?
+    private var screenParametersObservationTask: Task<Void, Never>?
     private var transitionTask: Task<Void, Never>?
     private var idleTask: Task<Void, Never>?
-    private var selectionTask: Task<Void, Never>?
     private var idleDeadline = ContinuousClock.now
-    private var anchor: CGPoint?
+    private var anchor: (display: CGDirectDisplayID, local: CGPoint, position: HUDPosition)?
     private var positionedBrightnessDisplayID: CGDirectDisplayID?
+    private var penMonitor: Any?
+    private var penNearby = false
+    private var usingPen = false
     #if DEBUG
         private var testPresentationPoint: CGPoint?
     #endif
@@ -28,20 +35,37 @@ final class DialMenuController {
     func start() {
         guard sizingObservationTask == nil else { return }
         router.presentation = self
+        penMonitor = NSEvent.addGlobalMonitorForEvents(matching: .tabletProximity) { [weak self] event in
+            self?.penNearby = event.isEnteringProximity && event.pointingDeviceType != .cursor
+        }
         sizingObservationTask = Task { [weak self] in
             for await _ in Defaults.updates(.dialMenuStageSize, .dialMenuThickness) {
                 guard !Task.isCancelled, let self else { return }
-                guard let panel, let anchor else { continue }
+                guard let panel else { continue }
                 resize(panel)
-                position(panel, around: anchor)
+                repositionForScreenChange()
+            }
+        }
+        screenParametersObservationTask = Task { [weak self] in
+            let changes = NotificationCenter.default.notifications(
+                named: NSApplication.didChangeScreenParametersNotification
+            )
+            for await _ in changes {
+                guard !Task.isCancelled, let self else { return }
+                repositionForScreenChange()
             }
         }
     }
 
     func stop() {
         router.presentation = nil
+        if let penMonitor { NSEvent.removeMonitor(penMonitor) }
+        penMonitor = nil
+        penNearby = false
         sizingObservationTask?.cancel()
         sizingObservationTask = nil
+        screenParametersObservationTask?.cancel()
+        screenParametersObservationTask = nil
         cancel()
     }
 
@@ -60,10 +84,34 @@ final class DialMenuController {
         var panelFrameForTesting: CGRect? { panel?.frame }
         var hudForTesting: ActionHUD? { visibility.hud }
         var exitingMenuForTesting: ActionSelection? { visibility.exitingMenu }
+        var detentFractionForTesting: Double { visibility.detentFraction }
     #endif
 
+    func trackMenu(fraction: Double) {
+        guard router.menuIsPresented, router.actions.count > 1 else { return }
+        menuMotion.update(pressed: false) {}
+        visibility.detentFraction = fraction
+    }
+
+    func trackAction(fraction: Double, steps: Int, initialHUD: @autoclosure () -> ActionHUD?) {
+        guard !router.menuIsPresented else { return }
+        if visibility.isPresented, visibility.hud?.showsDetents == true {
+            scheduleDismissal()
+        } else if steps == 0, fraction != 0, let hud = initialHUD() {
+            showHUD(hud)
+        }
+        visibility.detentFraction = fraction
+        if steps != 0 { visibility.detentDelta = steps }
+    }
+
+    func settleDetent() {
+        menuMotion.cancel()
+        visibility.detentFraction = 0
+        visibility.detentDelta = 0
+    }
+
     func buttonChanged(pressed: Bool) {
-        if pressed { cancelSelectionHUD() }
+        if pressed { settleDetent() }
         guard visibility.buttonDown != pressed else { return }
         visibility.buttonDown = pressed
         guard visibility.hud != nil, panel?.isVisible == true else { return }
@@ -74,33 +122,14 @@ final class DialMenuController {
         }
     }
 
-    func scheduleSelectionHUD() {
-        cancelSelectionHUD()
-        guard let id = router.currentAction?.id else { return }
-        if visibility.hud != nil, panel?.isVisible == true { close() }
-        let delay = DialController.doubleTapInterval
-        selectionTask = Task { [weak self] in
-            do { try await Task.sleep(for: delay) } catch { return }
-            guard !Task.isCancelled, let self else { return }
-            selectionTask = nil
-            guard let action = router.currentAction, action.id == id, !visibility.buttonDown else { return }
-            showHUD(.symbol(action.symbol, label: action.name))
-        }
-    }
-
-    func cancelSelectionHUD() {
-        selectionTask?.cancel()
-        selectionTask = nil
-    }
-
     func showHUD(_ hud: ActionHUD?) {
-        cancelSelectionHUD()
         guard !router.menuIsPresented else { return }
         guard let hud else {
             if visibility.hud != nil, panel?.isVisible == true { close() }
             return
         }
         let continuing = visibility.hud != nil && panel?.isVisible == true
+        let resized = visibility.hud?.usesOuterPlate != hud.usesOuterPlate
         if continuing, visibility.isPresented,
            case let .gauge(current) = visibility.hud, case let .gauge(next) = hud,
            case .volume = current.icon, case .volume = next.icon,
@@ -116,18 +145,18 @@ final class DialMenuController {
             prepareContent(hud, in: panel)
         }
         let displayID = hud.brightnessDisplayID
-        if DialMenuGeometry.shouldPositionBrightnessHUD(
+        if DialMenuPlacement.shouldPositionBrightnessHUD(
             on: displayID,
             lastPositionedOn: positionedBrightnessDisplayID,
             continuing: continuing
         ), let displayID, let screen = screen(for: displayID) {
             positionHUD(panel, on: screen)
             positionedBrightnessDisplayID = displayID
-        } else if !continuing {
+        } else if !continuing || (displayID == nil && positionedBrightnessDisplayID != nil) {
             positionedBrightnessDisplayID = nil
-            let point = NSEvent.mouseLocation
-            let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
-            positionHUD(panel, on: screen)
+            positionHUD(panel, on: nil)
+        } else if resized {
+            repositionForScreenChange()
         }
         if !continuing {
             present(panel)
@@ -140,7 +169,6 @@ final class DialMenuController {
 
     @discardableResult
     func rotationContinued() -> Bool {
-        cancelSelectionHUD()
         guard visibility.isPresented, case .gauge = visibility.hud else { return false }
         scheduleDismissal()
         return true
@@ -165,28 +193,35 @@ final class DialMenuController {
         }
     }
 
+    func armMenuDismissal() {
+        visibility.dismissalArmed = true
+    }
+
     func openMenu() {
-        cancelSelectionHUD()
+        settleDetent()
+        visibility.dismissalArmed = false
         cancelDismissal()
         let panel = panel ?? makePanel()
         let target = targetPoint()
-        // A tap preview lives near the screen edge; it must not override the menu anchor.
-        let inPlace: Bool = if case .symbol = visibility.hud {
-            false
-        } else {
-            visibility.hud != nil && panel.isVisible && panel.screen?.frame.contains(target) == true
-        }
-        if inPlace, visibility.isPresented {
+        let old = panel.frame
+        let wasHUD = visibility.hud != nil && visibility.isPresented && panel.isVisible
+        let sameScreen = panel.screen?.frame.contains(target) == true
+        positionedBrightnessDisplayID = nil
+        usingPen = penNearby && Defaults[.dialMenuAtCursor]
+        if wasHUD, sameScreen {
             visibility.hud = nil
         } else {
             prepareContent(nil, in: panel)
         }
-        if !inPlace {
-            positionedBrightnessDisplayID = nil
-            position(panel, around: target)
+        position(panel, around: target)
+        let delta = CGSize(width: old.midX - panel.frame.midX, height: panel.frame.midY - old.midY)
+        if wasHUD, sameScreen, hypot(delta.width, delta.height) <= Defaults[.dialMenuThickness] + DialMenuLayout.shadowPadding, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            visibility.offset = delta
+            panel.contentView?.layoutSubtreeIfNeeded()
+            withAnimation(.smooth(duration: 0.24)) { visibility.offset = .zero }
         }
         present(panel)
-        cursorHider.start(tracking: panel, inset: DialMenuLayout.shadowPadding)
+        if !usingPen { cursorHider.start(tracking: panel, inset: DialMenuLayout.shadowPadding) }
     }
 
     /// The panel is reused. Resolve the next symbol and ring before animating its entrance.
@@ -195,9 +230,15 @@ final class DialMenuController {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             visibility.exitingMenu = nil
+            visibility.dismissalArmed = false
             visibility.hud = hud
             panel.contentView?.layoutSubtreeIfNeeded()
         }
+    }
+
+    func trackEdgeRotation(_ tenths: Int) {
+        guard visibility.isPresented, visibility.snap != nil, tenths != 0 else { return }
+        visibility.flow.rotate(tenths: tenths)
     }
 
     private func present(_ panel: NSPanel) {
@@ -206,6 +247,7 @@ final class DialMenuController {
             visibility.isPresented = true
             return
         }
+        panel.contentView?.layoutSubtreeIfNeeded()
         panel.orderFrontRegardless()
         transitionTask = Task { [weak self] in
             await Task.yield()
@@ -221,7 +263,7 @@ final class DialMenuController {
     }
 
     private func close() {
-        cancelSelectionHUD()
+        settleDetent()
         cursorHider.stop()
         cancelDismissal()
         transitionTask?.cancel()
@@ -231,11 +273,12 @@ final class DialMenuController {
             guard !Task.isCancelled else { return }
             self?.panel?.orderOut(nil)
             self?.visibility.exitingMenu = nil
+            self?.visibility.dismissalArmed = false
         }
     }
 
     func cancel() {
-        cancelSelectionHUD()
+        settleDetent()
         visibility.buttonDown = false
         cursorHider.stop()
         cancelDismissal()
@@ -243,6 +286,7 @@ final class DialMenuController {
         visibility.isPresented = false
         panel?.orderOut(nil)
         visibility.exitingMenu = nil
+        visibility.dismissalArmed = false
         visibility.hud = nil
         anchor = nil
         positionedBrightnessDisplayID = nil
@@ -282,23 +326,32 @@ final class DialMenuController {
     }
 
     private func positionHUD(_ panel: NSWindow, on screen: NSScreen?) {
-        let visibleFrame = screen?.visibleFrame ?? .zero
-        let target = DialMenuGeometry.hudTarget(
-            in: visibleFrame,
-            panelHeight: panel.frame.height,
-            stageSize: Defaults[.dialMenuStageSize]
-        )
-        position(panel, around: target, within: visibleFrame)
+        usingPen = penNearby && screen == nil
+        position(panel, around: NSEvent.mouseLocation, on: screen, mode: usingPen ? .cursor : Defaults[.hudPosition])
     }
 
-    private func position(_ panel: NSWindow, around target: CGPoint, within visibleFrame: CGRect? = nil) {
-        anchor = target
-        let size = panel.frame.size
-        let screen = NSScreen.screens.first(where: { $0.frame.contains(target) }) ?? NSScreen.main
-        let frame = visibleFrame ?? screen?.visibleFrame ?? .zero
-        let origin = DialMenuGeometry.clampedOrigin(around: target, size: size, within: frame)
-        guard panel.frame.origin != origin else { return }
-        panel.setFrameOrigin(origin)
+    private func position(_ panel: NSWindow, around point: CGPoint, on display: NSScreen? = nil, mode: HUDPosition = .cursor) {
+        guard let screen = display ?? NSScreen.screens.first(where: { $0.frame.contains(point) }) ?? NSScreen.main,
+              let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return }
+        let local = CGPoint(x: point.x - screen.frame.minX, y: point.y - screen.frame.minY)
+        anchor = (id.uint32Value, local, mode)
+        let frame = screen.visibleFrame
+        let target = DialMenuPlacement.target(
+            mode, in: frame, cursor: screen.frame.contains(point) ? point : CGPoint(x: frame.midX, y: frame.midY),
+            height: panel.frame.height, stage: Defaults[.dialMenuStageSize]
+        )
+        let radius = visibility.hud?.usesOuterPlate == false ? Defaults[.dialMenuStageSize] / 2 : panel.frame.width / 2 - DialMenuLayout.shadowPadding
+        let center = DialMenuPlacement.center(at: target, radius: radius, in: frame, pen: usingPen)
+        visibility.snap = .init(center: center, radius: radius, frame: frame)
+        let origin = CGPoint(x: center.x - panel.frame.width / 2, y: center.y - panel.frame.height / 2)
+        if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
+    }
+
+    private func repositionForScreenChange() {
+        guard let panel, panel.isVisible, let anchor,
+              let display = screen(for: positionedBrightnessDisplayID ?? anchor.display) ?? NSScreen.main else { return }
+        let point = CGPoint(x: display.frame.minX + anchor.local.x, y: display.frame.minY + anchor.local.y)
+        position(panel, around: point, on: display, mode: anchor.position)
     }
 
     private func screen(for displayID: CGDirectDisplayID) -> NSScreen? {
@@ -315,38 +368,27 @@ final class DialMenuController {
             if let testPresentationPoint { return testPresentationPoint }
         #endif
         if Defaults[.dialMenuAtCursor] { return NSEvent.mouseLocation }
-        return NSScreen.main.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) } ?? NSEvent.mouseLocation
+        let point = NSEvent.mouseLocation
+        func snapshot(_ screen: NSScreen) -> DialMenuPlacement.Screen {
+            .init(frame: screen.frame, visibleFrame: screen.visibleFrame)
+        }
+        let frame = DialMenuPlacement.visibleFrame(
+            containing: point, screens: NSScreen.screens.map(snapshot), fallback: NSScreen.main.map(snapshot)
+        )
+        return frame.map { CGPoint(x: $0.midX, y: $0.midY) } ?? point
     }
 }
 
 private extension ActionHUD {
+    var showsDetents: Bool {
+        switch self {
+        case .selector, .steps: true
+        default: false
+        }
+    }
+
     var brightnessDisplayID: CGDirectDisplayID? {
         guard case let .gauge(gauge) = self else { return nil }
         return gauge.displayID
-    }
-}
-
-nonisolated extension DialMenuGeometry {
-    static func shouldPositionBrightnessHUD(
-        on displayID: CGDirectDisplayID?,
-        lastPositionedOn positionedDisplayID: CGDirectDisplayID?,
-        continuing: Bool
-    ) -> Bool {
-        guard let displayID else { return false }
-        return !continuing || displayID != positionedDisplayID
-    }
-
-    static func hudTarget(in visibleFrame: CGRect, panelHeight: CGFloat, stageSize: CGFloat) -> CGPoint {
-        // Reserve the full menu footprint so expanding never pushes the stage upward.
-        let centerY = visibleFrame.minY + max(panelHeight / 2, stageSize / 2 + 48) + 24
-        return CGPoint(x: visibleFrame.midX, y: centerY)
-    }
-
-    static func clampedOrigin(around target: CGPoint, size: CGSize, within visibleFrame: CGRect) -> CGPoint {
-        let proposed = CGPoint(x: target.x - size.width / 2, y: target.y - size.height / 2)
-        return CGPoint(
-            x: min(max(proposed.x, visibleFrame.minX), visibleFrame.maxX - size.width),
-            y: min(max(proposed.y, visibleFrame.minY), visibleFrame.maxY - size.height)
-        )
     }
 }

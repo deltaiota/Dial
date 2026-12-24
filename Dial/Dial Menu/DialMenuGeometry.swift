@@ -6,6 +6,13 @@ nonisolated enum DialMenuGeometry {
         360 / Double(min(max(actionCount, 1), DialRingLayout.maxSlots))
     }
 
+    static func detentOffset(fraction: Double, count: Int, reduceMotion: Bool, wraps: Bool = true) -> Double {
+        guard !reduceMotion, count > 1, fraction != 0 else { return 0 }
+        let spacing = wraps ? 360 / Double(count) : 270 / Double(count - 1)
+        let limit = min(4.5, spacing * 0.12)
+        return limit * (2 * fraction / (1 + abs(fraction)))
+    }
+
     static func selectionSweep(count: Int) -> Double {
         count == 1 ? 240 : stepAngle(actionCount: count)
     }

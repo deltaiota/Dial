@@ -27,16 +27,19 @@ final class AdapterClient: Identifiable {
         self.id = id
         self.providerName = providerName ?? id
         self.transport = transport
+        transport.setInvalidationHandler { [weak self] in
+            self?.transportDidInvalidate()
+        }
     }
 
     func connect() async {
-        if connectionAttemptGeneration != nil {
+        let requestedGeneration = lifecycleGeneration
+        while connectionAttemptGeneration != nil {
             await withCheckedContinuation { connectionWaiters.append($0) }
-            return
+            guard requestedGeneration == lifecycleGeneration else { return }
         }
         guard state == .idle || isFailed else { return }
 
-        lifecycleGeneration &+= 1
         let generation = lifecycleGeneration
         connectionAttemptGeneration = generation
         state = .connecting
@@ -88,6 +91,24 @@ final class AdapterClient: Identifiable {
         }
     }
 
+    /// Commands use the adapter connection without opening, replacing, or ending its active tool session.
+    func executeCommand(_ session: DialAdapterSession) async throws -> DialAdapterOutput? {
+        if state != .ready { await connect() }
+        guard state == .ready else { throw AdapterHostError.unavailable }
+
+        let response = try await send(.executeCommand(session))
+        switch response {
+        case let .handled(output):
+            return output
+        case .acknowledged:
+            return nil
+        case let .failure(failure):
+            throw AdapterHostError.remote(failure.message)
+        default:
+            throw AdapterHostError.invalidResponse
+        }
+    }
+
     func end() async {
         if state == .ready {
             _ = try? await send(.endSession)
@@ -127,6 +148,14 @@ final class AdapterClient: Identifiable {
         metadata = nil
         latestOutput = nil
         state = .failed(error.localizedDescription)
+    }
+
+    private func transportDidInvalidate() {
+        guard state == .connecting || state == .ready else { return }
+        lifecycleGeneration &+= 1
+        metadata = nil
+        latestOutput = nil
+        state = .failed(AdapterHostError.unavailable.localizedDescription)
     }
 
     private func finishConnectionAttempt(generation: UInt) {

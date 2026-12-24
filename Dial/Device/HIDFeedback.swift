@@ -1,6 +1,18 @@
 import Foundation
 import IOKit.hid
 
+struct DetentFeedback {
+    private var previousStep: ContinuousClock.Instant?
+
+    mutating func shouldPulse(steps: Int, at now: ContinuousClock.Instant) -> Bool {
+        // Track crossings, not pulses: a fast sweep stays quiet until it slows down.
+        defer { previousStep = now }
+        guard steps == 1 || steps == -1 else { return false }
+        guard let previousStep else { return true }
+        return now - previousStep >= .milliseconds(150)
+    }
+}
+
 struct HapticPlayback {
     enum Command: Equatable {
         case click(UInt8)

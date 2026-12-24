@@ -3,6 +3,8 @@ import SFSafeSymbols
 import SwiftUI
 
 #if DEBUG
+    #Preview("Spatial Preview") { SpatialPreview() }
+
     #Preview("Selection Fan") {
         DialMenuContentView(
             actions: SystemActionCatalog.defaults,

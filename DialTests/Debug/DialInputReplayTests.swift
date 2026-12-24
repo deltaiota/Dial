@@ -91,14 +91,14 @@
             #expect(output == [.rotation(delta: -1, velocity: 0)])
         }
 
-        @Test func shortTapSwitchesImmediately() async throws {
+        @Test func singleClickOpensMenuAfterTheDoubleClickInterval() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(50)))
             var output: [DialInteraction] = []
             let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }, onInteraction: { output.append($0) })
             try await player.play(.init(frames: [
                 .init(offsetUS: 0, bytes: [1, 1, 0, 0]), .init(offsetUS: 1000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(output == [.switchAction])
+            #expect(output == [.menuBegan, .cancelled])
         }
 
         @Test func armedHoldClicksOnlyOnRelease() async throws {
@@ -111,12 +111,12 @@
             #expect(output == [.holdArmed, .click])
         }
 
-        @Test func unfinishedMenuIsCancelledAtReplayEnd() async throws {
+        @Test func doubleClickEmitsPreviousActionOnSecondRelease() async throws {
             let recognizer = DialGestureRecognizer()
             var output: [DialInteraction] = []
             let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }, onInteraction: { output.append($0) })
-            try await player.play(DialInputTrace.Sample.doubleTap.trace)
-            #expect(output == [.switchAction, .restoreAction, .menuBegan, .cancelled])
+            try await player.play(DialInputTrace.Sample.previousAction.trace)
+            #expect(output == [.previousAction])
             #expect(!recognizer.menuIsActive)
             #expect(!recognizer.isPressed)
         }
@@ -149,11 +149,12 @@
             await #expect(throws: CancellationError.self) { try await task.value }
             #expect(output.suffix(2) == [.pressingChanged(isPressed: false, followsClick: false), .cancelled])
             #expect(!recognizer.isPressed)
+            // Replay requests a release before cancelling; the recognizer coalesces that with its own cleanup.
             #expect(buttonStates == [true, false])
             #expect(!output.contains(.click))
         }
 
-        @Test func doubleTapOpensMenuAndTapConfirmsOnRelease() async throws {
+        @Test func turnAfterSingleClickOpensMenuAndClickConfirmsOnRelease() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(30)))
             recognizer.menuActionCountProvider = { 4 }
             recognizer.menuSensitivityProvider = { 2 }
@@ -167,16 +168,11 @@
             try await player.play(.init(frames: [
                 .init(offsetUS: 0, bytes: [1, 1, 0, 0]),
                 .init(offsetUS: 1000, bytes: [1, 0, 0, 0]),
-                .init(offsetUS: 10000, bytes: [1, 1, 0, 0]),
-                .init(offsetUS: 11000, bytes: [1, 0, 0, 0]),
-                .init(offsetUS: 20000, bytes: [1, 0, 45, 0]),
+                .init(offsetUS: 10000, bytes: [1, 0, 45, 0]),
                 .init(offsetUS: 25000, bytes: [1, 1, 0, 0]),
                 .init(offsetUS: 26000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(output == [
-                .switchAction, .restoreAction, .menuBegan, .menuChanged(delta: 1),
-                .menuCommitted
-            ])
+            #expect(output == [.menuBegan, .menuChanged(delta: 1), .menuCommitted])
             #expect(!recognizer.isPressed)
         }
 
@@ -193,8 +189,6 @@
             try await player.play(.init(frames: [
                 .init(offsetUS: 0, bytes: [1, 1, 0, 0], unitsPerTurn: .degrees),
                 .init(offsetUS: 1000, bytes: [1, 0, 0, 0], unitsPerTurn: .degrees),
-                .init(offsetUS: 10000, bytes: [1, 1, 0, 0], unitsPerTurn: .degrees),
-                .init(offsetUS: 11000, bytes: [1, 0, 0, 0], unitsPerTurn: .degrees),
                 .init(offsetUS: 20000, bytes: [1, 0, 43, 0], unitsPerTurn: .degrees),
                 .init(offsetUS: 21000, bytes: [1, 0, 1, 0], unitsPerTurn: .twoDegrees),
                 .init(offsetUS: 22000, bytes: [1, 0, 234, 255], unitsPerTurn: .twoDegrees),
@@ -207,17 +201,17 @@
             #expect(!recognizer.isPressed)
         }
 
-        @Test func tapAfterMenuConfirmationIsAFreshSwitch() async throws {
+        @Test func clickAfterMenuConfirmationStartsAFreshMenu() async throws {
             let recognizer = DialGestureRecognizer(configuration: .init(doubleClickInterval: .milliseconds(30)))
             var output: [DialInteraction] = []
             let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }, onInteraction: { output.append($0) })
             try await player.play(.init(frames: [
                 .init(offsetUS: 0, bytes: [1, 1, 0, 0]), .init(offsetUS: 1000, bytes: [1, 0, 0, 0]),
-                .init(offsetUS: 10000, bytes: [1, 1, 0, 0]), .init(offsetUS: 11000, bytes: [1, 0, 0, 0]),
+                .init(offsetUS: 10000, bytes: [1, 0, 45, 0]),
                 .init(offsetUS: 15000, bytes: [1, 1, 0, 0]), .init(offsetUS: 16000, bytes: [1, 0, 0, 0]),
                 .init(offsetUS: 20000, bytes: [1, 1, 0, 0]), .init(offsetUS: 21000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(output.suffix(3) == [.menuBegan, .menuCommitted, .switchAction])
+            #expect(output.suffix(3) == [.menuCommitted, .menuBegan, .cancelled])
         }
 
         @Test func menuHoldDismissesWithoutActing() async throws {
@@ -229,11 +223,11 @@
             let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }, onInteraction: { output.append($0) })
             try await player.play(.init(frames: [
                 .init(offsetUS: 0, bytes: [1, 1, 0, 0]), .init(offsetUS: 1000, bytes: [1, 0, 0, 0]),
-                .init(offsetUS: 10000, bytes: [1, 1, 0, 0]), .init(offsetUS: 11000, bytes: [1, 0, 0, 0]),
+                .init(offsetUS: 10000, bytes: [1, 0, 6, 0]),
                 .init(offsetUS: 15000, bytes: [1, 1, 0, 0]), .init(offsetUS: 25000, bytes: [1, 0, 0, 0]),
                 .init(offsetUS: 30000, bytes: [1, 1, 0, 0]), .init(offsetUS: 31000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(output.suffix(3) == [.menuBegan, .menuDismissed, .switchAction])
+            #expect(output.suffix(4) == [.menuDismissArmed, .menuDismissed, .menuBegan, .cancelled])
             #expect(!output.contains(.holdArmed))
             #expect(!output.contains(.click))
         }
@@ -246,12 +240,12 @@
             let player = DialInputReplay(recognizer: recognizer, onReport: { _ in }, onInteraction: { output.append($0) })
             try await player.play(.init(frames: [
                 .init(offsetUS: 0, bytes: [1, 1, 0, 0]), .init(offsetUS: 1000, bytes: [1, 0, 0, 0]),
-                .init(offsetUS: 10000, bytes: [1, 1, 0, 0]), .init(offsetUS: 11000, bytes: [1, 0, 0, 0]),
+                .init(offsetUS: 10000, bytes: [1, 0, 6, 0]),
                 .init(offsetUS: 15000, bytes: [1, 1, 0, 0]), .init(offsetUS: 16000, bytes: [1, 1, 45, 0]),
                 .init(offsetUS: 17000, bytes: [1, 1, 211, 255]), .init(offsetUS: 18000, bytes: [1, 0, 0, 0]),
                 .init(offsetUS: 20000, bytes: [1, 1, 0, 0]), .init(offsetUS: 21000, bytes: [1, 0, 0, 0])
             ]))
-            #expect(output == [.switchAction, .restoreAction, .menuBegan, .menuCommitted])
+            #expect(output == [.menuBegan, .menuCommitted])
         }
 
         @Test func inspectorIgnoresLiveInputWhileReplayingAndRestoresItOnStop() throws {

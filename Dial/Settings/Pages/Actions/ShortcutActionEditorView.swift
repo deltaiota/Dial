@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import DialAdapterKit
 import Luminare
 import SFSafeSymbols
 import SwiftUI
@@ -10,10 +11,24 @@ struct ShortcutActionEditorView: View {
     let onCancel: () -> Void
     let onSave: (DialAction) -> Void
 
+    private var saveTitle: LocalizedStringKey {
+        action.isCommand ? "Add Command" : "Add Shortcut"
+    }
+
+    private var editorPrefix: String {
+        action.isCommand ? "command" : "shortcut"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             LuminareForm {
                 ShortcutConfigurationView(action: $action)
+
+                if action.isCommand {
+                    LuminareSection("Command") {
+                        CommandDismissalPicker(action: $action, top: true, bottom: true)
+                    }
+                }
             }
 
             Divider()
@@ -22,15 +37,15 @@ struct ShortcutActionEditorView: View {
                 Button("Cancel", role: .cancel, action: onCancel)
                     .buttonStyle(.luminare)
                     .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("shortcut-editor-cancel")
+                    .accessibilityIdentifier("\(editorPrefix)-editor-cancel")
 
                 Spacer()
 
-                Button("Add Shortcut", action: save)
+                Button(saveTitle, action: save)
                     .buttonStyle(.luminare(overrideUseMainStyle: true))
                     .keyboardShortcut(.defaultAction)
                     .disabled(action.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityIdentifier("shortcut-editor-save")
+                    .accessibilityIdentifier("\(editorPrefix)-editor-save")
             }
             .luminareCornerRadius(8)
             .frame(height: 32)
@@ -52,6 +67,14 @@ struct ShortcutConfigurationView: View {
     @State private var choosingIcon = false
     @FocusState private var focusedField: Field?
 
+    private var configurationTitle: LocalizedStringKey {
+        action.isCommand ? "Command" : "Shortcut"
+    }
+
+    private var editorPrefix: String {
+        action.isCommand ? "command" : "shortcut"
+    }
+
     private static let symbols: [SFSymbol] = [
         .keyboard, .command, .boltFill, .wandAndSparkles, .starFill, .heartFill,
         .playpauseFill, .arrowLeftArrowRight, .arrowUpArrowDown, .rectangleOnRectangle,
@@ -61,7 +84,7 @@ struct ShortcutConfigurationView: View {
 
     var body: some View {
         Group {
-            LuminareSection("Shortcut") {
+            LuminareSection(configurationTitle) {
                 LuminareCompose("Name") {
                     HStack(spacing: 8) {
                         Button { choosingIcon = true } label: {
@@ -73,7 +96,7 @@ struct ShortcutConfigurationView: View {
                         .luminareContentSize(contentMode: .fit, hasFixedHeight: true)
                         .luminareRoundingBehavior(top: true, bottom: true)
                         .accessibilityLabel("Icon")
-                        .accessibilityIdentifier("shortcut-editor-icon")
+                        .accessibilityIdentifier("\(editorPrefix)-editor-icon")
                         .luminarePopover(isPresented: $choosingIcon, arrowEdge: .top, shouldHideAnchor: true) {
                             ShortcutIconGrid(symbols: Self.symbols, selection: $action.shortcutSymbol) {
                                 choosingIcon = false
@@ -83,30 +106,39 @@ struct ShortcutConfigurationView: View {
                         TextField("Name", text: $action.name)
                             .textFieldStyle(.roundedBorder)
                             .focused($focusedField, equals: .name)
-                            .accessibilityIdentifier("shortcut-editor-name")
+                            .accessibilityIdentifier("\(editorPrefix)-editor-name")
                             .frame(width: 190)
                     }
                 }
                 .luminareRoundingBehavior(top: true, bottom: true)
             }
 
-            LuminareSection(
-                "Dial Shortcuts",
-                "Hold or tap each modifier, then press the final key. Press Esc to cancel."
-            ) {
-                shortcutRow("Rotate clockwise", chord: chord(\.clockwise), top: true)
-                shortcutRow("Rotate counterclockwise", chord: chord(\.counterclockwise))
-                shortcutRow("Hold and release", chord: chord(\.press))
-                if action.secondaryActionID == nil {
-                    shortcutRow("Hold and rotate clockwise", chord: chord(\.pressClockwise))
-                    shortcutRow("Hold and rotate counterclockwise", chord: chord(\.pressCounterclockwise), bottom: true)
-                } else {
-                    shortcutRow("Tap, hold and rotate clockwise", chord: chord(\.pressClockwise))
-                    shortcutRow(
-                        "Tap, hold and rotate counterclockwise",
-                        chord: chord(\.pressCounterclockwise),
-                        bottom: true
-                    )
+            if action.isCommand {
+                LuminareSection(
+                    "Shortcut",
+                    "Hold or tap each modifier, then press the final key. Press Esc to cancel."
+                ) {
+                    shortcutRow("Shortcut", chord: chord(\.press), top: true, bottom: true)
+                }
+            } else {
+                LuminareSection(
+                    "Dial Shortcuts",
+                    "Hold or tap each modifier, then press the final key. Press Esc to cancel."
+                ) {
+                    shortcutRow("Rotate clockwise", chord: chord(\.clockwise), top: true)
+                    shortcutRow("Rotate counterclockwise", chord: chord(\.counterclockwise))
+                    shortcutRow("Hold and release", chord: chord(\.press))
+                    if action.secondaryActionID == nil {
+                        shortcutRow("Hold and rotate clockwise", chord: chord(\.pressClockwise))
+                        shortcutRow("Hold and rotate counterclockwise", chord: chord(\.pressCounterclockwise), bottom: true)
+                    } else {
+                        shortcutRow("Tap, hold and rotate clockwise", chord: chord(\.pressClockwise))
+                        shortcutRow(
+                            "Tap, hold and rotate counterclockwise",
+                            chord: chord(\.pressCounterclockwise),
+                            bottom: true
+                        )
+                    }
                 }
             }
         }
@@ -157,6 +189,33 @@ struct ShortcutConfigurationView: View {
             Text(title)
         }
         .luminareRoundingBehavior(top: top, bottom: bottom)
+    }
+}
+
+struct CommandDismissalPicker: View {
+    @Binding var action: DialAction
+    var top = false
+    var bottom = false
+
+    var body: some View {
+        LuminareCompose("After running") {
+            Picker("", selection: dismissal) {
+                Text("Keep menu open").tag(DialAdapterCommandDismissal.keepOpen)
+                Text("Close menu").tag(DialAdapterCommandDismissal.dismiss)
+            }
+            .labelsHidden()
+            .frame(width: 170)
+            .accessibilityLabel("After running")
+            .accessibilityIdentifier("command-dismissal-picker")
+        }
+        .luminareRoundingBehavior(top: top, bottom: bottom)
+    }
+
+    private var dismissal: Binding<DialAdapterCommandDismissal> {
+        Binding(
+            get: { action.commandDismissal ?? .dismiss },
+            set: { action.commandDismissal = $0 }
+        )
     }
 }
 

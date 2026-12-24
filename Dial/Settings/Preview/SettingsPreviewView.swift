@@ -153,7 +153,8 @@ private struct DialPreviewSequence: View {
 
     private var previewAccessibilityValue: String {
         guard previewActions.indices.contains(previewState.selectedIndex) else { return "" }
-        return previewActions[previewState.selectedIndex].name
+        let action = previewActions[previewState.selectedIndex]
+        return action.isCommand ? "\(action.name), \(String(localized: "Command"))" : action.name
     }
 
     private func runPreviewSequence() async {

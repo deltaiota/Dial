@@ -86,6 +86,86 @@ struct AdapterOperationLifecycleTests {
         #expect(attempted == [1])
     }
 
+    @Test func coalescingStopsAtTurnBoundariesWithoutEndingTheSession() async {
+        let transport = LifecycleTransport()
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        await client.connect()
+        let executor = AdapterActionExecutor(applicationProvider: { Self.editor }) { _ in client }
+        func send(_ event: DialGesture) {
+            executor.perform(event, configuration: Self.timeline, hapticsEnabled: false)
+        }
+        send(.rotation(delta: 2, velocity: 0))
+        send(.rotation(delta: 3, velocity: 0))
+        executor.finishTurn()
+        send(.rotation(delta: 1, velocity: 0))
+        send(.interactionEnded)
+        executor.finishTurn()
+        await executor.drain()
+        let events = transport.requests.compactMap { request -> Int? in
+            switch request {
+            case let .handle(.rotation(delta, _, _, _)): delta
+            case .handle(.interactionEnded): 0
+            default: nil
+            }
+        }
+        #expect(events == [5, 0, 1, 0])
+        #expect(!transport.requests.contains(.endSession))
+        executor.endSession()
+        await executor.drain()
+    }
+
+    private static let editor = ActionTarget(bundleIdentifier: "com.example.Editor", processIdentifier: 42)
+    private static let timeline = DialAction.AdapterConfiguration(
+        extensionBundleIdentifier: "test.adapter", adapterIdentifier: "test.adapter", actionID: "timeline", rotationMode: .coalesced
+    )
+
+    @MainActor private final class Focus {
+        var app: ActionTarget? = AdapterOperationLifecycleTests.editor
+    }
+
+    @Test func queuedRotationNeverMergesAcrossProcessesWithTheSameBundleID() async {
+        let focus = Focus()
+        let transport = LifecycleTransport()
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let executor = AdapterActionExecutor(applicationProvider: { focus.app }) { _ in client }
+        executor.perform(.rotation(delta: 5, velocity: 0), configuration: Self.timeline, hapticsEnabled: false)
+        focus.app = ActionTarget(bundleIdentifier: Self.editor.bundleIdentifier, processIdentifier: 84)
+        executor.perform(.rotation(delta: 2, velocity: 0), configuration: Self.timeline, hapticsEnabled: false)
+        await executor.drain()
+        #expect(transport.turns == [2])
+        #expect(transport.targets == [84])
+    }
+
+    @Test func losingFocusDuringNegotiationDoesNotOpenASession() async {
+        let focus = Focus()
+        let transport = LifecycleTransport(pauseFirstMetadata: true)
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let executor = AdapterActionExecutor(applicationProvider: { focus.app }) { _ in client }
+        executor.perform(.rotation(delta: 5, velocity: 0), configuration: Self.timeline, hapticsEnabled: false)
+        await transport.waitForFirstMetadataRequest()
+        focus.app = nil
+        transport.releaseFirstMetadata()
+        await executor.drain()
+        #expect(transport.targets.isEmpty)
+        #expect(transport.turns.isEmpty)
+    }
+
+    @Test func freshTurnReconnectsButNeverReplaysAnUncertainEdit() async {
+        let transport = LifecycleTransport(failNextHandle: true)
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let executor = AdapterActionExecutor(applicationProvider: { Self.editor }) { _ in client }
+        executor.perform(.rotation(delta: 5, velocity: 0), configuration: Self.timeline, hapticsEnabled: false)
+        executor.perform(.rotation(delta: -4, velocity: 0), configuration: Self.timeline, hapticsEnabled: false)
+        await executor.drain()
+        executor.finishTurn()
+        await executor.drain()
+        executor.perform(.rotation(delta: 1, velocity: 0), configuration: Self.timeline, hapticsEnabled: false)
+        await executor.drain()
+        #expect(transport.turns == [5, 1])
+        #expect(transport.targets == [42, 42])
+        #expect(client.state == .ready)
+    }
+
     @Test func nextBeginReconnectsAfterHandleFailureWithoutReplayingEvent() async throws {
         let transport = LifecycleTransport(failNextHandle: true)
         let client = AdapterClient(id: "test.adapter", transport: transport)
@@ -176,6 +256,20 @@ private final class LifecycleTransport: AdapterTransport {
     }
 
     var requests: [DialAdapterRequest] = []
+    var turns: [Int] {
+        requests.compactMap {
+            guard case let .handle(.rotation(delta, _, _, _)) = $0 else { return nil }
+            return delta
+        }
+    }
+
+    var targets: [Int32] {
+        requests.compactMap {
+            guard case let .beginSession(session) = $0 else { return nil }
+            return session.targetProcessIdentifier
+        }
+    }
+
     private(set) var connectCount = 0
     private(set) var invalidationCount = 0
 
@@ -220,7 +314,7 @@ private final class LifecycleTransport: AdapterTransport {
                     ]
                 )
             )
-        case .beginSession, .endSession:
+        case .beginSession, .executeCommand, .endSession:
             return .acknowledged
         case .handle:
             if failNextHandle {

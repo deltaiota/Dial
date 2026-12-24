@@ -18,7 +18,7 @@ final class AboutSettingsModel {
     }
 
     var headerSubtitle: String {
-        isHoveringHeader ? versionDisplay : #tk("Surface Dial support for macOS")
+        isHoveringHeader ? versionDisplay : #tk("Surface Dial support for macOS.")
     }
 
     var versionButtonTitle: String {

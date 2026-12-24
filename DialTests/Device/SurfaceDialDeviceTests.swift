@@ -1,6 +1,7 @@
 import CoreAudio
 @testable import Dial
 import Foundation
+import IOKit.hid
 import Testing
 
 @MainActor
@@ -36,6 +37,69 @@ struct SurfaceDialDeviceTests {
             #expect(recognized == -360)
         }
     #endif
+
+    @Test func queuedEventsCannotReviveAStoppedSession() async throws {
+        let manager = HIDDeviceManager(serialNumber: UUID().uuidString)
+        let device = SurfaceDialDevice(manager: manager)
+        var reports = 0
+        var disconnects = 0
+        device.onReport = { _ in reports += 1 }
+        device.onDisconnect = { disconnects += 1 }
+        device.start()
+        device.stop()
+
+        let identity = HIDDeviceManager.DeviceIdentity(manufacturer: "Old", product: "Session", serialNumber: nil)
+        manager.eventHandler?(.connected(identity))
+        manager.eventHandler?(.report(.init(buttonState: .pressed, rotationDelta: 9, timestamp: 1, bytes: Data())))
+        manager.eventHandler?(.failure(.init(operation: .inputReport, code: kIOReturnAborted)))
+        try await Task.sleep(for: .milliseconds(20))
+
+        #expect(device.connectionState == .stopped)
+        #expect(device.lastReport == nil)
+        #expect(reports == 0)
+        #expect(disconnects == 0)
+    }
+
+    @Test func reconnectingDropsReportsFromThePreviousSession() async throws {
+        let manager = HIDDeviceManager(serialNumber: UUID().uuidString)
+        let device = SurfaceDialDevice(manager: manager)
+        var reports = 0
+        device.onReport = { _ in reports += 1 }
+        device.start()
+        try await Task.sleep(for: .milliseconds(20))
+        manager.eventHandler?(.connected(.init(manufacturer: "Microsoft", product: "Surface Dial", serialNumber: nil)))
+        try await Task.sleep(for: .milliseconds(20))
+        guard case .connected = device.connectionState else {
+            Issue.record("Expected the initial session to be connected")
+            device.stop()
+            return
+        }
+
+        manager.eventHandler?(.failure(.init(operation: .inputReport, code: kIOReturnAborted)))
+        manager.eventHandler?(.report(.init(buttonState: .released, rotationDelta: 12, timestamp: 1, bytes: Data())))
+        device.reconnect()
+        try await Task.sleep(for: .milliseconds(20))
+
+        #expect(device.lastReport == nil)
+        #expect(reports == 0)
+        #expect(device.connectionState == .discovering)
+        device.stop()
+    }
+
+    @Test func stopClearsDelayedBurstStateForTheNextSession() {
+        let device = SurfaceDialDevice()
+        var delays = 0
+        device.onInputDelay = { delays += 1 }
+        let timestamp: UInt64 = 1
+        let arrival = timestamp + AudioConvertNanosToHostTime(1_000_000_000)
+        let report = SurfaceDialReport(buttonState: .released, rotationDelta: 1, timestamp: timestamp, bytes: Data())
+
+        device.process(report, receivedAt: arrival)
+        device.stop()
+        device.process(report, receivedAt: arrival)
+
+        #expect(delays == 2)
+    }
 
     @Test func retainsLatestPhysicalRotationAcrossZeroReports() {
         let device = SurfaceDialDevice()

@@ -10,13 +10,13 @@ final class AdapterRegistry {
     static let shared = AdapterRegistry()
 
     private(set) var adapters: [AdapterClient] = []
-    private(set) var unavailableAdapterCount = 0
     var didUpdate: (() -> Void)?
 
     private var legacyTask: Task<Void, Never>?
     private var monitorTask: Task<Void, Never>?
     private var monitor: AnyObject?
     private var discoveryGeneration: UInt = 0
+    private var knownIdentities: [String: [AppExtensionIdentity]] = [:]
     private let logger = Logger(subsystem: "d.iota.Dial", category: "Adapters")
 
     private init() {}
@@ -42,6 +42,7 @@ final class AdapterRegistry {
         monitor = nil
         adapters.forEach { $0.invalidate() }
         adapters = []
+        knownIdentities = [:]
     }
 
     @available(macOS 26.0, *)
@@ -64,6 +65,7 @@ final class AdapterRegistry {
             monitor = nil
             adapters.forEach { $0.invalidate() }
             adapters = []
+            knownIdentities = [:]
             didUpdate?()
         }
     }
@@ -84,6 +86,7 @@ final class AdapterRegistry {
             discoveryGeneration &+= 1
             adapters.forEach { $0.invalidate() }
             adapters = []
+            knownIdentities = [:]
             didUpdate?()
         }
     }
@@ -92,20 +95,25 @@ final class AdapterRegistry {
         discoveryGeneration &+= 1
         let generation = discoveryGeneration
 
-        var groups = Dictionary(grouping: identities, by: \.bundleIdentifier)
+        let groups = Dictionary(grouping: identities, by: \.bundleIdentifier)
+        let previousIdentities = knownIdentities
+        knownIdentities = groups
         var existing = Dictionary(uniqueKeysWithValues: adapters.map { ($0.id, $0) })
         var next = [AdapterClient]()
+        var processed = Set<String>()
         next.reserveCapacity(groups.count)
         for identity in identities {
             let id = identity.bundleIdentifier
-            guard let candidates = groups.removeValue(forKey: id) else { continue }
+            guard processed.insert(id).inserted, let candidates = groups[id] else { continue }
             if let client = existing.removeValue(forKey: id) {
-                if case .failed = client.state {
-                    client.invalidate()
-                } else {
+                let identitiesAreUnchanged = previousIdentities[id].map {
+                    Self.sameIdentities($0, candidates)
+                } ?? false
+                if identitiesAreUnchanged, client.state == .ready || client.state == .connecting {
                     next.append(client)
                     continue
                 }
+                client.invalidate()
             }
             next.append(AdapterClient(
                 id: id, providerName: identity.localizedName,
@@ -127,5 +135,21 @@ final class AdapterRegistry {
         }
         guard generation == discoveryGeneration, !Task.isCancelled else { return }
         didUpdate?()
+    }
+
+    private static func sameIdentities(_ lhs: [AppExtensionIdentity], _ rhs: [AppExtensionIdentity]) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        var unmatched = rhs
+        for identity in lhs {
+            guard let index = unmatched.firstIndex(where: {
+                $0 == identity &&
+                    $0.id == identity.id &&
+                    $0.extensionPointIdentifier == identity.extensionPointIdentifier &&
+                    $0.bundleIdentifier == identity.bundleIdentifier &&
+                    $0.localizedName == identity.localizedName
+            }) else { return false }
+            unmatched.remove(at: index)
+        }
+        return true
     }
 }

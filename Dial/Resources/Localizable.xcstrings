@@ -1,6 +1,83 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Spatial Preview" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "空间预览" } } } },
+    "Stylus" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手写笔" } } } },
+    "Drag to position the dial. Scroll to rotate." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动调整位置，滚动旋转圆盘。"
+          }
+        }
+      }
+    },
+    "Action HUD position" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作 HUD 位置" } } } },
+    "Bottom Center" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "底部居中" } } } },
+    "Screen Center" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "屏幕中央" } } } },
+    "Add Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加命令"
+          }
+        }
+      }
+    },
+    "After running" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行后"
+          }
+        }
+      }
+    },
+    "Close menu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭菜单"
+          }
+        }
+      }
+    },
+    "Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令"
+          }
+        }
+      }
+    },
+    "Create Command…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建命令…"
+          }
+        }
+      }
+    },
+    "Keep menu open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持菜单打开"
+          }
+        }
+      }
+    },
+    "Release to close" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "松开以关闭" } } } },
+    "Hold detected" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已识别长按" } } } },
     "Undo" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "撤销" } } } },
     "Save" : { "localizations" : { "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存" } } } },
     "" : {
@@ -17,6 +94,7 @@
       }
     },
     "#%@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -69,6 +147,7 @@
       }
     },
     "%lld events · latest: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -85,6 +164,7 @@
       }
     },
     "%lld events · net %@°" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -127,24 +207,22 @@
       }
     },
     "AboutSettingsModel.HeaderSubtitle.surfaceDialSupportForMacOS" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Surface Dial support for macOS"
+            "value" : "Surface Dial support for macOS."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 macOS 上使用 Surface Dial"
+            "value" : "在 macOS 上使用 Surface Dial。"
           }
         }
       }
     },
     "AboutSettingsModel.UpdateButtonTitle.checkForUpdatesDots" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -177,7 +255,6 @@
       }
     },
     "AboutSettingsModel.VersionButtonTitle.copied" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -194,7 +271,6 @@
       }
     },
     "AboutSettingsModel.VersionDisplay.versionVersionBuild" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -241,6 +317,7 @@
       }
     },
     "Action HUD" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -291,7 +368,6 @@
       }
     },
     "ActionApplicationSelection.Choose.add" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -425,7 +501,6 @@
       }
     },
     "ActionHUDGallery.Body.24Fps" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -442,7 +517,6 @@
       }
     },
     "ActionHUDGallery.Body.nextTrack" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -459,7 +533,6 @@
       }
     },
     "ActionHUDGallery.Body.previousTrack" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -476,7 +549,6 @@
       }
     },
     "ActionHUDGallery.Body.rotation" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -493,7 +565,6 @@
       }
     },
     "ActionProvider.Builtin.builtIn" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -548,7 +619,6 @@
       }
     },
     "AdapterActionExecutor.Execute.accessibilityAccess" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -565,7 +635,6 @@
       }
     },
     "AdapterActionExecutor.Execute.unavailable" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -582,7 +651,6 @@
       }
     },
     "AdapterHostError.ErrorDescription.adapterTimedOut" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -599,7 +667,6 @@
       }
     },
     "AdapterHostError.ErrorDescription.adapterUnavailable" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -616,7 +683,6 @@
       }
     },
     "AdapterHostError.ErrorDescription.invalidAdapterResponse" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -633,7 +699,6 @@
       }
     },
     "AdapterSettingsPresentation.Status.connectingDots" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -650,7 +715,6 @@
       }
     },
     "AdapterSettingsPresentation.Status.idle" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -667,7 +731,6 @@
       }
     },
     "AdapterSettingsPresentation.Status.ready" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -775,6 +838,7 @@
       }
     },
     "Alpha" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -785,7 +849,6 @@
       }
     },
     "AppDelegate.StartWhenAvailable.dialIsAlreadyRunning" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -802,7 +865,6 @@
       }
     },
     "AppDelegate.StartWhenAvailable.keepRunningCopy" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -819,7 +881,6 @@
       }
     },
     "AppDelegate.StartWhenAvailable.onlyOneCopyCanReceiveSurfaceDialInputQuitThe…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -836,7 +897,6 @@
       }
     },
     "AppDelegate.StartWhenAvailable.switchToThisCopy" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -933,6 +993,7 @@
       }
     },
     "Button" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -953,6 +1014,7 @@
       }
     },
     "Cancelled" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -973,6 +1035,7 @@
       }
     },
     "Channel" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -983,6 +1046,7 @@
       }
     },
     "Channel value" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1023,6 +1087,7 @@
       }
     },
     "Clear" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1053,6 +1118,7 @@
       }
     },
     "Color space" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1063,6 +1129,7 @@
       }
     },
     "Compare" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1123,6 +1190,7 @@
       }
     },
     "Debug" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1133,6 +1201,7 @@
       }
     },
     "delta %@° · %@°/s" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1149,7 +1218,6 @@
       }
     },
     "DemoAction.Click.click" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1166,7 +1234,6 @@
       }
     },
     "DemoAction.Clockwise.rotateClockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1183,7 +1250,6 @@
       }
     },
     "DemoAction.Counterclockwise.rotateCounterclockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1200,7 +1266,6 @@
       }
     },
     "DemoAction.Declaration.addOrRemoveAMarkerAtThePlayhead" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1217,7 +1282,6 @@
       }
     },
     "DemoAction.Declaration.adjustTheSimulatedBrightnessWhilePressed" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1234,7 +1298,6 @@
       }
     },
     "DemoAction.Declaration.adjustTheSimulatedPositionMorePrecisely" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1251,7 +1314,6 @@
       }
     },
     "DemoAction.Declaration.adjustTheSimulatedStereoPanWhilePressed" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1268,7 +1330,6 @@
       }
     },
     "DemoAction.Declaration.adjustTheSimulatedValueMorePrecisely" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1285,7 +1346,6 @@
       }
     },
     "DemoAction.Declaration.adjustTheSimulatedVolumeMorePrecisely" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1302,7 +1362,6 @@
       }
     },
     "DemoAction.Declaration.adjustTheSimulatedZoomInLargerIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1319,7 +1378,6 @@
       }
     },
     "DemoAction.Declaration.advanceTheSimulatedBrushColor" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1336,7 +1394,6 @@
       }
     },
     "DemoAction.Declaration.advanceToTheNextMediaNotice" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1353,7 +1410,6 @@
       }
     },
     "DemoAction.Declaration.centerTheSimulatedPosition" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1370,7 +1426,6 @@
       }
     },
     "DemoAction.Declaration.centerTheSimulatedSignal" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1387,7 +1442,6 @@
       }
     },
     "DemoAction.Declaration.decreaseSimulatedBrushOpacity" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1404,7 +1458,6 @@
       }
     },
     "DemoAction.Declaration.decreaseSimulatedBrushSize" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1421,7 +1474,6 @@
       }
     },
     "DemoAction.Declaration.decreaseTheSimulatedCanvasZoom" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1438,7 +1490,6 @@
       }
     },
     "DemoAction.Declaration.exercisesABoundedGaugeThatHighlightsOnlyItsCurrentPosition" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1455,7 +1506,6 @@
       }
     },
     "DemoAction.Declaration.exercisesACompactThreeItemSelector" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1472,7 +1522,6 @@
       }
     },
     "DemoAction.Declaration.exercisesAGaugeThatHighlightsFromItsValueToThe…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1489,7 +1538,6 @@
       }
     },
     "DemoAction.Declaration.exercisesAMediumEightItemSelector" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1506,7 +1554,6 @@
       }
     },
     "DemoAction.Declaration.exercisesANonWrapping12StepIndicator" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1523,7 +1570,6 @@
       }
     },
     "DemoAction.Declaration.exercisesAWrapping12StepIndicator" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1540,7 +1586,6 @@
       }
     },
     "DemoAction.Declaration.exercisesChannelsAlphaColorComparisonAndColorSpaceSwitching" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1557,7 +1602,6 @@
       }
     },
     "DemoAction.Declaration.exercisesEveryMediaNoticeState" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1574,7 +1618,6 @@
       }
     },
     "DemoAction.Declaration.exercisesPlaybackProgressAndPlayingOrPausedState" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1591,7 +1634,6 @@
       }
     },
     "DemoAction.Declaration.exercisesSizeOpacityToolSelectionAndColorInOneComposite…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1608,7 +1650,6 @@
       }
     },
     "DemoAction.Declaration.exercisesSymbolicNoticesAndTheirLabels" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1625,7 +1666,6 @@
       }
     },
     "DemoAction.Declaration.exercisesTheBipolarGaugeThroughItsFullSignedRange" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1642,7 +1682,6 @@
       }
     },
     "DemoAction.Declaration.exercisesTheContinuousVolumeGaugeAndMuteState" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1659,7 +1698,6 @@
       }
     },
     "DemoAction.Declaration.exercisesTheDisplayBrightnessGauge" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1676,7 +1714,6 @@
       }
     },
     "DemoAction.Declaration.exercisesTheSelectorPortalAtIts24ItemCapacity" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1693,7 +1730,6 @@
       }
     },
     "DemoAction.Declaration.exercisesTheTextReadoutWithAlternateValueFormats" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1710,7 +1746,6 @@
       }
     },
     "DemoAction.Declaration.exercisesTimecodeProgressAndMultipleTimelineMarkers" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1727,7 +1762,6 @@
       }
     },
     "DemoAction.Declaration.exercisesUnboundedRotationWithoutANumericalReadout" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1744,7 +1778,6 @@
       }
     },
     "DemoAction.Declaration.huD3Tools" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1761,7 +1794,6 @@
       }
     },
     "DemoAction.Declaration.huD8Swatches" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1778,7 +1810,6 @@
       }
     },
     "DemoAction.Declaration.huD24ItemPortal" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1795,7 +1826,6 @@
       }
     },
     "DemoAction.Declaration.hudBoundedDetents" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1812,7 +1842,6 @@
       }
     },
     "DemoAction.Declaration.hudBrightness" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1829,7 +1858,6 @@
       }
     },
     "DemoAction.Declaration.hudBrushGroup" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1846,7 +1874,6 @@
       }
     },
     "DemoAction.Declaration.hudColor" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1863,7 +1890,6 @@
       }
     },
     "DemoAction.Declaration.hudDetents" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1880,7 +1906,6 @@
       }
     },
     "DemoAction.Declaration.hudInfiniteRotation" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1897,7 +1922,6 @@
       }
     },
     "DemoAction.Declaration.hudMediaNotices" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1914,7 +1938,6 @@
       }
     },
     "DemoAction.Declaration.hudPlayback" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1931,7 +1954,6 @@
       }
     },
     "DemoAction.Declaration.hudPosition" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1948,7 +1970,6 @@
       }
     },
     "DemoAction.Declaration.hudRemaining" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1965,7 +1986,6 @@
       }
     },
     "DemoAction.Declaration.hudStereoPan" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1982,7 +2002,6 @@
       }
     },
     "DemoAction.Declaration.hudTimecode" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1999,7 +2018,6 @@
       }
     },
     "DemoAction.Declaration.hudTransportSymbol" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2016,7 +2034,6 @@
       }
     },
     "DemoAction.Declaration.hudVolume" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2033,7 +2050,6 @@
       }
     },
     "DemoAction.Declaration.hudZoomReadout" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2050,7 +2066,6 @@
       }
     },
     "DemoAction.Declaration.increaseSimulatedBrushOpacity" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2067,7 +2082,6 @@
       }
     },
     "DemoAction.Declaration.increaseSimulatedBrushSize" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2084,7 +2098,6 @@
       }
     },
     "DemoAction.Declaration.increaseTheSimulatedCanvasZoom" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2101,7 +2114,6 @@
       }
     },
     "DemoAction.Declaration.lowerAlphaWhilePressed" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2118,7 +2130,6 @@
       }
     },
     "DemoAction.Declaration.lowerTheSelectedColorChannel" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2135,7 +2146,6 @@
       }
     },
     "DemoAction.Declaration.lowerTheSimulatedDisplayBrightness" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2152,7 +2162,6 @@
       }
     },
     "DemoAction.Declaration.lowerTheSimulatedValue" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2169,7 +2178,6 @@
       }
     },
     "DemoAction.Declaration.lowerTheSimulatedVolume" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2186,7 +2194,6 @@
       }
     },
     "DemoAction.Declaration.moveTheSimulatedPlayheadBackwardByFrames" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2203,7 +2210,6 @@
       }
     },
     "DemoAction.Declaration.moveTheSimulatedPlayheadForwardByFrames" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2220,7 +2226,6 @@
       }
     },
     "DemoAction.Declaration.moveTheSimulatedPlayheadInTenFrameIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2237,7 +2242,6 @@
       }
     },
     "DemoAction.Declaration.moveTheSimulatedPositionBackward" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2254,7 +2258,6 @@
       }
     },
     "DemoAction.Declaration.moveTheSimulatedPositionForward" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2271,7 +2274,6 @@
       }
     },
     "DemoAction.Declaration.moveToTheNextOf12WrappingDetents" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2288,7 +2290,6 @@
       }
     },
     "DemoAction.Declaration.moveToThePreviousOf12WrappingDetents" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2305,7 +2306,6 @@
       }
     },
     "DemoAction.Declaration.moveTowardTheFirstOf12BoundedDetents" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2322,7 +2322,6 @@
       }
     },
     "DemoAction.Declaration.moveTowardTheLastOf12BoundedDetents" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2339,7 +2338,6 @@
       }
     },
     "DemoAction.Declaration.panTheSimulatedSignalLeft" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2356,7 +2354,6 @@
       }
     },
     "DemoAction.Declaration.panTheSimulatedSignalRight" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2373,7 +2370,6 @@
       }
     },
     "DemoAction.Declaration.raiseAlphaWhilePressed" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2390,7 +2386,6 @@
       }
     },
     "DemoAction.Declaration.raiseTheSelectedColorChannel" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2407,7 +2402,6 @@
       }
     },
     "DemoAction.Declaration.raiseTheSimulatedDisplayBrightness" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2424,7 +2418,6 @@
       }
     },
     "DemoAction.Declaration.raiseTheSimulatedValue" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2441,7 +2434,6 @@
       }
     },
     "DemoAction.Declaration.raiseTheSimulatedVolume" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2458,7 +2450,6 @@
       }
     },
     "DemoAction.Declaration.release" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2475,7 +2466,6 @@
       }
     },
     "DemoAction.Declaration.resetBrightnessTo50" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2492,7 +2482,6 @@
       }
     },
     "DemoAction.Declaration.resetTheSimulatedValue" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2509,7 +2498,6 @@
       }
     },
     "DemoAction.Declaration.resetTheSimulatedZoomTo100" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2526,7 +2514,6 @@
       }
     },
     "DemoAction.Declaration.restoreTheDefaultVolumeAndUnmute" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2543,7 +2530,6 @@
       }
     },
     "DemoAction.Declaration.returnTheSimulatedRotationToItsOrigin" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2560,7 +2546,6 @@
       }
     },
     "DemoAction.Declaration.returnToTheFirstDetent" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2577,7 +2562,6 @@
       }
     },
     "DemoAction.Declaration.returnToTheSelectedColorChannel" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2594,7 +2578,6 @@
       }
     },
     "DemoAction.Declaration.returnToTheStartAndRestoreTheSampleMarkers" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2611,7 +2594,6 @@
       }
     },
     "DemoAction.Declaration.rotateTheSimulatedObjectClockwiseWithoutALimit" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2628,7 +2610,6 @@
       }
     },
     "DemoAction.Declaration.rotateTheSimulatedObjectCounterclockwiseWithoutALimit" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2645,7 +2626,6 @@
       }
     },
     "DemoAction.Declaration.rotateTheSimulatedObjectMorePrecisely" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2662,7 +2642,6 @@
       }
     },
     "DemoAction.Declaration.seekTheSimulatedTrackBackward" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2679,7 +2658,6 @@
       }
     },
     "DemoAction.Declaration.seekTheSimulatedTrackForward" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2696,7 +2674,6 @@
       }
     },
     "DemoAction.Declaration.seekTheSimulatedTrackInTenSecondIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2713,7 +2690,6 @@
       }
     },
     "DemoAction.Declaration.selectTheNextBrushTool" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2730,7 +2706,6 @@
       }
     },
     "DemoAction.Declaration.selectTheNextChannelInTheCurrentColorSpace" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2747,7 +2722,6 @@
       }
     },
     "DemoAction.Declaration.showTheNextMediaNotice" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2764,7 +2738,6 @@
       }
     },
     "DemoAction.Declaration.showTheNextTrackSymbol" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2781,7 +2754,6 @@
       }
     },
     "DemoAction.Declaration.showThePlayOrPauseSymbol" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2798,7 +2770,6 @@
       }
     },
     "DemoAction.Declaration.showThePreviousMediaNotice" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2815,7 +2786,6 @@
       }
     },
     "DemoAction.Declaration.showThePreviousTrackSymbol" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2832,7 +2802,6 @@
       }
     },
     "DemoAction.Declaration.stopAndReturnTheSimulatedTrackToTheStart" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2849,7 +2818,6 @@
       }
     },
     "DemoAction.Declaration.switchBetweenPercentAndMultiplierFormats" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2866,7 +2834,6 @@
       }
     },
     "DemoAction.Declaration.switchToTheNextColorSpace" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2883,7 +2850,6 @@
       }
     },
     "DemoAction.Declaration.toggleSimulatedMute" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2900,7 +2866,6 @@
       }
     },
     "DemoAction.Declaration.toggleSimulatedPlayback" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2917,7 +2882,6 @@
       }
     },
     "DemoAction.DoubleClick.doubleClick" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2934,7 +2898,6 @@
       }
     },
     "DemoAction.PressClockwise.pressAndRotateClockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2951,7 +2914,6 @@
       }
     },
     "DemoAction.PressCounterclockwise.pressAndRotateCounterclockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2968,7 +2930,6 @@
       }
     },
     "DemoAction.SelectorDeclaration.advanceToTheNextItem" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2985,7 +2946,6 @@
       }
     },
     "DemoAction.SelectorDeclaration.returnToTheFirstItem" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3002,7 +2962,6 @@
       }
     },
     "DemoAction.SelectorDeclaration.selectTheNextItem" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3019,7 +2978,6 @@
       }
     },
     "DemoAction.SelectorDeclaration.selectThePreviousItem" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3036,7 +2994,6 @@
       }
     },
     "DemoAction.Swatches.blue" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3053,7 +3010,6 @@
       }
     },
     "DemoAction.Swatches.gray" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3070,7 +3026,6 @@
       }
     },
     "DemoAction.Swatches.green" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3087,7 +3042,6 @@
       }
     },
     "DemoAction.Swatches.indigo" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3104,7 +3058,6 @@
       }
     },
     "DemoAction.Swatches.orange" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3121,7 +3074,6 @@
       }
     },
     "DemoAction.Swatches.red" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3138,7 +3090,6 @@
       }
     },
     "DemoAction.Swatches.violet" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3155,7 +3106,6 @@
       }
     },
     "DemoAction.Swatches.yellow" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3192,7 +3142,6 @@
       }
     },
     "DeviceSettingsView.ButtonValue.pressing" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3209,7 +3158,6 @@
       }
     },
     "DeviceSettingsView.ButtonValue.released" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3226,7 +3174,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.cannotOpenTheSimulatorConnection" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3243,7 +3190,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.couldntConfigureDialIOKitFailureCode" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3260,7 +3206,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.couldntCreateHIDManagerIOKitFailureCode" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3277,7 +3222,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.couldntOpenHIDManagerIOKitFailureCode" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3294,7 +3238,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.couldntReadInputIOKitFailureCode" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3311,7 +3254,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.couldntSendFeedbackIOKitFailureCode" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3328,7 +3270,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.openDialSimulatorToConnect" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3345,7 +3286,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.pairTheDialInBluetoothSettings" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3362,7 +3302,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.theDeviceServiceIsNotRunning" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3379,7 +3318,6 @@
       }
     },
     "DeviceSettingsView.ConnectionDetail.usingSimulatedInput" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3396,7 +3334,6 @@
       }
     },
     "DeviceSettingsView.ConnectionTitle.connectionFailed" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3413,7 +3350,6 @@
       }
     },
     "DeviceSettingsView.ConnectionTitle.dialSimulatorConnected" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3430,7 +3366,6 @@
       }
     },
     "DeviceSettingsView.ConnectionTitle.lookingForSurfaceDial" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3447,7 +3382,6 @@
       }
     },
     "DeviceSettingsView.ConnectionTitle.stopped" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3464,7 +3398,6 @@
       }
     },
     "DeviceSettingsView.ConnectionTitle.surfaceDialConnected" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3481,7 +3414,6 @@
       }
     },
     "DeviceSettingsView.ConnectionTitle.waitingForDialSimulator" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3498,7 +3430,6 @@
       }
     },
     "DeviceSettingsView.LatestReportView.button" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3515,7 +3446,6 @@
       }
     },
     "DeviceSettingsView.LatestReportView.rotation" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3532,7 +3462,6 @@
       }
     },
     "DeviceSettingsView.RotationModesPopover.actionsLikeScrollingRespondAsYouTurnDialAddsSmall…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3549,7 +3478,6 @@
       }
     },
     "DeviceSettingsView.RotationModesPopover.continuous" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3566,7 +3494,6 @@
       }
     },
     "DeviceSettingsView.RotationModesPopover.dialTriggersOneStepPerDetentAndKeepsAnyExtra…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3583,7 +3510,6 @@
       }
     },
     "DeviceSettingsView.RotationModesPopover.stepped" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3600,7 +3526,6 @@
       }
     },
     "DeviceSettingsView.RotationValue.clockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3617,7 +3542,6 @@
       }
     },
     "DeviceSettingsView.RotationValue.counterclockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3634,7 +3558,6 @@
       }
     },
     "DeviceSettingsView.RotationValue.none" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3661,6 +3584,7 @@
       }
     },
     "Dial Menu" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3707,7 +3631,6 @@
       }
     },
     "DialAction.LegacyInputDescriptions.input" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3724,7 +3647,6 @@
       }
     },
     "DialAction.LegacyInputDescriptions.usesTheInputBehaviorConfiguredForThisAction" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3741,7 +3663,6 @@
       }
     },
     "DialAction.ShortcutInputDescriptions.click" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3758,7 +3679,6 @@
       }
     },
     "DialAction.ShortcutInputDescriptions.pressAndRotateClockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3775,7 +3695,6 @@
       }
     },
     "DialAction.ShortcutInputDescriptions.pressAndRotateCounterclockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3792,7 +3711,6 @@
       }
     },
     "DialAction.ShortcutInputDescriptions.rotateClockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3809,7 +3727,6 @@
       }
     },
     "DialAction.ShortcutInputDescriptions.rotateCounterclockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3826,7 +3743,6 @@
       }
     },
     "DialAction.ShortcutInputDescriptions.sendTheAssignedShortcut" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3843,7 +3759,6 @@
       }
     },
     "DialInputInspectorController.Show.dialInputInspector" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3860,7 +3775,6 @@
       }
     },
     "DialMenuRotationMode.Title.actionRing" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3877,7 +3791,6 @@
       }
     },
     "DialMenuRotationMode.Title.selectionFan" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3903,16 +3816,6 @@
         }
       }
     },
-    "Double tap" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双击"
-          }
-        }
-      }
-    },
     "Double-tap interval" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3924,6 +3827,7 @@
       }
     },
     "Elapsed time" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3934,6 +3838,7 @@
       }
     },
     "Expected a version 1 Dial recording with ordered HID reports." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4014,6 +3919,7 @@
       }
     },
     "HID timestamp %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4114,7 +4020,6 @@
       }
     },
     "HUDTestAdapter.BrushHUD.brushOpacity" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4131,7 +4036,6 @@
       }
     },
     "HUDTestAdapter.BrushHUD.brushSize" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4148,7 +4052,6 @@
       }
     },
     "HUDTestAdapter.BrushTools.brush" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4165,7 +4068,6 @@
       }
     },
     "HUDTestAdapter.BrushTools.eraser" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4182,7 +4084,6 @@
       }
     },
     "HUDTestAdapter.BrushTools.eyedropper" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4199,7 +4100,6 @@
       }
     },
     "HUDTestAdapter.PanHUD.stereoPan" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4216,7 +4116,6 @@
       }
     },
     "HUDTestAdapter.PanReadout.center" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4233,7 +4132,6 @@
       }
     },
     "HUDTestAdapter.PanReadout.leftAmount" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4250,7 +4148,6 @@
       }
     },
     "HUDTestAdapter.PanReadout.rightAmount" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4267,7 +4164,6 @@
       }
     },
     "HUDTestAdapter.Pixels.numberPx" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4284,7 +4180,6 @@
       }
     },
     "HUDTestAdapter.PositionHUD.position" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4301,7 +4196,6 @@
       }
     },
     "HUDTestAdapter.ReadoutHUD.canvasZoom" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4318,7 +4212,6 @@
       }
     },
     "HUDTestAdapter.RemainingHUD.remaining" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4352,7 +4245,6 @@
       }
     },
     "HUDTestAdapter.TransportHUD.nextTrack" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4369,7 +4261,6 @@
       }
     },
     "HUDTestAdapter.TransportHUD.playOrPause" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4386,7 +4277,6 @@
       }
     },
     "HUDTestAdapter.TransportHUD.previousTrack" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4403,7 +4293,6 @@
       }
     },
     "HUDTestAdapter.TransportLabel.playOrPause" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4440,6 +4329,7 @@
       }
     },
     "Inactive" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4460,6 +4350,7 @@
       }
     },
     "Input recording" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4470,6 +4361,7 @@
       }
     },
     "Interaction ended" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4501,7 +4393,6 @@
       }
     },
     "KeyChordRecorder.Coordinator.UpdateTitle.recordShortcut" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4694,7 +4585,6 @@
       }
     },
     "MenuBarContent.ConnectionTitle.connectToSurfaceDial" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4711,7 +4601,6 @@
       }
     },
     "MenuBarContent.ConnectionTitle.dialSimulatorConnected" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4728,7 +4617,6 @@
       }
     },
     "MenuBarContent.ConnectionTitle.reconnectToDialSimulator" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4745,7 +4633,6 @@
       }
     },
     "MenuBarContent.ConnectionTitle.surfaceDialConnected" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4762,7 +4649,6 @@
       }
     },
     "MockApplication.AllApplications.allApplications" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4829,6 +4715,7 @@
       }
     },
     "Newest first" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4919,6 +4806,7 @@
       }
     },
     "OK" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4928,12 +4816,12 @@
         }
       }
     },
-    "Open Dial Input Inspector" : {
+    "Dial Input Inspector" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 Dial 输入检查器"
+            "value" : "Dial 输入检查器"
           }
         }
       }
@@ -4999,6 +4887,7 @@
       }
     },
     "Open…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5099,6 +4988,7 @@
       }
     },
     "Press and turn" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5109,6 +4999,7 @@
       }
     },
     "Press began" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5119,6 +5010,7 @@
       }
     },
     "Press released" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5150,6 +5042,7 @@
       }
     },
     "PRESSED" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5160,6 +5053,7 @@
       }
     },
     "Pressed rotation" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5170,6 +5064,7 @@
       }
     },
     "Pressed rotations" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5220,6 +5115,7 @@
       }
     },
     "Progress" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5235,16 +5131,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点"
-          }
-        }
-      }
-    },
-    "Quick action" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快捷操作"
           }
         }
       }
@@ -5280,6 +5166,7 @@
       }
     },
     "Raw HID reports" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5300,6 +5187,7 @@
       }
     },
     "Recognized press" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5310,6 +5198,7 @@
       }
     },
     "Recognizer state reset" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5330,6 +5219,7 @@
       }
     },
     "Record" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5340,6 +5230,7 @@
       }
     },
     "Record up to 60,000 reports or 10 minutes of input." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5350,6 +5241,7 @@
       }
     },
     "Recording · %lld reports" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5360,6 +5252,7 @@
       }
     },
     "Release the dial before ending the recording." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5380,6 +5273,7 @@
       }
     },
     "Released" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5390,6 +5284,7 @@
       }
     },
     "RELEASED" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5450,6 +5345,7 @@
       }
     },
     "Replaying input…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5559,12 +5455,12 @@
         }
       }
     },
-    "Restored action" : {
+    "Previous action" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已恢复原操作"
+            "value" : "上一个操作"
           }
         }
       }
@@ -5650,6 +5546,7 @@
       }
     },
     "Rotate or press the Surface Dial" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5660,6 +5557,7 @@
       }
     },
     "Rotation" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5680,6 +5578,7 @@
       }
     },
     "Rotations" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5690,6 +5589,7 @@
       }
     },
     "Run Actions in 3s" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5700,7 +5600,6 @@
       }
     },
     "S4Dial0028ActionHUDPreviewsswiftIxAFhfMX117433D129A30FFC922EB86C5DFD4A81B6BD5ALl7PreviewfMf015PreviewRegistryfMu.MakePreview.PPreviewableTransformWrapper.Body.Indicators.rotation" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5717,7 +5616,6 @@
       }
     },
     "S4Dial0028ActionHUDPreviewsswiftIxAFhfMX136433D129A30FFC922EB86C5DFD4A81B6BD5ALl7PreviewfMf115PreviewRegistryfMu.MakePreview.Tools.brush" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5734,7 +5632,6 @@
       }
     },
     "S4Dial0028ActionHUDPreviewsswiftIxAFhfMX136433D129A30FFC922EB86C5DFD4A81B6BD5ALl7PreviewfMf115PreviewRegistryfMu.MakePreview.Tools.eraser" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5751,7 +5648,6 @@
       }
     },
     "S4Dial0028ActionHUDPreviewsswiftIxAFhfMX136433D129A30FFC922EB86C5DFD4A81B6BD5ALl7PreviewfMf115PreviewRegistryfMu.MakePreview.Tools.eyedropper" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5768,6 +5664,7 @@
       }
     },
     "Save…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5783,16 +5680,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索操作…"
-          }
-        }
-      }
-    },
-    "Second press began" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第二次按下"
           }
         }
       }
@@ -5838,6 +5725,7 @@
       }
     },
     "Selection" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5898,7 +5786,6 @@
       }
     },
     "SettingsTab.Title.about" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5915,7 +5802,6 @@
       }
     },
     "SettingsTab.Title.actions" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5932,7 +5818,6 @@
       }
     },
     "SettingsTab.Title.adapters" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5949,7 +5834,6 @@
       }
     },
     "SettingsTab.Title.device" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5966,7 +5850,6 @@
       }
     },
     "SettingsTab.Title.dialMenu" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5983,7 +5866,6 @@
       }
     },
     "SettingsTab.Title.general" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6000,7 +5882,6 @@
       }
     },
     "SettingsTab.Title.theme" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6016,12 +5897,12 @@
         }
       }
     },
-    "Short tap released" : {
+    "Single tap resolved" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "短按后松开"
+            "value" : "已确认单击"
           }
         }
       }
@@ -6057,6 +5938,7 @@
       }
     },
     "Slot %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6067,6 +5949,7 @@
       }
     },
     "Standalone press" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6077,6 +5960,7 @@
       }
     },
     "step %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6113,6 +5997,7 @@
       }
     },
     "Stop" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6143,6 +6028,7 @@
       }
     },
     "Switch to the target app. Running actions in %lld…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6152,18 +6038,7 @@
         }
       }
     },
-    "Switched action" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已切换操作"
-          }
-        }
-      }
-    },
     "SystemActionCatalog.Defaults.adjustUnderCursor" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6180,7 +6055,6 @@
       }
     },
     "SystemActionCatalog.Defaults.applications" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6197,7 +6071,6 @@
       }
     },
     "SystemActionCatalog.Defaults.brightness" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6214,7 +6087,6 @@
       }
     },
     "SystemActionCatalog.Defaults.click" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6231,7 +6103,6 @@
       }
     },
     "SystemActionCatalog.Defaults.decreaseTheSliderUnderTheCursor" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6248,7 +6119,6 @@
       }
     },
     "SystemActionCatalog.Defaults.decreaseTheSliderUnderTheCursorInSmallerIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6265,7 +6135,6 @@
       }
     },
     "SystemActionCatalog.Defaults.increaseTheSliderUnderTheCursor" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6282,7 +6151,6 @@
       }
     },
     "SystemActionCatalog.Defaults.increaseTheSliderUnderTheCursorInSmallerIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6299,7 +6167,6 @@
       }
     },
     "SystemActionCatalog.Defaults.lowerTheDisplayBrightness" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6316,7 +6183,6 @@
       }
     },
     "SystemActionCatalog.Defaults.lowerTheDisplayBrightnessInSmallerIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6333,7 +6199,6 @@
       }
     },
     "SystemActionCatalog.Defaults.lowerTheSystemVolume" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6350,7 +6215,6 @@
       }
     },
     "SystemActionCatalog.Defaults.lowerTheVolumeInSmallerIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6367,7 +6231,6 @@
       }
     },
     "SystemActionCatalog.Defaults.media" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6384,7 +6247,6 @@
       }
     },
     "SystemActionCatalog.Defaults.moveContentToTheLeft" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6401,7 +6263,6 @@
       }
     },
     "SystemActionCatalog.Defaults.moveContentToTheRight" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6418,7 +6279,6 @@
       }
     },
     "SystemActionCatalog.Defaults.openTheApplicationSwitcherAndMoveBackward" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6435,7 +6295,6 @@
       }
     },
     "SystemActionCatalog.Defaults.openTheApplicationSwitcherAndMoveForward" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6452,7 +6311,6 @@
       }
     },
     "SystemActionCatalog.Defaults.performAMiddleClick" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6469,7 +6327,6 @@
       }
     },
     "SystemActionCatalog.Defaults.playOrPauseMedia" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6486,7 +6343,6 @@
       }
     },
     "SystemActionCatalog.Defaults.pressAndRotateClockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6503,7 +6359,6 @@
       }
     },
     "SystemActionCatalog.Defaults.pressAndRotateCounterclockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6520,7 +6375,6 @@
       }
     },
     "SystemActionCatalog.Defaults.raiseTheDisplayBrightness" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6537,7 +6391,6 @@
       }
     },
     "SystemActionCatalog.Defaults.raiseTheDisplayBrightnessInSmallerIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6554,7 +6407,6 @@
       }
     },
     "SystemActionCatalog.Defaults.raiseTheSystemVolume" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6571,7 +6423,6 @@
       }
     },
     "SystemActionCatalog.Defaults.raiseTheVolumeInSmallerIncrements" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6588,7 +6439,6 @@
       }
     },
     "SystemActionCatalog.Defaults.rotateClockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6605,7 +6455,6 @@
       }
     },
     "SystemActionCatalog.Defaults.rotateCounterclockwise" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6622,7 +6471,6 @@
       }
     },
     "SystemActionCatalog.Defaults.scroll" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6639,7 +6487,6 @@
       }
     },
     "SystemActionCatalog.Defaults.scrollDown" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6656,7 +6503,6 @@
       }
     },
     "SystemActionCatalog.Defaults.scrollUp" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6673,7 +6519,6 @@
       }
     },
     "SystemActionCatalog.Defaults.seekBackwardInMusicOrQuickTimePlayer" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6690,7 +6535,6 @@
       }
     },
     "SystemActionCatalog.Defaults.seekForwardInMusicOrQuickTimePlayerTurnFaster…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6707,7 +6551,6 @@
       }
     },
     "SystemActionCatalog.Defaults.showTheNextVisibleWindowOfTheCurrentApplication" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6724,7 +6567,6 @@
       }
     },
     "SystemActionCatalog.Defaults.skipToTheNextTrackPerDetentInMusicOr…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6741,7 +6583,6 @@
       }
     },
     "SystemActionCatalog.Defaults.skipToThePreviousTrackPerDetentInMusicOr…" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6758,7 +6599,6 @@
       }
     },
     "SystemActionCatalog.Defaults.switchToTheNextApplication" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6775,7 +6615,6 @@
       }
     },
     "SystemActionCatalog.Defaults.switchToThePreviousApplication" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6792,7 +6631,6 @@
       }
     },
     "SystemActionCatalog.Defaults.toggleKeyboardIllumination" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6809,7 +6647,6 @@
       }
     },
     "SystemActionCatalog.Defaults.toggleMute" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6826,7 +6663,6 @@
       }
     },
     "SystemActionCatalog.Defaults.volume" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6843,7 +6679,6 @@
       }
     },
     "SystemActionExecutor.Perform.Hint.allowAccessibility" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6860,7 +6695,6 @@
       }
     },
     "SystemActionExecutor.Perform.Hint.pointAtASlider" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6877,7 +6711,6 @@
       }
     },
     "SystemActionExecutor.ShowBrightness.brightness" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6894,7 +6727,6 @@
       }
     },
     "SystemActionExecutor.ShowBrightness.brightnessUnavailable" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6911,7 +6743,6 @@
       }
     },
     "SystemActionExecutor.ShowBrightness.Label.allDisplayName" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6928,7 +6759,6 @@
       }
     },
     "SystemKeyController.DisplayName.keyChordKeyCode" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6945,7 +6775,6 @@
       }
     },
     "SystemKeyController.KeyNames.clear" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6962,7 +6791,6 @@
       }
     },
     "SystemKeyController.KeyNames.delete" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6979,7 +6807,6 @@
       }
     },
     "SystemKeyController.KeyNames.end" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6996,7 +6823,6 @@
       }
     },
     "SystemKeyController.KeyNames.enter" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7013,7 +6839,6 @@
       }
     },
     "SystemKeyController.KeyNames.escape" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7030,7 +6855,6 @@
       }
     },
     "SystemKeyController.KeyNames.forwardDelete" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7047,7 +6871,6 @@
       }
     },
     "SystemKeyController.KeyNames.help" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7064,7 +6887,6 @@
       }
     },
     "SystemKeyController.KeyNames.home" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7081,7 +6903,6 @@
       }
     },
     "SystemKeyController.KeyNames.pageDown" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7098,7 +6919,6 @@
       }
     },
     "SystemKeyController.KeyNames.pageUp" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7115,7 +6935,6 @@
       }
     },
     "SystemKeyController.KeyNames.return" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7132,7 +6951,6 @@
       }
     },
     "SystemKeyController.KeyNames.space" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7149,7 +6967,6 @@
       }
     },
     "SystemKeyController.KeyNames.tab" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7165,22 +6982,12 @@
         }
       }
     },
-    "Tap to cycle through quick actions, or all actions if the quick set is empty." : {
+    "Tap to open the menu, turn to browse, then tap to select. Double-tap to switch back to the previous tool." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "单击循环切换快捷操作。快速工作集为空时，循环切换全部可用操作。"
-          }
-        }
-      }
-    },
-    "Tap to switch actions. Double-tap to open the menu, turn to browse, then tap to select." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "单击切换操作。双击打开菜单，旋转浏览，单击确认。"
+            "value" : "单击打开菜单，旋转浏览，再单击选择。双击切回上一个操作。"
           }
         }
       }
@@ -7216,6 +7023,7 @@
       }
     },
     "Temporarily replaces your actions. No commands are sent." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7236,7 +7044,6 @@
       }
     },
     "ThemeColorMode.Title.custom" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7253,7 +7060,6 @@
       }
     },
     "ThemeColorMode.Title.system" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7290,6 +7096,7 @@
       }
     },
     "Turn" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7340,6 +7147,7 @@
       }
     },
     "Use Debug Actions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7350,6 +7158,7 @@
       }
     },
     "Use Dial Simulator" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7400,6 +7209,7 @@
       }
     },
     "Δ %@°" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

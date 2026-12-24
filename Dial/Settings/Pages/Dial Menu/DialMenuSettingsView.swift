@@ -4,6 +4,7 @@ import SwiftUI
 
 struct DialMenuSettingsView: View {
     @Default(.dialMenuAtCursor) private var appearsAtCursor
+    @Default(.hudPosition) private var hudPosition
     @Default(.dialMenuThickness) private var thickness
     @Default(.dialMenuStageSize) private var stageSize
     @Default(.dialMenuRotationMode) private var rotationMode
@@ -12,7 +13,17 @@ struct DialMenuSettingsView: View {
         LuminareForm {
             LuminareSection("Position") {
                 DialToggle("Appear at the cursor", isOn: $appearsAtCursor)
-                    .luminareRoundingBehavior(top: true, bottom: true)
+                    .luminareRoundingBehavior(top: true)
+                LuminareCompose("Action HUD position") {
+                    Picker("Action HUD position", selection: $hudPosition) {
+                        Text("Bottom Center").tag(HUDPosition.bottom)
+                        Text("Screen Center").tag(HUDPosition.center)
+                        Text("Under Cursor").tag(HUDPosition.cursor)
+                    }
+                    .labelsHidden()
+                    .frame(width: 160)
+                }
+                .luminareRoundingBehavior(bottom: true)
             }
 
             LuminareSection("Appearance") {

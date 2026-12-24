@@ -29,6 +29,26 @@ struct AdapterClientTests {
         #expect(transport.requests.last == .endSession)
     }
 
+    @Test func commandRequestDoesNotOpenOrEndTheToolSession() async throws {
+        let transport = MockAdapterTransport()
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let session = DialAdapterSession(
+            targetBundleIdentifier: "com.example.Editor",
+            targetProcessIdentifier: 42,
+            targetApplicationVersion: "1.0",
+            actionID: "command"
+        )
+
+        let output = try await client.executeCommand(session)
+
+        #expect(output == nil)
+        #expect(client.latestOutput == nil)
+        #expect(transport.requests == [
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .executeCommand(session)
+        ])
+    }
+
     @Test func rejectedHandshakeShowsTheAdaptersExplanation() async {
         let failure = DialAdapterFailure(code: "protocol-version", message: "Incompatible Dial adapter version.", isRecoverable: false)
         let transport = MockAdapterTransport(metadataResponse: .failure(failure))
@@ -50,6 +70,64 @@ struct AdapterClientTests {
             return
         }
         #expect(transport.didInvalidate)
+    }
+
+    @Test func transportInvalidationRequiresAFreshHandshake() async throws {
+        let transport = MockAdapterTransport()
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let session = DialAdapterSession(
+            targetBundleIdentifier: "com.example.Editor",
+            targetProcessIdentifier: 42,
+            targetApplicationVersion: "1.0",
+            actionID: "timeline"
+        )
+
+        await client.connect()
+        transport.simulateInvalidation()
+
+        guard case .failed = client.state else {
+            Issue.record("Expected invalidation to disconnect the client")
+            return
+        }
+        #expect(client.metadata == nil)
+
+        try await client.begin(session)
+
+        #expect(client.state == .ready)
+        #expect(transport.requests == [
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .beginSession(session)
+        ])
+    }
+
+    @Test func requestOverlappingInvalidationReconnectsAfterTheStaleAttempt() async throws {
+        let transport = PausingAdapterTransport()
+        let client = AdapterClient(id: "test.adapter", transport: transport)
+        let session = DialAdapterSession(
+            targetBundleIdentifier: "com.example.Editor",
+            targetProcessIdentifier: 42,
+            targetApplicationVersion: "1.0",
+            actionID: "timeline"
+        )
+
+        let staleConnection = Task { await client.connect() }
+        await transport.waitForFirstMetadataRequest()
+        client.invalidate()
+        let release = Task { transport.releaseFirstMetadata() }
+
+        try await client.begin(session)
+        await release.value
+        await staleConnection.value
+
+        #expect(client.state == .ready)
+        #expect(client.metadata?.version == "2.0")
+        #expect(transport.connectCount == 2)
+        #expect(transport.requests == [
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .metadata(protocolVersion: DialAdapterKit.protocolVersion),
+            .beginSession(session)
+        ])
     }
 
     @Test func adapterActionClickPolicyDefaultsWhenMissing() throws {
@@ -122,6 +200,31 @@ struct AdapterClientTests {
         #expect(item.client.metadata == metadata)
     }
 
+    @Test func adapterCommandMapsItsDismissalBehavior() async throws {
+        let metadata = DialAdapterMetadata(
+            identifier: "test.adapter",
+            name: "Test Adapter",
+            version: "1.0",
+            actions: [
+                .command(
+                    id: "play",
+                    name: "Play",
+                    symbol: .filmStack,
+                    commandDismissal: .keepOpen
+                )
+            ]
+        )
+        let client = AdapterClient(
+            id: "test.adapter",
+            transport: MockAdapterTransport(metadataResponse: .metadata(metadata))
+        )
+        await client.connect()
+
+        let action = try #require(ActionProviderCatalog.providers(adapters: [client]).last?.actions.first)
+        #expect(action.commandDismissal == .keepOpen)
+        #expect(action.isCommand)
+    }
+
     @Test func adapterBlacklistCreatesBlacklistDefault() async throws {
         let metadata = DialAdapterMetadata(
             identifier: "test.adapter",
@@ -182,6 +285,7 @@ private final class MockAdapterTransport: AdapterTransport {
     var requests: [DialAdapterRequest] = []
     var didInvalidate = false
     private let metadataResponse: DialAdapterResponse
+    private var invalidationHandler: (@MainActor () -> Void)?
 
     init(
         metadataResponse: DialAdapterResponse = .metadata(
@@ -212,7 +316,7 @@ private final class MockAdapterTransport: AdapterTransport {
         return switch request {
         case .metadata:
             metadataResponse
-        case .beginSession, .endSession:
+        case .beginSession, .executeCommand, .endSession:
             .acknowledged
         case let .handle(.rotation(delta, _, _, _)):
             .handled(.init(displayValue: delta.formatted()))
@@ -225,5 +329,66 @@ private final class MockAdapterTransport: AdapterTransport {
 
     func invalidate() {
         didInvalidate = true
+    }
+
+    func setInvalidationHandler(_ handler: (@MainActor () -> Void)?) {
+        invalidationHandler = handler
+    }
+
+    func simulateInvalidation() {
+        invalidationHandler?()
+    }
+}
+
+@MainActor
+private final class PausingAdapterTransport: AdapterTransport {
+    private(set) var requests: [DialAdapterRequest] = []
+    private(set) var connectCount = 0
+    private var metadataRequestCount = 0
+    private var firstMetadataContinuation: CheckedContinuation<Void, Never>?
+    private var metadataRequestWaiters: [CheckedContinuation<Void, Never>] = []
+
+    func connect() async throws {
+        connectCount += 1
+    }
+
+    func send(_ request: DialAdapterRequest) async throws -> DialAdapterResponse {
+        requests.append(request)
+        switch request {
+        case .metadata:
+            metadataRequestCount += 1
+            let waiters = metadataRequestWaiters
+            metadataRequestWaiters = []
+            waiters.forEach { $0.resume() }
+            if metadataRequestCount == 1 {
+                await withCheckedContinuation { firstMetadataContinuation = $0 }
+            }
+            return .metadata(
+                .init(
+                    identifier: "test.adapter",
+                    name: "Test Adapter",
+                    version: "\(metadataRequestCount).0",
+                    actions: []
+                )
+            )
+        case .beginSession, .executeCommand, .endSession:
+            return .acknowledged
+        case .handle:
+            return .handled(.init())
+        case .ping:
+            return .pong
+        }
+    }
+
+    func invalidate() {}
+
+    func waitForFirstMetadataRequest() async {
+        guard metadataRequestCount == 0 else { return }
+        await withCheckedContinuation { metadataRequestWaiters.append($0) }
+    }
+
+    func releaseFirstMetadata() {
+        firstMetadataContinuation?.resume()
+        firstMetadataContinuation = nil
     }
 }

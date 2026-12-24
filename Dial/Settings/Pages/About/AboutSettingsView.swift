@@ -73,13 +73,8 @@ struct AboutSettingsView: View {
         LuminareSection {
             LuminareButtonRow {
                 Button(model.updateButtonTitle) {
-                    if case let .available(_, url) = model.updateState {
-                        openURL(url)
-                    } else {
-                        Task { await model.checkForUpdates() }
-                    }
+                    DialUpdates.checkForUpdates { openURL($0) }
                 }
-                .disabled(model.updateState == .checking)
             }
             .luminareRoundingBehavior(top: true, bottom: true)
         }

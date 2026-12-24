@@ -160,70 +160,18 @@
         }
       }
     },
-    "AboutSettingsModel.UpdateButtonTitle.checkingDots" : {
-      "extractionState" : "extracted_with_value",
+    "AboutSettingsModel.UpdateButtonTitle.viewReleasesDots" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checking…"
+            "value" : "View Releases…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在检查…"
-          }
-        }
-      }
-    },
-    "AboutSettingsModel.UpdateButtonTitle.downloadVersionDots" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download %@…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载 %@…"
-          }
-        }
-      }
-    },
-    "AboutSettingsModel.UpdateButtonTitle.unableToCheck" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unable to Check"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法检查更新"
-          }
-        }
-      }
-    },
-    "AboutSettingsModel.UpdateButtonTitle.upToDate" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Up to Date"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已是最新版本"
+            "value" : "查看发布版本…"
           }
         }
       }

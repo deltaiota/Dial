@@ -14,6 +14,7 @@
 		6DFC65CFC276E1BC15E5B012 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = 70E1E66291C92A7F9C386889 /* SFSafeSymbols */; };
 		ABB4D2543BD0F43488B5D3F4 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = DF8BF4E501F20580197D7653 /* SFSafeSymbols */; };
 		B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */; };
+		C0BE3C85C0AA54CC466620DB /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 036DD328ECFFD699E47C0971 /* Sparkle */; };
 		C763E3A83C1A36AFDF24266E /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 227DE15CB72E9789BE891AF2 /* DialAdapterKit */; };
 		D605951571FA8E9A324855A5 /* TranslateKit in Frameworks */ = {isa = PBXBuildFile; productRef = AA6CD57D09D4E127B7875C27 /* TranslateKit */; };
 /* End PBXBuildFile section */
@@ -75,6 +76,7 @@
 				B05F64572E608ADCE4A98C2B /* LaunchAtLogin in Frameworks */,
 				30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */,
 				6DFC65CFC276E1BC15E5B012 /* SFSafeSymbols in Frameworks */,
+				C0BE3C85C0AA54CC466620DB /* Sparkle in Frameworks */,
 				D605951571FA8E9A324855A5 /* TranslateKit in Frameworks */,
 				C763E3A83C1A36AFDF24266E /* DialAdapterKit in Frameworks */,
 			);
@@ -144,6 +146,7 @@
 				BEAC61D2EC41F18DD70D29FF /* LaunchAtLogin */,
 				8B239E328E2E101E6F0DE018 /* Luminare */,
 				70E1E66291C92A7F9C386889 /* SFSafeSymbols */,
+				036DD328ECFFD699E47C0971 /* Sparkle */,
 				AA6CD57D09D4E127B7875C27 /* TranslateKit */,
 				227DE15CB72E9789BE891AF2 /* DialAdapterKit */,
 			);
@@ -201,6 +204,7 @@
 				25409D1E9B1F1B0F93688E2C /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */,
 				D532AAFABABA7625983974D1 /* XCRemoteSwiftPackageReference "Luminare" */,
 				1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */,
+				12ECC9B56719A46BDE493D02 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				20628726333A523F1391D653 /* XCRemoteSwiftPackageReference "TranslateKit" */,
 				4C8F71D6C67049AD88110853 /* XCLocalSwiftPackageReference "Packages/DialAdapterKit" */,
 			);
@@ -402,6 +406,7 @@
 				EXECUTABLE_NAME = Dial;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Updates.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Dial;
 				INFOPLIST_KEY_CFBundleName = Dial;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
@@ -553,6 +558,14 @@
 				minimumVersion = 1.1.0;
 			};
 		};
+		12ECC9B56719A46BDE493D02 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.9.5;
+			};
+		};
 		45EAEB82AE7A390A094FFDF8 /* XCRemoteSwiftPackageReference "Defaults" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sindresorhus/Defaults";
@@ -590,6 +603,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */;
 			productName = SFSafeSymbols;
+		};
+		036DD328ECFFD699E47C0971 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 12ECC9B56719A46BDE493D02 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 		8B239E328E2E101E6F0DE018 /* Luminare */ = {
 			isa = XCSwiftPackageProductDependency;

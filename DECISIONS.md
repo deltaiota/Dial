@@ -2,6 +2,10 @@
 
 See the [README](README.md) for setup and controls.
 
+## Distribution
+
+About links to [Dial releases](https://github.com/deltaiota/Dial/releases) until a signed update channel is ready. Only Release merges `Config/Updates.plist`. After verifying a signed `appcast.xml` on the latest Dial release and its signed archive, add Dial’s own `SUPublicEDKey` and `SUFeedURL` (`https://github.com/deltaiota/Dial/releases/latest/download/appcast.xml`) there. Increase the build number with each release. Sparkle requires a signed feed and verifies downloads before extraction. Start it on a manual check, never at login. The signing private key stays outside the repository.
+
 ## One Process Owns the Dial
 
 The host opens only the Surface Dial (`045E:091B`) with exclusive access through `IOHIDManager`. Extensions receive gestures, not device handles. The host also owns Accessibility permission and sends system input on behalf of adapters.

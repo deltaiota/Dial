@@ -29,7 +29,9 @@ struct CommonAdapterApp: App {
             }
             .formStyle(.grouped)
             .frame(width: 460, height: 360)
+            .onOpenURL(perform: AdapterUpdates.handle)
         }
         .windowResizability(.contentSize)
+        .commands { AdapterUpdateCommands() }
     }
 }

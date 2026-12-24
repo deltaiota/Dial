@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+      - "phonebook-v*"
+      - "krita-v*"
+      - "resolve-v*"
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Product to validate or release
+        required: true
+        type: choice
+        options: [dial, phonebook, krita, resolve]
+      version:
+        description: Stable MAJOR.MINOR.PATCH version
+        required: true
+        type: string
+      dry_run:
+        description: Validate the complete release plan without secrets, builds, or publishing
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      product: ${{ steps.plan.outputs.key }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      dry_run: ${{ steps.mode.outputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_PRODUCT: ${{ inputs.product }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ $EVENT == workflow_dispatch ]]; then
+            python3 Scripts/release/release.py plan --product "$INPUT_PRODUCT" --version "$INPUT_VERSION" \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            python3 Scripts/release/release.py plan --tag "$REF_NAME" --github-output "$GITHUB_OUTPUT"
+          fi
+      - id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          REQUESTED_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [[ $EVENT == workflow_dispatch ]]; then
+            echo "dry_run=${REQUESTED_DRY_RUN:-true}" >> "$GITHUB_OUTPUT"
+          else
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: plan
+    permissions:
+      contents: write
+    uses: ./.github/workflows/_release-product.yml
+    with:
+      product: ${{ needs.plan.outputs.product }}
+      version: ${{ needs.plan.outputs.version }}
+      tag: ${{ needs.plan.outputs.tag }}
+      dry_run: ${{ needs.plan.outputs.dry_run == 'true' }}
+    secrets: inherit

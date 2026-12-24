@@ -7,9 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5A95324A2D7701F84F55DDC0 /* AppleSiliconDDC in Frameworks */ = {isa = PBXBuildFile; productRef = 5A95324A2D7701F84F55DDC1 /* AppleSiliconDDC */; };
 		2FF130B2F8E57633BE94FDC4 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 95014DB7C14D480936F5EFD6 /* DialAdapterKit */; };
 		30A304665FEA73DAC32ECF55 /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 8B239E328E2E101E6F0DE018 /* Luminare */; };
+		5A95324A2D7701F84F55DDC0 /* AppleSiliconDDC in Frameworks */ = {isa = PBXBuildFile; productRef = 5A95324A2D7701F84F55DDC1 /* AppleSiliconDDC */; };
 		648AAB1F9FAF7C8485111E28 /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = 3385781DD5862009470A61AA /* Defaults */; };
 		6DFC65CFC276E1BC15E5B012 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = 70E1E66291C92A7F9C386889 /* SFSafeSymbols */; };
 		ABB4D2543BD0F43488B5D3F4 /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = DF8BF4E501F20580197D7653 /* SFSafeSymbols */; };
@@ -186,7 +186,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2630;
+				LastUpgradeCheck = 2730;
 			};
 			buildConfigurationList = 94212438E4D0739CFDF52D92 /* Build configuration list for PBXProject "Dial" */;
 			developmentRegion = en;
@@ -269,6 +269,7 @@
 				CODE_SIGN_ENTITLEMENTS = Dial/Dial.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = 7XRF3J9RS4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = Dial;
@@ -279,7 +280,6 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dial controls playback and adjusts the playhead in the media player you choose.";
-				SWIFT_EMIT_LOC_STRINGS = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -290,6 +290,7 @@
 				PRODUCT_NAME = Dial;
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";
 				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Debug;
 		};
@@ -327,6 +328,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -352,6 +354,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -365,6 +368,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -382,6 +386,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -401,6 +406,7 @@
 				CODE_SIGN_ENTITLEMENTS = Dial/Dial.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = 7XRF3J9RS4;
 				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = Dial;
@@ -412,7 +418,6 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dial controls playback and adjusts the playhead in the media player you choose.";
-				SWIFT_EMIT_LOC_STRINGS = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -423,6 +428,7 @@
 				PRODUCT_NAME = Dial;
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=macosx*]" = "";
 				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Release;
 		};
@@ -460,6 +466,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -478,6 +485,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -526,14 +534,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		5A95324A2D7701F84F55DDC2 /* XCRemoteSwiftPackageReference "AppleSiliconDDC" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/waydabber/AppleSiliconDDC.git";
-			requirement = {
-				kind = revision;
-				revision = 67ff964ab8123d9d35fadf7d8e1a7c677d31da14;
-			};
-		};
 		1D2C8F8136703A19F0E0251F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/SFSafeSymbols/SFSafeSymbols";
@@ -574,6 +574,14 @@
 				minimumVersion = 9.0.9;
 			};
 		};
+		5A95324A2D7701F84F55DDC2 /* XCRemoteSwiftPackageReference "AppleSiliconDDC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/waydabber/AppleSiliconDDC.git";
+			requirement = {
+				kind = revision;
+				revision = 67ff964ab8123d9d35fadf7d8e1a7c677d31da14;
+			};
+		};
 		D532AAFABABA7625983974D1 /* XCRemoteSwiftPackageReference "Luminare" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/KrLite/Luminare.git";
@@ -585,11 +593,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		5A95324A2D7701F84F55DDC1 /* AppleSiliconDDC */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 5A95324A2D7701F84F55DDC2 /* XCRemoteSwiftPackageReference "AppleSiliconDDC" */;
-			productName = AppleSiliconDDC;
-		};
 		227DE15CB72E9789BE891AF2 /* DialAdapterKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DialAdapterKit;
@@ -598,6 +601,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 45EAEB82AE7A390A094FFDF8 /* XCRemoteSwiftPackageReference "Defaults" */;
 			productName = Defaults;
+		};
+		5A95324A2D7701F84F55DDC1 /* AppleSiliconDDC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A95324A2D7701F84F55DDC2 /* XCRemoteSwiftPackageReference "AppleSiliconDDC" */;
+			productName = AppleSiliconDDC;
 		};
 		70E1E66291C92A7F9C386889 /* SFSafeSymbols */ = {
 			isa = XCSwiftPackageProductDependency;

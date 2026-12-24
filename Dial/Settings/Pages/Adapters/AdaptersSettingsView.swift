@@ -120,11 +120,10 @@ struct AdaptersSettingsView: View {
                     }
                     .luminareRoundingBehavior(top: true, bottom: false)
                 } else {
-                    HStack(spacing: 0) {
+                    LuminareButtonRow {
                         LuminareSearchField("Search adapters…", text: $query)
                         refreshButton
-                            .buttonStyle(.luminareIcon)
-                            .frame(width: 36, height: 32)
+                            .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
                     }
                     .luminareRoundingBehavior(top: true, bottom: false)
                 }
@@ -143,6 +142,7 @@ struct AdaptersSettingsView: View {
                             if tab == .installed {
                                 Text("No adapters installed").font(.title3)
                                 Button("Discover Adapters") { tab = .discover }
+                                    .buttonStyle(.link)
                             } else if inventory.entries.isEmpty {
                                 Text("Adapter catalog unavailable")
                             } else {
@@ -154,7 +154,7 @@ struct AdaptersSettingsView: View {
                         Spacer()
                     }
                 }
-                .luminareRoundingBehavior(bottom: true)
+                .luminareRoundingBehavior(top: false, bottom: true)
                 .id(tab == .discover ? items.map(\.id) : nil)
                 .luminareListItemHeight(tab == .discover ? 72 : 52)
                 .luminareListFixedHeight(until: .infinity)
@@ -229,7 +229,7 @@ private struct AdapterListRow: View {
             Button { showingDetails = true } label: {
                 Image(systemSymbol: .infoCircle).foregroundStyle(.secondary).frame(width: 20, height: 28)
             }
-            .accessibilityLabel("Show adapter details")
+            .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 12)

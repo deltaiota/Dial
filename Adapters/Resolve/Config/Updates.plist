@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>d.iota.Dial.ResolveAdapter.UpdateRequest</string>
+            <key>CFBundleURLSchemes</key>
+            <array><string>dial-resolve</string></array>
+        </dict>
+    </array>
+    <key>SUFeedURL</key>
+    <string>https://github.com/deltaiota/Dial/releases/download/feeds/resolve.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>4846SnvYlge94RXC0yKRnnuZzFeSRIRuMySRRWV6a9E=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <false/>
+    <key>SUAllowsAutomaticUpdates</key>
+    <false/>
+    <key>SURequireSignedFeed</key>
+    <true/>
+    <key>SUVerifyUpdateBeforeExtraction</key>
+    <true/>
+</dict>
+</plist>

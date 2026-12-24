@@ -13,6 +13,7 @@ final class DialController {
 
     private let recognizer: DialGestureRecognizer
     private var isRunning = false
+    private var onboardingCapture: OnboardingInputCapture?
     private var wakeObserver: NSObjectProtocol?
     #if DEBUG
         private weak var debugCapture: DialInputInspectorModel?
@@ -29,12 +30,14 @@ final class DialController {
         self.recognizer = Self.makeRecognizer(router: router)
 
         recognizer.buttonChanged = { [weak self] pressed in
+            guard self?.onboardingCapture == nil else { return }
             #if DEBUG
                 if self?.debugCapture != nil { return }
             #endif
             self?.router.buttonChanged(pressed: pressed)
         }
         recognizer.menuProgress = { [weak self] fraction in
+            guard self?.onboardingCapture == nil else { return }
             #if DEBUG
                 if self?.debugCapture != nil { return }
             #endif
@@ -53,14 +56,20 @@ final class DialController {
             #if DEBUG
                 if self?.debugCapture?.isReplaying == true { return }
             #endif
+            if let capture = self?.onboardingCapture {
+                capture.receive(report)
+                return
+            }
             self?.recognizer.process(report)
             self?.router.presentation?.trackEdgeRotation(report.rotationTenths)
         }
-        device.onDisconnect = { [weak recognizer] in
-            recognizer?.cancel()
+        device.onDisconnect = { [weak self] in
+            self?.onboardingCapture?.reset()
+            self?.recognizer.cancel()
         }
         device.onInputDelay = { [weak self] in
             guard let self else { return }
+            if let onboardingCapture { onboardingCapture.reset(); return }
             #if DEBUG
                 if debugCapture != nil {
                     recognizer.cancel()
@@ -131,6 +140,20 @@ final class DialController {
             if device.useSimulator { return }
         #endif
         device.reconnect()
+    }
+
+    func beginOnboardingCapture(_ model: OnboardingModel) {
+        recognizer.cancel()
+        router.cancelTurn(preserveGauge: false)
+        onboardingCapture = OnboardingInputCapture(model: model)
+        device.setMenuActive(false)
+    }
+
+    func endOnboardingCapture() {
+        guard onboardingCapture != nil else { return }
+        onboardingCapture = nil
+        recognizer.cancel()
+        device.setMenuActive(false)
     }
 
     func stop() {

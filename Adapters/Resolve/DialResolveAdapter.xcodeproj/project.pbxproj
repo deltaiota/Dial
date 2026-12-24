@@ -7,14 +7,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		D2B8525F5954494AA88AC1C5 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D9984155749041BAA0B744A1 /* InfoPlist.xcstrings */; };
-		BB7B0E09342A4582AE67CA59 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0237FE133BBD415BAE165529 /* InfoPlist.xcstrings */; };
 		0E3B7BFD52EFA9D52D74B03E /* ResolveAdapterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 245790B090DCF6A84F55C112 /* ResolveAdapterApp.swift */; };
-		A11C0CA10BCA11A10CA11A10 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A11C0CA20BCA11A10CA11A10 /* Localizable.xcstrings */; };
+		12A46F82CCEBDEC0F78000E1 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 729D55547189321F7D5C9ADC /* Sparkle */; };
+		26265A5D8434850172333286 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E2909039B8C037C7F88E52AC /* InfoPlist.xcstrings */; };
 		2BD1C43DC26F5EFDFF900147 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3626A33491B39B275DAF2689 /* DialAdapterKit */; };
 		2C22B74EA1E6CE0D2868BF3C /* ResolveAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */; };
 		4D49A4ABE57EBBBFE861495A /* ResolveAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = ACE7B4FBB4FA70321A99CEEE /* ResolveAdapterCore */; };
+		4FB8E0BB067D55ACEB485BF9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D00597E56C1D7FE32C28F5C7 /* Localizable.xcstrings */; };
 		5D9912675D5774EED06C12CA /* ResolveAdapterExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BBC7F75D4731D727B0BF128F /* ResolveAdapterExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		633EFF5622DC10291C96F229 /* AdapterUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843E337B3FADE99D43059808 /* AdapterUpdates.swift */; };
+		6993A50B33989CD4A7087219 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 50F98FA432D6E21F9E3D28F5 /* InfoPlist.xcstrings */; };
 		89A069C0C0980BC0070BDDA8 /* ResolveAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = DC9923EC0529588FCC794BED /* ResolveAdapterCore */; };
 		B3DE9D0C07DA7B079DA5B219 /* Bridge in Resources */ = {isa = PBXBuildFile; fileRef = 8433D8F805E30366D9D6A70C /* Bridge */; };
 		BC1CF525E0C847055378EC58 /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 48FBF4894262FA2A7D04E176 /* Luminare */; };
@@ -45,17 +47,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		D9984155749041BAA0B744A1 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
-		0237FE133BBD415BAE165529 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		245790B090DCF6A84F55C112 /* ResolveAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolveAdapterApp.swift; sourceTree = "<group>"; };
-		A11C0CA20BCA11A10CA11A10 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		4854617F055A6D84E9C6D3CA /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
+		50F98FA432D6E21F9E3D28F5 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		5ADF9F93D909E1D5C5BC20FC /* ResolveAdapterCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ResolveAdapterCore; path = Packages/ResolveAdapterCore; sourceTree = SOURCE_ROOT; };
 		6EFF1AA5B70B18D4282FAACB /* Dial Resolve Adapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dial Resolve Adapter.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		8433D8F805E30366D9D6A70C /* Bridge */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Bridge; sourceTree = SOURCE_ROOT; };
+		843E337B3FADE99D43059808 /* AdapterUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterUpdates.swift; sourceTree = "<group>"; };
 		86548445E6BC5A78DFC346B5 /* ResolveAdapterExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ResolveAdapterExtension.entitlements; sourceTree = "<group>"; };
 		9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResolveAdapterExtension.swift; sourceTree = "<group>"; };
 		BBC7F75D4731D727B0BF128F /* ResolveAdapterExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = ResolveAdapterExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00597E56C1D7FE32C28F5C7 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		E2909039B8C037C7F88E52AC /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -65,6 +68,7 @@
 			files = (
 				4D49A4ABE57EBBBFE861495A /* ResolveAdapterCore in Frameworks */,
 				BC1CF525E0C847055378EC58 /* Luminare in Frameworks */,
+				12A46F82CCEBDEC0F78000E1 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -92,9 +96,9 @@
 		3AA41C6B945BEC3951106883 /* ResolveAdapterApp */ = {
 			isa = PBXGroup;
 			children = (
+				E2909039B8C037C7F88E52AC /* InfoPlist.xcstrings */,
+				D00597E56C1D7FE32C28F5C7 /* Localizable.xcstrings */,
 				245790B090DCF6A84F55C112 /* ResolveAdapterApp.swift */,
-				D9984155749041BAA0B744A1 /* InfoPlist.xcstrings */,
-				A11C0CA20BCA11A10CA11A10 /* Localizable.xcstrings */,
 			);
 			path = ResolveAdapterApp;
 			sourceTree = "<group>";
@@ -106,6 +110,7 @@
 				F79EDE8BD663559BEF4321FF /* Packages */,
 				3AA41C6B945BEC3951106883 /* ResolveAdapterApp */,
 				BCF31B9A049AEEEF5F30017D /* ResolveAdapterExtension */,
+				C35D711E6E992360213CC4E3 /* Shared */,
 				313F9619594A7082A62F471E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -113,11 +118,20 @@
 		BCF31B9A049AEEEF5F30017D /* ResolveAdapterExtension */ = {
 			isa = PBXGroup;
 			children = (
+				50F98FA432D6E21F9E3D28F5 /* InfoPlist.xcstrings */,
 				86548445E6BC5A78DFC346B5 /* ResolveAdapterExtension.entitlements */,
 				9A76658204A2FB1623E5148E /* ResolveAdapterExtension.swift */,
-				0237FE133BBD415BAE165529 /* InfoPlist.xcstrings */,
 			);
 			path = ResolveAdapterExtension;
+			sourceTree = "<group>";
+		};
+		C35D711E6E992360213CC4E3 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				843E337B3FADE99D43059808 /* AdapterUpdates.swift */,
+			);
+			name = Shared;
+			path = ../Shared;
 			sourceTree = "<group>";
 		};
 		F79EDE8BD663559BEF4321FF /* Packages */ = {
@@ -150,6 +164,7 @@
 			packageProductDependencies = (
 				ACE7B4FBB4FA70321A99CEEE /* ResolveAdapterCore */,
 				48FBF4894262FA2A7D04E176 /* Luminare */,
+				729D55547189321F7D5C9ADC /* Sparkle */,
 			);
 			productName = DialResolveAdapter;
 			productReference = 6EFF1AA5B70B18D4282FAACB /* Dial Resolve Adapter.app */;
@@ -160,7 +175,7 @@
 			buildConfigurationList = F1F0A3253D42AD70CC35EA70 /* Build configuration list for PBXNativeTarget "ResolveAdapterExtension" */;
 			buildPhases = (
 				891268F8C9BF0CA09659D3A7 /* Sources */,
-				8EDF1853714D462895C4C2F1 /* Resources */,
+				191850C70DCF34A87DDD354D /* Resources */,
 				E0F383D2BCF05F15704FAB3E /* Frameworks */,
 			);
 			buildRules = (
@@ -198,7 +213,8 @@
 			mainGroup = 67D1E71E008C96B2D1FBFE13;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B91D558F56A2159EF361EE89 /* XCRemoteSwiftPackageReference "Luminare" */,
+				D044C6F4D2D50DFCF0B5D20F /* XCRemoteSwiftPackageReference "Luminare" */,
+				EB7F1838D82445D25ABA3ED7 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				DFF62AFB4D124031DB6CDF3F /* XCLocalSwiftPackageReference "../../Packages/DialAdapterKit" */,
 				93EAD13899CEA6413C92677B /* XCLocalSwiftPackageReference "Packages/ResolveAdapterCore" */,
 			);
@@ -214,11 +230,11 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		8EDF1853714D462895C4C2F1 /* Resources */ = {
+		191850C70DCF34A87DDD354D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BB7B0E09342A4582AE67CA59 /* InfoPlist.xcstrings in Resources */,
+				6993A50B33989CD4A7087219 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -227,8 +243,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				B3DE9D0C07DA7B079DA5B219 /* Bridge in Resources */,
-				A11C0CA10BCA11A10CA11A10 /* Localizable.xcstrings in Resources */,
-				D2B8525F5954494AA88AC1C5 /* InfoPlist.xcstrings in Resources */,
+				26265A5D8434850172333286 /* InfoPlist.xcstrings in Resources */,
+				4FB8E0BB067D55ACEB485BF9 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -239,6 +255,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				633EFF5622DC10291C96F229 /* AdapterUpdates.swift in Sources */,
 				0E3B7BFD52EFA9D52D74B03E /* ResolveAdapterApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -397,6 +414,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ResolveAdapterExtension/ResolveAdapterExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
@@ -414,6 +432,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ResolveAdapterExtension/ResolveAdapterExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
@@ -433,6 +452,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Config/Updates.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -451,6 +471,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Config/Updates.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for DaVinci Resolve";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -507,12 +528,20 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		B91D558F56A2159EF361EE89 /* XCRemoteSwiftPackageReference "Luminare" */ = {
+		D044C6F4D2D50DFCF0B5D20F /* XCRemoteSwiftPackageReference "Luminare" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/KrLite/Luminare.git";
 			requirement = {
 				branch = local;
 				kind = branch;
+			};
+		};
+		EB7F1838D82445D25ABA3ED7 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.9.5;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -524,8 +553,13 @@
 		};
 		48FBF4894262FA2A7D04E176 /* Luminare */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B91D558F56A2159EF361EE89 /* XCRemoteSwiftPackageReference "Luminare" */;
+			package = D044C6F4D2D50DFCF0B5D20F /* XCRemoteSwiftPackageReference "Luminare" */;
 			productName = Luminare;
+		};
+		729D55547189321F7D5C9ADC /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EB7F1838D82445D25ABA3ED7 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 		ACE7B4FBB4FA70321A99CEEE /* ResolveAdapterCore */ = {
 			isa = XCSwiftPackageProductDependency;

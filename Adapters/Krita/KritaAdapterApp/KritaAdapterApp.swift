@@ -10,8 +10,10 @@ struct KritaAdapterApp: App {
         Window("Dial for Krita", id: "setup") {
             KritaSetupView()
                 .frame(width: 480, height: 340)
+                .onOpenURL(perform: AdapterUpdates.handle)
         }
         .windowResizability(.contentSize)
+        .commands { AdapterUpdateCommands() }
     }
 }
 

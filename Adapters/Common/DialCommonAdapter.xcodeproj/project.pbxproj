@@ -7,16 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		189FC83ECF275FC2E32EC42E /* AdapterUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = B866ED0E8DF19FB93AE7431E /* AdapterUpdates.swift */; };
 		33146092972993394599881F /* SFSafeSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = 6D6F039CC81FCC06415B0ABB /* SFSafeSymbols */; };
 		36470939348FAA761688C45A /* CommonAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = 834D134735A3061A7CA3A797 /* CommonAdapterCore */; };
 		4331793FBA2D6265535D6805 /* CommonAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = 877D64B112588A7301D2191F /* CommonAdapterCore */; };
+		5E08EDA57DE9C331605D925E /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 3DC9790066E20BDED0368ED5 /* Sparkle */; };
 		68CC30F318773FC7EB0B6E21 /* CommonAdapterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9B809B57B55EA864204960B /* CommonAdapterApp.swift */; };
 		6E6CBD1B7A98946E9109EC70 /* CommonAdapterExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = BB5C2B0553A901C6F6D7D511 /* CommonAdapterExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8782276DFE88614779B40F5D /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F3A117F33432986C81BFC2D2 /* InfoPlist.xcstrings */; };
+		8872A1923CE191AA6DF33B19 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 17CAA891C6BCBD58E0C22EBA /* InfoPlist.xcstrings */; };
 		8E3C73E49218077DC482AA8A /* CommonAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */; };
 		B38E2CFD7DA16372E69D084A /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 976504191D569BB164070996 /* DialAdapterKit */; };
 		EDC226B084E9B25D9462DEE0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */; };
-		11AA00000000000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 22BB00000000000000000001 /* InfoPlist.xcstrings */; };
-		11AA00000000000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 22BB00000000000000000002 /* InfoPlist.xcstrings */; };
 		FBC9F1A71C07C8D3D8018764 /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8FB6B4B175C6EEB03F1F1A15 /* DialAdapterKit */; };
 /* End PBXBuildFile section */
 
@@ -45,15 +47,17 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		02E98C13E2CD679EC366EE7A /* CommonAdapterApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CommonAdapterApp.entitlements; sourceTree = "<group>"; };
 		165E42C0B5772B2309C34973 /* CommonAdapterCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CommonAdapterCore; path = Packages/CommonAdapterCore; sourceTree = SOURCE_ROOT; };
+		17CAA891C6BCBD58E0C22EBA /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		1D5EF4D3A22B94CB44E1AD81 /* The Phonebook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "The Phonebook.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommonAdapterExtension.swift; sourceTree = "<group>"; };
 		65C06BFB6846158D437811BB /* CommonAdapterExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CommonAdapterExtension.entitlements; sourceTree = "<group>"; };
+		B866ED0E8DF19FB93AE7431E /* AdapterUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterUpdates.swift; sourceTree = "<group>"; };
 		BB5C2B0553A901C6F6D7D511 /* CommonAdapterExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = CommonAdapterExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C71621F06999B3377E800441 /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
 		E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		22BB00000000000000000001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
-		22BB00000000000000000002 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		F3A117F33432986C81BFC2D2 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		F9B809B57B55EA864204960B /* CommonAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommonAdapterApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -65,6 +69,7 @@
 				4331793FBA2D6265535D6805 /* CommonAdapterCore in Frameworks */,
 				FBC9F1A71C07C8D3D8018764 /* DialAdapterKit in Frameworks */,
 				33146092972993394599881F /* SFSafeSymbols in Frameworks */,
+				5E08EDA57DE9C331605D925E /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -86,6 +91,7 @@
 				C319A83B882BCDC18DF1D1CD /* CommonAdapterApp */,
 				330D7EF1F6BCCA79E8B4D68A /* CommonAdapterExtension */,
 				C5253B1BF5CF768C24107BE0 /* Packages */,
+				349291CC5F20018DACB824C9 /* Shared */,
 				DD90CA7BD9436FA0B2998C7C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -95,16 +101,26 @@
 			children = (
 				65C06BFB6846158D437811BB /* CommonAdapterExtension.entitlements */,
 				349207501301BC3C4C4CED6B /* CommonAdapterExtension.swift */,
-				22BB00000000000000000002 /* InfoPlist.xcstrings */,
+				F3A117F33432986C81BFC2D2 /* InfoPlist.xcstrings */,
 			);
 			path = CommonAdapterExtension;
+			sourceTree = "<group>";
+		};
+		349291CC5F20018DACB824C9 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B866ED0E8DF19FB93AE7431E /* AdapterUpdates.swift */,
+			);
+			name = Shared;
+			path = ../Shared;
 			sourceTree = "<group>";
 		};
 		C319A83B882BCDC18DF1D1CD /* CommonAdapterApp */ = {
 			isa = PBXGroup;
 			children = (
+				02E98C13E2CD679EC366EE7A /* CommonAdapterApp.entitlements */,
 				F9B809B57B55EA864204960B /* CommonAdapterApp.swift */,
-				22BB00000000000000000001 /* InfoPlist.xcstrings */,
+				17CAA891C6BCBD58E0C22EBA /* InfoPlist.xcstrings */,
 				E7587AE8B82558E681F9FEDA /* Localizable.xcstrings */,
 			);
 			path = CommonAdapterApp;
@@ -136,7 +152,7 @@
 			buildConfigurationList = 9BD19CEF9E0A6C10709A28C3 /* Build configuration list for PBXNativeTarget "CommonAdapterExtension" */;
 			buildPhases = (
 				215B3B80DA136A8DAF061400 /* Sources */,
-				33CC00000000000000000001 /* Resources */,
+				936E2E36EF008733124A813B /* Resources */,
 				CF07BB71DCBBDFFB2C855C83 /* Frameworks */,
 			);
 			buildRules = (
@@ -171,6 +187,7 @@
 				877D64B112588A7301D2191F /* CommonAdapterCore */,
 				8FB6B4B175C6EEB03F1F1A15 /* DialAdapterKit */,
 				6D6F039CC81FCC06415B0ABB /* SFSafeSymbols */,
+				3DC9790066E20BDED0368ED5 /* Sparkle */,
 			);
 			productName = DialCommonAdapter;
 			productReference = 1D5EF4D3A22B94CB44E1AD81 /* The Phonebook.app */;
@@ -199,6 +216,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				1DB91D881BA3FA1CAD34520F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */,
+				132641BB3FFF3A937D87CFFF /* XCRemoteSwiftPackageReference "Sparkle" */,
 				91FD1F5BFB8C3C5BB16D7088 /* XCLocalSwiftPackageReference "Packages/CommonAdapterCore" */,
 				6CCAE28D4FB81E30DBEC43ED /* XCLocalSwiftPackageReference "../../Packages/DialAdapterKit" */,
 			);
@@ -214,20 +232,20 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		33CC00000000000000000001 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				11AA00000000000000000002 /* InfoPlist.xcstrings in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		6CA0331572531DA1E18C4F3D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				11AA00000000000000000001 /* InfoPlist.xcstrings in Resources */,
+				8872A1923CE191AA6DF33B19 /* InfoPlist.xcstrings in Resources */,
 				EDC226B084E9B25D9462DEE0 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		936E2E36EF008733124A813B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8782276DFE88614779B40F5D /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -246,6 +264,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				189FC83ECF275FC2E32EC42E /* AdapterUpdates.swift in Sources */,
 				68CC30F318773FC7EB0B6E21 /* CommonAdapterApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -335,6 +354,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = CommonAdapterExtension/CommonAdapterExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -351,9 +371,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = CommonAdapterApp/CommonAdapterApp.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Config/Updates.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -369,9 +391,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = CommonAdapterApp/CommonAdapterApp.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Config/Updates.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -387,6 +411,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = CommonAdapterExtension/CommonAdapterExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -506,6 +531,14 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		132641BB3FFF3A937D87CFFF /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.9.5;
+			};
+		};
 		1DB91D881BA3FA1CAD34520F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/SFSafeSymbols/SFSafeSymbols";
@@ -517,6 +550,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		3DC9790066E20BDED0368ED5 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 132641BB3FFF3A937D87CFFF /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
 		6D6F039CC81FCC06415B0ABB /* SFSafeSymbols */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1DB91D881BA3FA1CAD34520F /* XCRemoteSwiftPackageReference "SFSafeSymbols" */;

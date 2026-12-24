@@ -22,6 +22,9 @@ packages:
   Luminare:
     url: https://github.com/KrLite/Luminare.git
     branch: local
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.9.5
 targets:
   DialResolveAdapter:
     type: application
@@ -29,12 +32,14 @@ targets:
     platform: macOS
     sources:
       - ResolveAdapterApp
+      - ../Shared/AdapterUpdates.swift
       - path: Bridge
         type: folder
         buildPhase: resources
     settings:
       base:
         ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: Config/Updates.plist
         INFOPLIST_KEY_CFBundleDisplayName: Dial for DaVinci Resolve
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.ResolveAdapter
         PRODUCT_NAME: Dial Resolve Adapter
@@ -42,6 +47,7 @@ targets:
     dependencies:
       - package: ResolveAdapterCore
       - package: Luminare
+      - package: Sparkle
       - target: ResolveAdapterExtension
         embed: true
   ResolveAdapterExtension:
@@ -54,6 +60,7 @@ targets:
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
         INFOPLIST_KEY_CFBundleDisplayName: Dial for DaVinci Resolve
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.ResolveAdapter.Extension
+        ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
     dependencies:
       - package: DialAdapterKit

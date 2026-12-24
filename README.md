@@ -8,6 +8,10 @@ Dial supports English and Simplified Chinese. To override your system language, 
 
 In release builds, use **About → Check for Updates…** to check for signed updates. Dial does not check at login. Debug builds and builds without a published feed open [GitHub Releases](https://github.com/deltaiota/Dial/releases).
 
+On first launch, turn to choose a setting and press to change it. Press again to finish adjusting sensitivity. Select **Start Using Dial** to return to normal input. Without a dial, use the arrow keys and Return. Reopen setup from **General → Open Setup…**.
+
+For adapter updates, select an installed adapter and choose **Check for Updates…**. Each adapter checks its own feed and asks before installing.
+
 ## Run from Source
 
 Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) for the host and optional adapters. Choose the **Dial** scheme, select **My Mac** and run. The host works without any adapters.

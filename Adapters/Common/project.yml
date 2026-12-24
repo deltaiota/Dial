@@ -23,16 +23,23 @@ packages:
   SFSafeSymbols:
     url: https://github.com/SFSafeSymbols/SFSafeSymbols
     from: 7.0.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.9.5
 targets:
   DialCommonAdapter:
     type: application
     productName: The Phonebook
     platform: macOS
-    sources: [CommonAdapterApp]
+    sources:
+      - CommonAdapterApp
+      - ../Shared/AdapterUpdates.swift
     settings:
       base:
+        CODE_SIGN_ENTITLEMENTS: CommonAdapterApp/CommonAdapterApp.entitlements
         ENABLE_APP_SANDBOX: YES
         ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: Config/Updates.plist
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.CommonAdapter
         PRODUCT_NAME: The Phonebook
         PRODUCT_MODULE_NAME: DialCommonAdapter
@@ -40,6 +47,7 @@ targets:
       - package: CommonAdapterCore
       - package: DialAdapterKit
       - package: SFSafeSymbols
+      - package: Sparkle
       - target: CommonAdapterExtension
         embed: true
   CommonAdapterExtension:
@@ -51,6 +59,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: CommonAdapterExtension/CommonAdapterExtension.entitlements
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.CommonAdapter.Extension
+        ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
     dependencies:
       - package: DialAdapterKit

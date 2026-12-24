@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Check for Updates…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新…"
+          }
+        }
+      }
+    },
+
     "In Dial, enable The Phonebook under Adapters → Manage Adapters, then add the actions you want under Actions." : {
       "localizations" : {
         "zh-Hans" : {

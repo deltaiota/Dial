@@ -1,0 +1,180 @@
+name: Release product
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+      dry_run:
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      APPLE_DEVELOPER_ID_CERTIFICATE_BASE64:
+        required: false
+      APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_NOTARY_KEY_ID:
+        required: false
+      APPLE_NOTARY_ISSUER_ID:
+        required: false
+      APPLE_NOTARY_PRIVATE_KEY_BASE64:
+        required: false
+      SPARKLE_PRIVATE_ED_KEY:
+        required: false
+      SPARKLE_PUBLIC_ED_KEY:
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    concurrency:
+      group: dial-release-publishing
+      cancel-in-progress: false
+    env:
+      PRODUCT: ${{ inputs.product }}
+      VERSION: ${{ inputs.version }}
+      TAG: ${{ inputs.tag }}
+      OUTPUT_DIR: ${{ github.workspace }}/release-output
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.dry_run && github.sha || inputs.tag }}
+          fetch-depth: 0
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Verify release plan and tooling
+        run: |
+          set -euo pipefail
+          python3 Scripts/release/release.py plan --tag "$TAG" > release-plan.json
+          python3 Scripts/release/release.py plan --product "$PRODUCT" --version "$VERSION" > expected-plan.json
+          cmp release-plan.json expected-plan.json
+          python3 -m unittest discover -s Scripts/release/tests -p 'test_*.py'
+          python3 Scripts/release/release.py verify-config
+          Scripts/release/build-product.sh "$PRODUCT" "$VERSION" "$OUTPUT_DIR" --dry-run
+
+      - name: Prepare catalog metadata artifact
+        run: |
+          python3 Scripts/release/release.py catalog \
+            --product "$PRODUCT" --version "$VERSION" --output release-output/catalog-update.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.product }}-${{ inputs.version }}-release-plan
+          path: |
+            release-plan.json
+            release-output/catalog-update.json
+          if-no-files-found: error
+
+      - name: Import Developer ID and notarization credentials
+        if: ${{ !inputs.dry_run }}
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.APPLE_NOTARY_PRIVATE_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          : "${CERTIFICATE:?missing APPLE_DEVELOPER_ID_CERTIFICATE_BASE64}"
+          : "${CERTIFICATE_PASSWORD:?missing APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD}"
+          : "${NOTARY_KEY:?missing APPLE_NOTARY_PRIVATE_KEY_BASE64}"
+          : "${NOTARY_KEY_ID:?missing APPLE_NOTARY_KEY_ID}"
+          : "${NOTARY_ISSUER_ID:?missing APPLE_NOTARY_ISSUER_ID}"
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password=$(uuidgen)
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          printf '%s' "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          security default-keychain -d user -s "$keychain"
+          xcrun notarytool store-credentials DialRelease --key "$RUNNER_TEMP/notary.p8" \
+            --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --keychain "$keychain"
+
+      - name: Verify Sparkle public key
+        if: ${{ !inputs.dry_run }}
+        env:
+          SPARKLE_PUBLIC_ED_KEY: ${{ secrets.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          python3 Scripts/release/release.py verify-public-key \
+            Config/Updates.plist \
+            Adapters/Common/Config/Updates.plist \
+            Adapters/Krita/Config/Updates.plist \
+            Adapters/Resolve/Config/Updates.plist
+
+      - name: Build, sign, notarize, and staple
+        if: ${{ !inputs.dry_run }}
+        run: Scripts/release/build-product.sh "$PRODUCT" "$VERSION" "$OUTPUT_DIR"
+
+      - name: Generate signed Sparkle appcast
+        if: ${{ !inputs.dry_run }}
+        env:
+          SPARKLE_PRIVATE_ED_KEY: ${{ secrets.SPARKLE_PRIVATE_ED_KEY }}
+        run: |
+          set -euo pipefail
+          sparkle="$OUTPUT_DIR/DerivedData/SourcePackages/artifacts/sparkle/Sparkle"
+          filename=$(python3 -c 'import json; print(json.load(open("release-plan.json"))["filename"])')
+          Scripts/release/make-appcast.sh "$PRODUCT" "$VERSION" "$OUTPUT_DIR/$filename" "$sparkle/bin/generate_appcast"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.dry_run }}
+        with:
+          name: ${{ inputs.product }}-${{ inputs.version }}-signed-release
+          path: |
+            release-output/*.zip
+            release-output/*.xml
+            release-output/catalog-update.json
+          if-no-files-found: error
+
+      - name: Publish stable GitHub release and feed
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          filename=$(python3 -c 'import json; print(json.load(open("release-plan.json"))["filename"])')
+          feed_asset=$(python3 -c 'import json; print(json.load(open("release-plan.json"))["feed_asset"])')
+          is_main=$(python3 -c 'import json; print(str(json.load(open("release-plan.json"))["is_main"]).lower())')
+          if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing release $TAG" >&2
+            exit 1
+          fi
+          latest=false
+          [[ $is_main == true ]] && latest=true
+          gh release create "$TAG" "$OUTPUT_DIR/$filename" "$OUTPUT_DIR/catalog-update.json" "$OUTPUT_DIR/$feed_asset" \
+            --repo "$REPOSITORY" --verify-tag --generate-notes --prerelease=false \
+            --latest="$latest" --title "$TAG"
+          test "$(gh api "repos/$REPOSITORY/releases/tags/$TAG" --jq '.draft or .prerelease')" = false
+          if [[ $is_main == true ]]; then
+            test "$(gh api "repos/$REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"
+          else
+            if ! gh release view feeds --repo "$REPOSITORY" >/dev/null 2>&1; then
+              gh release create feeds --repo "$REPOSITORY" --target "$GITHUB_SHA" \
+                --title "Signed adapter update feeds" --prerelease=false \
+                --notes "Stable signed Sparkle feeds for Dial adapters." --latest=false
+            fi
+            gh release edit feeds --repo "$REPOSITORY" --draft=false --prerelease=false --latest=false
+            test "$(gh api "repos/$REPOSITORY/releases/tags/feeds" --jq '.draft or .prerelease')" = false
+            gh release upload feeds "$OUTPUT_DIR/$feed_asset" --repo "$REPOSITORY" --clobber
+            latest_tag=$(gh api "repos/$REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true)
+            test "$latest_tag" != "$TAG"
+            test "$latest_tag" != feeds
+          fi

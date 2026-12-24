@@ -10,8 +10,10 @@ struct ResolveAdapterApp: App {
             ResolveSetup()
                 .frame(width: 468)
                 .fixedSize(horizontal: false, vertical: true)
+                .onOpenURL(perform: AdapterUpdates.handle)
         }
         .windowResizability(.contentSize)
+        .commands { AdapterUpdateCommands() }
     }
 }
 

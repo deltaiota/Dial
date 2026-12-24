@@ -48,6 +48,15 @@ struct GeneralSettingsView: View {
                 AccessibilityPermissionView()
                     .luminareRoundingBehavior(top: true, bottom: true)
             }
+
+            LuminareSection("Setup") {
+                LuminareButtonRow {
+                    Button("Open Setup…") {
+                        OnboardingWindowManager.shared.show()
+                    }
+                }
+                .luminareRoundingBehavior(top: true, bottom: true)
+            }
         }
     }
 }

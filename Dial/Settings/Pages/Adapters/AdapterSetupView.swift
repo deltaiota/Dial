@@ -31,6 +31,7 @@ struct AdapterSetupView: View {
                     LuminareSection {
                         if let url = entry.downloadURL {
                             Link("Download", destination: url)
+                                .luminareRoundingBehavior(top: true, bottom: false)
                         }
                         Button { choosingFile = true } label: {
                             if isInstalling {
@@ -40,6 +41,7 @@ struct AdapterSetupView: View {
                             }
                         }
                         .disabled(isInstalling)
+                        .luminareRoundingBehavior(top: entry.downloadURL == nil, bottom: true)
                     }
                     if let failure { errorText(failure).foregroundStyle(.red) }
                 }
@@ -47,6 +49,7 @@ struct AdapterSetupView: View {
                 if item.updateAvailable, let url = entry.downloadURL, let release = entry.release {
                     LuminareSection {
                         Link("Download Version \(release.version)", destination: url)
+                            .luminareRoundingBehavior(top: true, bottom: true)
                     }
                 }
                 if item.client == nil {
@@ -76,6 +79,11 @@ struct AdapterSetupView: View {
                                 }
                             }
                         }
+                        .luminareRoundingBehavior(top: true, bottom: false)
+                        Button("Check for Updates…") {
+                            checkForUpdates(in: container)
+                        }
+                        .luminareRoundingBehavior(top: false, bottom: true)
                     }
                     if openFailed { Text("Couldn’t open the adapter app.").foregroundStyle(.red) }
                 }
@@ -92,6 +100,24 @@ struct AdapterSetupView: View {
         .fileDialogDefaultDirectory(FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first)
         .fileDialogMessage(Text("Choose \(entry.id.containerName).app to install in ~/Applications."))
         .fileDialogConfirmationLabel(Text("Install"))
+    }
+
+    private func checkForUpdates(in container: AdapterContainer) {
+        guard let request = updateRequest else {
+            openFailed = true
+            return
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.open(
+            [request], withApplicationAt: container.url, configuration: configuration
+        ) { _, error in
+            Task { @MainActor in openFailed = error != nil }
+        }
+    }
+
+    private var updateRequest: URL? {
+        URL(string: "dial-\(entry.id.slug)://check-for-updates")
     }
 
     private func install(_ url: URL) async {

@@ -100,6 +100,10 @@ A changing readout should not move its subtitle or grow and shrink with each tur
 
 Onboarding should use the actual permission and setup tasks as temporary menu items, not demonstration tools. Turning previews each task in the HUD; confirmation opens the corresponding system prompt or setting, and returning rechecks actual authorization. The final one-shot “Get Started” command exits onboarding without changing the user's tool history. Keep skip and non-hardware controls available. Do not dispatch ordinary actions during setup.
 
+Setup captures reports before gesture recognition. Use integer tenths for navigation and fine sensitivity edits, cancel pending presses on disconnect or delayed input, and never persist setup actions. Login launches and existing users bypass automatic setup.
+
+The four products share one workspace lock and signing team, not a latest-release pointer. Only Dial publishes to latest. Each adapter handles its own explicit update request and signed feed. Release build numbers offset the marketing major by two so a 0.x release upgrades development build 1.
+
 ## Adapter Catalog
 
 `Dial/Resources/AdapterCatalog.json` ships offline and can be refreshed explicitly from the same path on `main`. Publish an adapter release with `--latest=false`, then add `"release": {"version": "0.1.0", "asset": "Phonebook.zip"}` using its actual version and ZIP filename. Tags are `phonebook-v…`, `krita-v…`, or `resolve-v…`. Omit `release` until an artifact exists. Only matching protocols and supported macOS versions may be recommended. The catalog cannot supply arbitrary download hosts or install paths. The in-app installer accepts only same-team signed official containers and their extensions; external adapters remain discoverable through ExtensionKit.

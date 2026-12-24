@@ -7,15 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		075A2DAA6697749382C98101 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075A2DAA6697749382C98201 /* Localizable.xcstrings */; };
-		075A2DAA6697749382C98102 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075A2DAA6697749382C98202 /* InfoPlist.xcstrings */; };
-		075A2DAA6697749382C98103 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 075A2DAA6697749382C98203 /* InfoPlist.xcstrings */; };
+		0603AD5C5A91482E1AE2D57D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5356E68812686911B80456A4 /* Localizable.xcstrings */; };
 		2961AB73076F654EA6E85944 /* KritaAdapterExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAB42BC5B2B4E129B49BB5D7 /* KritaAdapterExtension.swift */; };
+		2D4898A61D65F3193ECB5580 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3888E8D996D19B199FAD3E97 /* InfoPlist.xcstrings */; };
+		36428546B348C982C8F1F136 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FF35722E6994093DC5647895 /* InfoPlist.xcstrings */; };
+		55D4C07F66AB58C6C6DA9320 /* AdapterUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = F253A8E8D5159BA542FDC709 /* AdapterUpdates.swift */; };
 		585AE21EA45F14055FC85B0B /* KritaAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = AE886163DA67DC7FDD56CD92 /* KritaAdapterCore */; };
 		5F74A32058F856C7F2382D5D /* DialAdapterKit in Frameworks */ = {isa = PBXBuildFile; productRef = E05B2CB38D69D7F300542CF4 /* DialAdapterKit */; };
 		73CCDAD9D8D8C4651EFFADDD /* KritaAdapterExtension.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 6513A6D4332B620A348B119C /* KritaAdapterExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8EB59442C79A60B87802BDC0 /* Luminare in Frameworks */ = {isa = PBXBuildFile; productRef = 9EEBC45D0CFA5152EF03A206 /* Luminare */; };
 		90169E368A3ACDDD4924891D /* KritaAdapterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14398EBC469DAFCC10888581 /* KritaAdapterApp.swift */; };
+		A0C0246993AA28033873FBA5 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = F523777E9E06D62F70688A89 /* Sparkle */; };
 		F73BD3C4612CB030A23D8989 /* KritaAdapterCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9EE017A0F457942E2401E5E5 /* KritaAdapterCore */; };
 /* End PBXBuildFile section */
 
@@ -44,16 +46,17 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		075A2DAA6697749382C98201 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		075A2DAA6697749382C98202 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
-		075A2DAA6697749382C98203 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		14398EBC469DAFCC10888581 /* KritaAdapterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KritaAdapterApp.swift; sourceTree = "<group>"; };
 		1BDA4ADC35E61650D9C6C85F /* KritaAdapterExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KritaAdapterExtension.entitlements; sourceTree = "<group>"; };
 		25082C4AF20E6D4A03C4A932 /* Dial Krita Adapter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Dial Krita Adapter.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		37409FEA4148BF3BDDDC7112 /* DialAdapterKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DialAdapterKit; path = ../../Packages/DialAdapterKit; sourceTree = SOURCE_ROOT; };
+		3888E8D996D19B199FAD3E97 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		5356E68812686911B80456A4 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		6513A6D4332B620A348B119C /* KritaAdapterExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = KritaAdapterExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F253A8E8D5159BA542FDC709 /* AdapterUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterUpdates.swift; sourceTree = "<group>"; };
 		F5B31F6D7C721E687A1DC8F6 /* KritaAdapterCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KritaAdapterCore; path = Packages/KritaAdapterCore; sourceTree = SOURCE_ROOT; };
 		FAB42BC5B2B4E129B49BB5D7 /* KritaAdapterExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KritaAdapterExtension.swift; sourceTree = "<group>"; };
+		FF35722E6994093DC5647895 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -63,6 +66,7 @@
 			files = (
 				585AE21EA45F14055FC85B0B /* KritaAdapterCore in Frameworks */,
 				8EB59442C79A60B87802BDC0 /* Luminare in Frameworks */,
+				A0C0246993AA28033873FBA5 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,12 +82,22 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2467C34A8A26BB6BA34CFFC1 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				F253A8E8D5159BA542FDC709 /* AdapterUpdates.swift */,
+			);
+			name = Shared;
+			path = ../Shared;
+			sourceTree = "<group>";
+		};
 		7826B2A8F25AB1DAFFFCCDB7 = {
 			isa = PBXGroup;
 			children = (
 				D426B1D49CC96D5F8CBD4315 /* KritaAdapterApp */,
 				9A2D860528A4B8AB4D7E601F /* KritaAdapterExtension */,
 				C37EB515E69B6C7451B8E2D9 /* Packages */,
+				2467C34A8A26BB6BA34CFFC1 /* Shared */,
 				E7CF1241A51E115839E0E289 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -91,8 +105,8 @@
 		9A2D860528A4B8AB4D7E601F /* KritaAdapterExtension */ = {
 			isa = PBXGroup;
 			children = (
+				3888E8D996D19B199FAD3E97 /* InfoPlist.xcstrings */,
 				1BDA4ADC35E61650D9C6C85F /* KritaAdapterExtension.entitlements */,
-				075A2DAA6697749382C98203 /* InfoPlist.xcstrings */,
 				FAB42BC5B2B4E129B49BB5D7 /* KritaAdapterExtension.swift */,
 			);
 			path = KritaAdapterExtension;
@@ -110,9 +124,9 @@
 		D426B1D49CC96D5F8CBD4315 /* KritaAdapterApp */ = {
 			isa = PBXGroup;
 			children = (
-				075A2DAA6697749382C98202 /* InfoPlist.xcstrings */,
+				FF35722E6994093DC5647895 /* InfoPlist.xcstrings */,
 				14398EBC469DAFCC10888581 /* KritaAdapterApp.swift */,
-				075A2DAA6697749382C98201 /* Localizable.xcstrings */,
+				5356E68812686911B80456A4 /* Localizable.xcstrings */,
 			);
 			path = KritaAdapterApp;
 			sourceTree = "<group>";
@@ -134,8 +148,8 @@
 			buildConfigurationList = C56B5A5343190472ECBF22EB /* Build configuration list for PBXNativeTarget "DialKritaAdapter" */;
 			buildPhases = (
 				A116703521CF523BC14EA95C /* Sources */,
+				C7404B741E50710222AF0A1D /* Resources */,
 				321618695841E6A97E8E8782 /* Frameworks */,
-				075A2DAA6697749382C98301 /* Resources */,
 				BD871F2AE3B9FAE5F23B4D06 /* Embed ExtensionKit Extensions */,
 				25F35328151C766031E6B9A5 /* Package Dial Bridge */,
 			);
@@ -148,6 +162,7 @@
 			packageProductDependencies = (
 				AE886163DA67DC7FDD56CD92 /* KritaAdapterCore */,
 				9EEBC45D0CFA5152EF03A206 /* Luminare */,
+				F523777E9E06D62F70688A89 /* Sparkle */,
 			);
 			productName = DialKritaAdapter;
 			productReference = 25082C4AF20E6D4A03C4A932 /* Dial Krita Adapter.app */;
@@ -158,8 +173,8 @@
 			buildConfigurationList = 441B13BD0C8B648FA29E2A74 /* Build configuration list for PBXNativeTarget "KritaAdapterExtension" */;
 			buildPhases = (
 				D00F278287A9191BE320BD0A /* Sources */,
+				7B8E57C689587FBACA895196 /* Resources */,
 				A78697C64556CBDA1999E314 /* Frameworks */,
-				075A2DAA6697749382C98302 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -196,7 +211,8 @@
 			mainGroup = 7826B2A8F25AB1DAFFFCCDB7;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				D61D6A2D3B8789520FCD767A /* XCRemoteSwiftPackageReference "Luminare" */,
+				A043850400E6F9F25906899D /* XCRemoteSwiftPackageReference "Luminare" */,
+				8386A0017C3E6D8BABFF9870 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				ED575E39D6B8F23FC7449398 /* XCLocalSwiftPackageReference "../../Packages/DialAdapterKit" */,
 				20C2568F345DD31534A16D99 /* XCLocalSwiftPackageReference "Packages/KritaAdapterCore" */,
 			);
@@ -212,20 +228,20 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		075A2DAA6697749382C98301 /* Resources */ = {
+		7B8E57C689587FBACA895196 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				075A2DAA6697749382C98101 /* Localizable.xcstrings in Resources */,
-				075A2DAA6697749382C98102 /* InfoPlist.xcstrings in Resources */,
+				2D4898A61D65F3193ECB5580 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		075A2DAA6697749382C98302 /* Resources */ = {
+		C7404B741E50710222AF0A1D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				075A2DAA6697749382C98103 /* InfoPlist.xcstrings in Resources */,
+				36428546B348C982C8F1F136 /* InfoPlist.xcstrings in Resources */,
+				0603AD5C5A91482E1AE2D57D /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -266,6 +282,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				55D4C07F66AB58C6C6DA9320 /* AdapterUpdates.swift in Sources */,
 				90169E368A3ACDDD4924891D /* KritaAdapterApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -357,6 +374,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Config/Updates.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -373,6 +391,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KritaAdapterExtension/KritaAdapterExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
@@ -390,6 +409,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = KritaAdapterExtension/KritaAdapterExtension.entitlements;
+				ENABLE_HARDENED_RUNTIME = YES;
 				COMBINE_HIDPI_IMAGES = YES;
 				EX_ENABLE_EXTENSION_POINT_GENERATION = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
@@ -478,6 +498,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Config/Updates.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Dial for Krita";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -534,7 +555,15 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		D61D6A2D3B8789520FCD767A /* XCRemoteSwiftPackageReference "Luminare" */ = {
+		8386A0017C3E6D8BABFF9870 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.9.5;
+			};
+		};
+		A043850400E6F9F25906899D /* XCRemoteSwiftPackageReference "Luminare" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/KrLite/Luminare.git";
 			requirement = {
@@ -551,7 +580,7 @@
 		};
 		9EEBC45D0CFA5152EF03A206 /* Luminare */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = D61D6A2D3B8789520FCD767A /* XCRemoteSwiftPackageReference "Luminare" */;
+			package = A043850400E6F9F25906899D /* XCRemoteSwiftPackageReference "Luminare" */;
 			productName = Luminare;
 		};
 		AE886163DA67DC7FDD56CD92 /* KritaAdapterCore */ = {
@@ -561,6 +590,11 @@
 		E05B2CB38D69D7F300542CF4 /* DialAdapterKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DialAdapterKit;
+		};
+		F523777E9E06D62F70688A89 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8386A0017C3E6D8BABFF9870 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

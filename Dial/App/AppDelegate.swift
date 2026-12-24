@@ -73,6 +73,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 SurfaceDialDevice.shared.useSimulator = true
             }
         #endif
+        let setup = OnboardingWindowManager.shared
+        let needsSetup = !atLogin && setup.needsSetup()
         DialController.shared.start()
         DialMenuController.shared.start()
         AdapterRegistry.shared.didUpdate = {
@@ -84,8 +86,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DialInputInspectorController.shared.show()
                 return
             }
+            if CommandLine.arguments.contains("--dial-onboarding") {
+                OnboardingWindowManager.shared.show()
+                return
+            }
         #endif
-        if !atLogin {
+        if needsSetup {
+            setup.show()
+        } else if !atLogin {
             SettingsWindowManager.shared.show()
         }
     }
@@ -98,7 +106,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return true
             }
         #endif
-        SettingsWindowManager.shared.show()
+        if OnboardingWindowManager.shared.isPresented {
+            OnboardingWindowManager.shared.show()
+        } else {
+            SettingsWindowManager.shared.show()
+        }
         return true
     }
 

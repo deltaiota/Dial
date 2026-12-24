@@ -23,15 +23,21 @@ packages:
   Luminare:
     url: https://github.com/KrLite/Luminare.git
     branch: local
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.9.5
 targets:
   DialKritaAdapter:
     type: application
     productName: Dial Krita Adapter
     platform: macOS
-    sources: [KritaAdapterApp]
+    sources:
+      - KritaAdapterApp
+      - ../Shared/AdapterUpdates.swift
     settings:
       base:
         ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: Config/Updates.plist
         INFOPLIST_KEY_CFBundleDisplayName: Dial for Krita
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.KritaAdapter
         PRODUCT_NAME: Dial Krita Adapter
@@ -39,6 +45,7 @@ targets:
     dependencies:
       - package: KritaAdapterCore
       - package: Luminare
+      - package: Sparkle
       - target: KritaAdapterExtension
         embed: true
     postBuildScripts:
@@ -72,6 +79,7 @@ targets:
         EX_ENABLE_EXTENSION_POINT_GENERATION: YES
         INFOPLIST_KEY_CFBundleDisplayName: Dial for Krita
         PRODUCT_BUNDLE_IDENTIFIER: d.iota.Dial.KritaAdapter.Extension
+        ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
     dependencies:
       - package: DialAdapterKit

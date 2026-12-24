@@ -4,7 +4,9 @@ See the [README](README.md) for setup and controls.
 
 ## Distribution
 
-About links to [Dial releases](https://github.com/deltaiota/Dial/releases) until a signed update channel is ready. Only Release merges `Config/Updates.plist`. After verifying a signed `appcast.xml` on the latest Dial release and its signed archive, add Dial’s own `SUPublicEDKey` and `SUFeedURL` (`https://github.com/deltaiota/Dial/releases/latest/download/appcast.xml`) there. Increase the build number with each release. Sparkle requires a signed feed and verifies downloads before extraction. Start it on a manual check, never at login. The signing private key stays outside the repository.
+Only Release merges `Config/Updates.plist`, which pins Dial’s `SPARKLE_PUBLIC_ED_KEY` and the latest stable GitHub release’s `appcast.xml`. Start Sparkle on a manual check, never at login. Debug builds and missing feeds (HTTP 404) open [Dial releases](https://github.com/deltaiota/Dial/releases); Sparkle handles other errors and verifies the feed and archive before extraction.
+
+Increment `CURRENT_PROJECT_VERSION` on every release. Use Sparkle’s `generate_appcast` with Dial’s signing key and a tag-specific `--download-url-prefix` for the final archive. Attach both the signed `appcast.xml` and the unchanged archive to the same stable release. Never commit the private key or edit the feed after signing.
 
 ## One Process Owns the Dial
 

@@ -5,6 +5,7 @@ import SwiftUI
 
 struct AboutSettingsView: View {
     @State private var model = AboutSettingsModel()
+    @State private var checkingForUpdates = false
 
     @Environment(\.luminareAnimation) private var animation
     @Environment(\.openURL) private var openURL
@@ -73,8 +74,13 @@ struct AboutSettingsView: View {
         LuminareSection {
             LuminareButtonRow {
                 Button(model.updateButtonTitle) {
-                    DialUpdates.checkForUpdates { openURL($0) }
+                    checkingForUpdates = true
+                    Task {
+                        await DialUpdates.checkForUpdates { openURL($0) }
+                        checkingForUpdates = false
+                    }
                 }
+                .disabled(checkingForUpdates)
             }
             .luminareRoundingBehavior(top: true, bottom: true)
         }

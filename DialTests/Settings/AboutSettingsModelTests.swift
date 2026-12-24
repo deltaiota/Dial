@@ -4,11 +4,13 @@ import Testing
 
 @MainActor
 struct AboutSettingsModelTests {
-    @Test func missingConfigurationOpensDialReleasesWithoutStartingAnUpdater() {
-        var opened: [URL] = []
-        DialUpdates.checkForUpdates { opened.append($0) }
-        #expect(opened.map(\.absoluteString) == ["https://github.com/deltaiota/Dial/releases"])
-    }
+    #if DEBUG
+        @Test func debugBuildOpensDialReleasesWithoutStartingAnUpdater() async {
+            var opened: [URL] = []
+            await DialUpdates.checkForUpdates { opened.append($0) }
+            #expect(opened.map(\.absoluteString) == ["https://github.com/deltaiota/Dial/releases"])
+        }
+    #endif
 
     @Test func signedUpdatesRequireDialFeedAndKey() {
         let configuration: [String: Any] = [

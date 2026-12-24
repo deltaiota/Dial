@@ -6,6 +6,8 @@ Dial is a macOS menu bar app for Microsoft Surface Dial. Turn the dial to scroll
 
 Dial supports English and Simplified Chinese. To override your system language, add Dial in **System Settings → General → Language & Region → Applications**, choose a language, then reopen Dial. Standalone adapters use their own language settings.
 
+In release builds, use **About → Check for Updates…** to check for signed updates. Dial does not check at login. Debug builds and builds without a published feed open [GitHub Releases](https://github.com/deltaiota/Dial/releases).
+
 ## Run from Source
 
 Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace](Dial.xcworkspace/) for the host and optional adapters. Choose the **Dial** scheme, select **My Mac** and run. The host works without any adapters.

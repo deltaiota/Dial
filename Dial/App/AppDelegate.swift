@@ -21,16 +21,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
         #endif
-        startWhenAvailable()
+        startWhenAvailable(atLogin: LaunchAtLogin.wasLaunchedAtLogin)
     }
 
-    private func startWhenAvailable(excluding exitedPID: pid_t? = nil) {
+    private func startWhenAvailable(atLogin: Bool, excluding exitedPID: pid_t? = nil) {
         let current = NSRunningApplication.current
         if let identifier = current.bundleIdentifier,
            let previous = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first(where: {
                $0 != current && $0.processIdentifier != exitedPID && !$0.isTerminated &&
                    ($0.launchDate ?? .distantPast) < (current.launchDate ?? .distantFuture)
            }) {
+            if atLogin {
+                NSApp.terminate(nil)
+                return
+            }
             let alert = NSAlert()
             alert.messageText = #tk("Dial is already running")
             alert.informativeText = #tk("Only one copy can receive Surface Dial input. Quit the other copy and use this one?")
@@ -39,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate()
             let response = alert.runModal()
             let pid = previous.processIdentifier
-            if previous.isTerminated { return startWhenAvailable(excluding: pid) }
+            if previous.isTerminated { return startWhenAvailable(atLogin: atLogin, excluding: pid) }
             guard response == .alertFirstButtonReturn else {
                 previous.activate()
                 NSApp.terminate(nil)
@@ -51,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             previousInstanceExit = exit
             exit.setEventHandler { [weak self] in
                 self?.previousInstanceExit = nil
-                self?.startWhenAvailable(excluding: pid)
+                self?.startWhenAvailable(atLogin: atLogin, excluding: pid)
             }
             exit.activate()
             if !previous.terminate(), !previous.isTerminated {
@@ -81,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
         #endif
-        if !LaunchAtLogin.wasLaunchedAtLogin {
+        if !atLogin {
             SettingsWindowManager.shared.show()
         }
     }

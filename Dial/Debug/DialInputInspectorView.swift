@@ -46,7 +46,6 @@
                         Text(title)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(.rect)
-                            .accessibilityAddTraits(gallery == model.showsActionHUD ? .isSelected : [])
                     }
                 }
                 .luminareCompactPickerStyle(.segmented)

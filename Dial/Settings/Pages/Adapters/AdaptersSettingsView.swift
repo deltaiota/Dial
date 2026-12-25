@@ -86,7 +86,6 @@ struct AdapterTabPicker: View {
                 Text(tab.title)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(.rect)
-                    .accessibilityAddTraits(selection == tab ? .isSelected : [])
             }
         }
         .luminareCompactPickerStyle(.segmented)

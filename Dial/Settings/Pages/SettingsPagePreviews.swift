@@ -34,8 +34,17 @@ import SwiftUI
     }
 
     #Preview("Adapters") {
+        @Previewable @State var tab: AdaptersSettingsView.Tab = .installed
         SettingsPagePreview(title: "Adapters") {
-            AdaptersSettingsView()
+            LuminarePane {
+                AdaptersSettingsView(tab: $tab)
+            } header: {
+                HStack {
+                    Text("Adapters").font(.title2.weight(.semibold))
+                    Spacer()
+                    AdapterTabPicker(selection: $tab)
+                }
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import Luminare
 import SFSafeSymbols
 import SwiftUI
 import TranslateKit
@@ -89,35 +90,26 @@ struct MockApplicationPicker: View {
     var body: some View {
         let center = NSWorkspace.shared.notificationCenter
         let application = selected
-        HStack(spacing: 8) {
+        LuminareFloatingBar {
             Text("Preview as")
                 .foregroundStyle(.secondary)
                 .fixedSize()
-            if let icon = icons[application.id] {
-                Image(nsImage: icon)
+            HStack(spacing: 6) {
+                if let icon = icons[application.id] { Image(nsImage: icon) }
+                Text(verbatim: application.name)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
-            Text(verbatim: application.name)
-                .fontWeight(.medium)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            .frame(maxWidth: 240)
             Image(systemSymbol: .chevronUpChevronDown)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: 348, minHeight: 32)
-        .fixedSize(horizontal: true, vertical: false)
-        .padding(.horizontal, 14)
-        .background {
-            if #available(macOS 26, *) {
-                Capsule().fill(.clear).glassEffect(.regular.interactive(), in: .capsule)
-            } else {
-                Capsule().fill(.thickMaterial)
-            }
-        }
+        .fixedSize()
         .accessibilityHidden(true)
         .overlay {
             ApplicationPopUp(applications: applications, icons: icons, selection: $selection)
-                .accessibilityLabel("Preview as")
                 .accessibilityValue(Text(verbatim: application.name))
         }
         .help(Text(verbatim: application.name))
@@ -165,6 +157,7 @@ private struct ApplicationPopUp: NSViewRepresentable {
         button.autoenablesItems = false
         button.menu?.delegate = context.coordinator
         button.addItem(withTitle: "")
+        button.cell?.setAccessibilityLabel(String(localized: "Preview as"))
         return button
     }
 

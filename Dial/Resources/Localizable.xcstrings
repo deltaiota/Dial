@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Reports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入报告"
+          }
+        }
+      }
+    },
     "Access Granted" : {
       "localizations" : {
         "zh-Hans" : {

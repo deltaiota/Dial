@@ -1,6 +1,7 @@
 #if DEBUG
     import AppKit
     import Defaults
+    import Luminare
     import SFSafeSymbols
     import SwiftUI
     import TranslateKit
@@ -85,8 +86,8 @@
         }
 
         var body: some View {
-            @Bindable var model = model
             VStack(spacing: 12) {
+                controls
                 GeometryReader { geo in
                     let frame = CGRect(origin: .zero, size: geo.size)
                     let radius = stage / 2 + (model.expanded ? thickness : 0)
@@ -107,28 +108,35 @@
                 }
                 .help("Drag to position the dial. Scroll to rotate.")
                 .task(id: replay) { await model.present() }
-                HStack {
-                    Toggle("Dial Menu", isOn: $model.expanded)
-                    Toggle("Stylus", isOn: $pen)
-                    Spacer()
-                    Button("Replay", systemSymbol: .playFill) { replay += 1 }
-                        .keyboardShortcut(.space, modifiers: [])
-                    Group {
-                        Button("Rotate counterclockwise", systemSymbol: .arrowCounterclockwise) { model.step(-1) }
-                            .keyboardShortcut(.leftArrow, modifiers: [])
-                            .help("Rotate counterclockwise")
-                        Button("Rotate clockwise", systemSymbol: .arrowClockwise) { model.step(1) }
-                            .keyboardShortcut(.rightArrow, modifiers: [])
-                            .help("Rotate clockwise")
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonRepeatBehavior(.enabled)
-                    Spacer()
-                    Button(TK.Action.done) { dismiss() }
-                        .keyboardShortcut(.defaultAction)
-                }
             }
             .frame(width: 540, height: 420).padding()
+        }
+
+        private var controls: some View {
+            @Bindable var model = model
+            return HStack(spacing: 12) {
+                Toggle("Dial Menu", isOn: $model.expanded)
+                Toggle("Stylus", isOn: $pen)
+                Spacer()
+                LuminareToolbarButtonGroup {
+                    Button("Rotate counterclockwise", systemSymbol: .arrowCounterclockwise) { model.step(-1) }
+                        .keyboardShortcut(.leftArrow, modifiers: [])
+                        .buttonRepeatBehavior(.enabled)
+                        .help("Rotate counterclockwise")
+                    Button("Replay", systemSymbol: .playFill) { replay += 1 }
+                        .keyboardShortcut(.space, modifiers: [])
+                        .help("Replay")
+                    Button("Rotate clockwise", systemSymbol: .arrowClockwise) { model.step(1) }
+                        .keyboardShortcut(.rightArrow, modifiers: [])
+                        .buttonRepeatBehavior(.enabled)
+                        .help("Rotate clockwise")
+                }
+                .labelStyle(.iconOnly)
+                Button(TK.Action.done) { dismiss() }
+                    .buttonStyle(.luminareToolbarText)
+                    .fixedSize()
+                    .keyboardShortcut(.defaultAction)
+            }
         }
     }
 

@@ -19,7 +19,7 @@
             let pressed = model.physicalButtonIsPressed || simulatePress
             let frame = Int(progress * 24 * 60)
             let color = ActionHUD.color(model.previewColor)
-            VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 HStack(spacing: 24) {
                     stage(.gauge(.volume(level: Float(progress), muted: pressed)))
                     stage(.steps(symbol: .keyboard, detents: .init(position: Int(progress * Double(count)), count: count)))

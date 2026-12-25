@@ -1,6 +1,7 @@
 #if DEBUG
     import AppKit
     import DialAdapterKit
+    import Luminare
     import Observation
     import SFSafeSymbols
     import SwiftUI
@@ -39,6 +40,19 @@
 
         private var header: some View {
             HStack(spacing: 12) {
+                LuminareCompactPicker(selection: $model.showsActionHUD) {
+                    ForEach([false, true], id: \.self) { gallery in
+                        let title: LocalizedStringKey = gallery ? "Action HUD" : "Reports"
+                        Text(title)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(.rect)
+                            .accessibilityAddTraits(gallery == model.showsActionHUD ? .isSelected : [])
+                    }
+                }
+                .luminareCompactPickerStyle(.segmented)
+                .luminareToolbarControls()
+                .frame(width: 212, height: 36)
+                Spacer()
                 status(
                     "Button",
                     value: model.physicalButtonIsPressed ? "Pressed" : "Released",
@@ -50,14 +64,13 @@
                     active: model.recognizedPressIsActive
                 )
                 Spacer()
-                Toggle("Action HUD", isOn: $model.showsActionHUD)
-                    .toggleStyle(.button)
-
                 Button("Clear", systemSymbol: .trash) { model.clear() }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.luminareToolbarText)
+                    .fixedSize()
                     .disabled(model.isBusy)
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
         }
 
         private var playbackControls: some View {
@@ -87,8 +100,15 @@
                         }
                     }
                     .frame(width: 260)
-                    Button("Open…") { openTrace() }
-                    Button("Save…") { saveTrace() }
+                    LuminareToolbarButtonGroup {
+                        Button("Open…", systemSymbol: .folder, action: openTrace)
+                            .help("Open…")
+                            .keyboardShortcut("o")
+                        Button("Save…", systemSymbol: .squareAndArrowDown, action: saveTrace)
+                            .help("Save…")
+                            .keyboardShortcut("s")
+                    }
+                    .labelStyle(.iconOnly)
                     Spacer()
                     Button("Replay", systemSymbol: .playFill) { model.play() }
                         .keyboardShortcut(.return, modifiers: [])
@@ -96,9 +116,9 @@
                         .help("Replay the physical input through action switching, holds, and the action menu in the frontmost app.")
                 }
             }
-            .frame(height: 26)
+            .frame(height: 36)
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.vertical, 6)
         }
 
         private func openTrace() {

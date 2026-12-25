@@ -69,12 +69,12 @@ enum SettingsTab: @MainActor LuminareTabItem, CaseIterable {
     }
 
     @ViewBuilder
-    func view(manager: SettingsWindowManager = .shared) -> some View {
+    func view(manager: SettingsWindowManager, adapterTab: Binding<AdaptersSettingsView.Tab>) -> some View {
         switch self {
         case .device: DeviceSettingsView()
         case .actions: ActionsSettingsView(manager: manager)
         case .dialMenu: DialMenuSettingsView()
-        case .adapters: AdaptersSettingsView()
+        case .adapters: AdaptersSettingsView(tab: adapterTab)
         case .theme: ThemeSettingsView()
         case .general: GeneralSettingsView()
         case .about: AboutSettingsView()

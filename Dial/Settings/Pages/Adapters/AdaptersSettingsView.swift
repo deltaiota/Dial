@@ -77,40 +77,48 @@ enum AdapterSettingsPresentation {
     }
 }
 
+struct AdapterTabPicker: View {
+    @Binding var selection: AdaptersSettingsView.Tab
+
+    var body: some View {
+        LuminareCompactPicker(selection: $selection) {
+            ForEach(AdaptersSettingsView.Tab.allCases, id: \.self) { tab in
+                Text(tab.title)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(.rect)
+                    .accessibilityAddTraits(selection == tab ? .isSelected : [])
+            }
+        }
+        .luminareCompactPickerStyle(.segmented)
+        .frame(width: 184, height: 36)
+    }
+}
+
 struct AdaptersSettingsView: View {
-    enum Tab: CaseIterable { case installed, discover }
+    enum Tab: CaseIterable {
+        case installed, discover
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .installed: "Installed"
+            case .discover: "Discover"
+            }
+        }
+    }
 
     @State private var isManagingAdapters = false
     @State private var selection: Set<AdapterListItem> = []
-    @State private var tab: Tab = .installed
+    @Binding var tab: Tab
     @State private var query = ""
     private let inventory = AdapterInventory.shared
-    private let adapters: [AdapterClient]?
-
-    init(adapters: [AdapterClient]? = nil) {
-        self.adapters = adapters
-    }
 
     var body: some View {
         let items = AdapterSettingsPresentation.items(
-            adapters: adapters ?? AdapterRegistry.shared.adapters,
+            adapters: AdapterRegistry.shared.adapters,
             entries: inventory.entries, containers: inventory.containers,
             discover: tab == .discover, query: query
         )
         LuminareForm {
-            LuminareSection {
-                LuminarePicker(elements: Tab.allCases, selection: $tab, columns: 2) { page in
-                    Group {
-                        switch page {
-                        case .installed: Text("Installed")
-                        case .discover: Text("Discover")
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .luminareRoundingBehavior(top: true, bottom: true)
-                .luminareContentSize(hasFixedHeight: true)
-            }
             LuminareSection {
                 if tab == .installed {
                     LuminareButtonRow {

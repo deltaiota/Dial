@@ -35,7 +35,7 @@ struct SettingsContentView: View {
                     } label: {
                         Image(systemSymbol: .sidebarRight)
                     }
-                    .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
+                    .buttonStyle(.luminareToolbar)
                     .accessibilityLabel(manager.showsInspector ? Text("Hide preview") : Text("Show preview"))
                 }
             }

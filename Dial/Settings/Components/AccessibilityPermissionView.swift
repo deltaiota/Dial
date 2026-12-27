@@ -15,7 +15,7 @@ struct AccessibilityPermissionView: View {
                     Image(systemSymbol: .checkmarkSealFill)
                         .foregroundStyle(.green)
                 }
-                Text("Accessibility access")
+                Text(AccessibilityPermission.current.name)
             }
         } content: {
             if manager.isTrusted {

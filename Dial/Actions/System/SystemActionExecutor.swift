@@ -86,7 +86,7 @@ final class SystemActionExecutor {
             if let value = adjustUnderCursor.perform(gesture) {
                 onHUDChange?(.gauge(.init(value: Float(value), icon: .symbol(action.symbol), label: adjustUnderCursor.label)))
             } else if rotation != nil, adjustUnderCursor.shouldShowHint {
-                let hint = AXIsProcessTrusted() ? #tk("Point at a slider") : #tk("Allow Accessibility")
+                let hint = AXIsProcessTrusted() ? #tk("Point at a slider") : AccessibilityPermission.current.prompt
                 onHUDChange?(.symbol(action.symbol, label: hint))
             }
         case .media: media.perform(gesture)

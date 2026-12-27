@@ -2,6 +2,28 @@ import AppKit
 import ApplicationServices
 import Observation
 
+enum AccessibilityPermission {
+    case accessibility, protectionOverride
+
+    static var current: Self {
+        if #available(macOS 27, *) { .protectionOverride } else { .accessibility }
+    }
+
+    var name: String {
+        switch self {
+        case .accessibility: String(localized: "Accessibility access")
+        case .protectionOverride: String(localized: "System & App Protection Override")
+        }
+    }
+
+    var prompt: String {
+        switch self {
+        case .accessibility: String(localized: "Allow Accessibility")
+        case .protectionOverride: name
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class AccessibilityManager {

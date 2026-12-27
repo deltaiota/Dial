@@ -21,12 +21,22 @@
         }
       }
     },
-    "Accessibility lets Dial control the app under the pointer." : {
+    "System & App Protection Override" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助功能权限让 Dial 可以控制指针下方的应用。"
+            "value" : "系统与App保护覆盖"
+          }
+        }
+      }
+    },
+    "This permission lets Dial control the app under the pointer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授予此权限后，Dial 可以控制指针下方的应用。"
           }
         }
       }
@@ -1324,22 +1334,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "适配器设置"
-          }
-        }
-      }
-    },
-    "AdapterActionExecutor.Execute.accessibilityAccess" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility access"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辅助功能权限"
           }
         }
       }
@@ -7384,22 +7378,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音量"
-          }
-        }
-      }
-    },
-    "SystemActionExecutor.Perform.Hint.allowAccessibility" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow Accessibility"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "允许辅助功能访问"
           }
         }
       }

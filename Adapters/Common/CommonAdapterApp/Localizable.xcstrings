@@ -32,6 +32,16 @@
         }
       }
     },
+    "Shortcuts require System & App Protection Override for Dial and work in apps that support them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为 Dial 开启“系统与App保护覆盖”。快捷键仅在支持相应快捷键的应用中有效。"
+          }
+        }
+      }
+    },
     "The Phonebook" : {
       "localizations" : {
         "zh-Hans" : {

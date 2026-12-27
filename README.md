@@ -18,7 +18,7 @@ Use macOS 15 or later and Xcode with Swift 6.2 or later. Open [Dial.xcworkspace]
 
 1. Pair the Surface Dial in **System Settings → Bluetooth**. In the menu bar, choose **Connect to Surface Dial** if it hasn’t connected automatically.
 2. Open **Settings → Device**. Press and rotate the dial to check the button state and direction. If neither changes, choose **Reconnect**.
-3. In **General → Permissions**, grant Accessibility access for actions that send input to other apps.
+3. In **General → Permissions**, enable **System & App Protection Override** (**Accessibility** on macOS 26 and earlier) so Dial can send input to other apps.
 4. Open **Actions** to add or reorder actions. Switch to the app you want to control: the available actions depend on the frontmost app.
 
 Dial remembers the last action you selected in each app. To customize an app’s list, choose **Actions → Profile → Add Application…**. The new profile starts as a copy of **Global**. Changes to its order, enabled actions and individual action settings stay in that profile. Compatibility rules still apply. **Remove Profile…** returns the app to the global list. Use **Preview as** while editing Global to see an app’s effective menu without switching to it.
@@ -64,7 +64,7 @@ The bundled catalog works offline. **Refresh Catalog** checks the official list 
 
 ## The Phonebook
 
-Run **DialCommonAdapter** in the workspace. Enable **The Phonebook** under **Adapters → Manage Adapters** and add actions under **Actions**. Counter uses a configurable increment and keeps its value while the extension stays connected. Hold and release to reset it. Zoom, Undo / Redo, Switch Tabs and Page Up / Down use the frontmost app’s standard shortcuts and require Accessibility access for Dial. No bridge is needed.
+Run **DialCommonAdapter** in the workspace. Enable **The Phonebook** under **Adapters → Manage Adapters** and add actions under **Actions**. Counter uses a configurable increment and keeps its value while the extension stays connected. Hold and release to reset it. Zoom, Undo / Redo, Switch Tabs and Page Up / Down use the frontmost app’s standard shortcuts and require **System & App Protection Override** for Dial (**Accessibility** on macOS 26 and earlier). No bridge is needed.
 
 ## Krita
 

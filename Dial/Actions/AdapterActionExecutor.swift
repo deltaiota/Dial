@@ -143,7 +143,7 @@ final class AdapterActionExecutor {
                 if let command = output.hostAction {
                     guard CGPreflightPostEventAccess() else {
                         guard feedback == feedbackGeneration else { return }
-                        outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: #tk("Accessibility access")), false)
+                        outputHandler?(.init(displayValue: #tk("Unavailable"), displaySubtitle: AccessibilityPermission.current.name), false)
                         return
                     }
                     guard SystemKeyController.perform(

@@ -24,7 +24,11 @@ struct CommonAdapterApp: App {
                     Text("In Dial, enable The Phonebook under Adapters → Manage Adapters, then add the actions you want under Actions.")
                         .fixedSize(horizontal: false, vertical: true)
                 } footer: {
-                    Text("Shortcuts require Accessibility access for Dial and work in apps that support them.")
+                    if #available(macOS 27, *) {
+                        Text("Shortcuts require System & App Protection Override for Dial and work in apps that support them.")
+                    } else {
+                        Text("Shortcuts require Accessibility access for Dial and work in apps that support them.")
+                    }
                 }
             }
             .formStyle(.grouped)

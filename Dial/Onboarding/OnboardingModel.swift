@@ -91,7 +91,7 @@ final class OnboardingModel {
         var title: String {
             switch self {
             case .device: String(localized: "Connect Surface Dial")
-            case .accessibility: String(localized: "Allow Accessibility")
+            case .accessibility: AccessibilityPermission.current.prompt
             case .sensitivity: String(localized: "Set Sensitivity")
             case .haptics: String(localized: "Choose Haptics")
             case .launchAtLogin: String(localized: "Launch at Login")
@@ -102,7 +102,7 @@ final class OnboardingModel {
         var detail: String {
             switch self {
             case .device: String(localized: "Turn on Surface Dial, then connect or reconnect it.")
-            case .accessibility: String(localized: "Accessibility lets Dial control the app under the pointer.")
+            case .accessibility: String(localized: "This permission lets Dial control the app under the pointer.")
             case .sensitivity: String(localized: "Turn to adjust sensitivity. Click again when it feels right.")
             case .haptics: String(localized: "Click to turn physical feedback on or off.")
             case .launchAtLogin: String(localized: "Click to choose whether Dial starts when you sign in.")

@@ -15,13 +15,13 @@ struct DialMenuSettingsView: View {
                 LuminareToggle("Appear at the cursor", isOn: $appearsAtCursor)
                     .luminareRoundingBehavior(top: true)
                 LuminareCompose("Action HUD position") {
-                    Picker("Action HUD position", selection: $hudPosition) {
+                    LuminareCompactPicker(selection: $hudPosition) {
                         Text("Bottom Center").tag(HUDPosition.bottom)
                         Text("Screen Center").tag(HUDPosition.center)
                         Text("Under Cursor").tag(HUDPosition.cursor)
                     }
-                    .labelsHidden()
-                    .frame(width: 160)
+                    .luminareCompactPickerStyle(.menu)
+                    .accessibilityLabel("Action HUD position")
                 }
                 .luminareRoundingBehavior(bottom: true)
             }

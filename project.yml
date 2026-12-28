@@ -29,7 +29,7 @@ packages:
     from: 1.1.0
   Luminare:
     url: https://github.com/KrLite/Luminare.git
-    revision: c5466a2148894fd17972b650d9761874329c589d
+    revision: 5ccf20d5624ba4d7aaa0cf0b143f3db66336ec26
   SFSafeSymbols:
     url: https://github.com/SFSafeSymbols/SFSafeSymbols
     from: 7.0.0

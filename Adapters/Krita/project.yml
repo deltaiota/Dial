@@ -22,7 +22,7 @@ packages:
     path: Packages/KritaAdapterCore
   Luminare:
     url: https://github.com/KrLite/Luminare.git
-    revision: 5ccf20d5624ba4d7aaa0cf0b143f3db66336ec26
+    revision: c3cca592411084ba27c6324257cc848a070402c4
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.9.5

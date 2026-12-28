@@ -5859,6 +5859,16 @@
         }
       }
     },
+    "Close Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭窗口"
+          }
+        }
+      }
+    },
     "Quit Dial" : {
       "localizations" : {
         "zh-Hans" : {

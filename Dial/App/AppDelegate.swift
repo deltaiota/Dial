@@ -21,26 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
         #endif
-        installWindowCommands()
         startWhenAvailable(atLogin: LaunchAtLogin.wasLaunchedAtLogin)
-    }
-
-    func installWindowCommands() {
-        let menu = NSApp.mainMenu ?? NSMenu()
-        let commands = NSMenu(title: "Dial")
-        func add(_ title: String, _ action: Selector, _ key: String) {
-            guard !menu.items.contains(where: { item in
-                item.submenu?.items.contains { $0.keyEquivalent == key && $0.keyEquivalentModifierMask == .command } == true
-            }) else { return }
-            commands.addItem(withTitle: title, action: action, keyEquivalent: key)
-        }
-        add(String(localized: "Close Window"), #selector(NSWindow.performClose(_:)), "w")
-        add(String(localized: "Quit Dial"), #selector(NSApplication.terminate(_:)), "q")
-        guard !commands.items.isEmpty else { return }
-        let item = NSMenuItem()
-        item.submenu = commands
-        menu.addItem(item)
-        NSApp.mainMenu = menu
     }
 
     private func startWhenAvailable(atLogin: Bool, excluding exitedPID: pid_t? = nil) {

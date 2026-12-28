@@ -239,46 +239,37 @@
             if group.entries.count == 1 {
                 actionRow(group.latest)
             } else {
-                VStack(spacing: 0) {
-                    Button {
-                        model.toggleActionGroup(group.id)
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemSymbol: group.latest.systemImage)
-                                .font(.body)
-                                .foregroundStyle(color(for: group.category))
-                                .frame(width: 24)
+                LuminareDisclosure(isExpanded: Binding(
+                    get: { model.isActionGroupExpanded(group.id) },
+                    set: { if $0 != model.isActionGroupExpanded(group.id) { model.toggleActionGroup(group.id) } }
+                )) {
+                    ForEach(group.entries.reversed()) { action in
+                        Divider().padding(.leading, 46)
+                        actionRow(action, isNested: true)
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemSymbol: group.latest.systemImage)
+                            .font(.body)
+                            .foregroundStyle(color(for: group.category))
+                            .frame(width: 24)
 
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(group.category.title)
-                                Text(group.summary)
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer()
-
-                            Text(group.entries.count.formatted())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(group.category.title)
+                            Text(group.summary)
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
-                            Image(systemSymbol: .chevronRight)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                                .rotationEffect(.degrees(model.isActionGroupExpanded(group.id) ? 90 : 0))
                         }
-                        .contentShape(.rect)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                    }
-                    .buttonStyle(.plain)
 
-                    if model.isActionGroupExpanded(group.id) {
-                        ForEach(group.entries.reversed()) { action in
-                            Divider()
-                                .padding(.leading, 46)
-                            actionRow(action, isNested: true)
-                        }
+                        Spacer()
+
+                        Text(group.entries.count.formatted())
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
                     }
+                    .contentShape(.rect)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
                 }
             }
         }

@@ -27,10 +27,8 @@ struct ThemeSettingsView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 72)
                 }
-                .luminareRoundingBehavior(top: true)
 
                 LuminareToggle("Gradient", isOn: $usesGradient)
-                    .luminareRoundingBehavior(bottom: true)
             }
 
             if colorMode == .custom {
@@ -39,14 +37,12 @@ struct ThemeSettingsView: View {
                         LuminareColorPicker(color: $customPrimary, style: .textFieldWithColorWell())
                             .accessibilityLabel("Primary color")
                     }
-                    .luminareRoundingBehavior(top: true, bottom: !usesGradient)
 
                     if usesGradient {
                         LuminareCompose("Secondary") {
                             LuminareColorPicker(color: $customSecondary, style: .textFieldWithColorWell())
                                 .accessibilityLabel("Secondary color")
                         }
-                        .luminareRoundingBehavior(bottom: true)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }

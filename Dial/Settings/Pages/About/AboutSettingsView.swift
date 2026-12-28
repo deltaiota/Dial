@@ -57,7 +57,6 @@ struct AboutSettingsView: View {
                         contentMode: .fit,
                         hasFixedHeight: true
                     )
-                    .luminareRoundingBehavior(top: true, bottom: true)
                     .luminareSurfaceStyle(.flat)
                 }
             }
@@ -66,7 +65,6 @@ struct AboutSettingsView: View {
             .onHover { model.isHoveringHeader = $0 }
             .animation(animation, value: model.isHoveringHeader)
             .animation(animation, value: model.didCopyVersion)
-            .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 
@@ -82,7 +80,6 @@ struct AboutSettingsView: View {
                 }
                 .disabled(checkingForUpdates)
             }
-            .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 
@@ -92,7 +89,6 @@ struct AboutSettingsView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(8)
-                .luminareRoundingBehavior(top: true)
 
             LuminareButtonRow {
                 Button("Open GitHub") {
@@ -102,7 +98,6 @@ struct AboutSettingsView: View {
                     openURL(model.repositoryURL.appending(path: "issues/new"))
                 }
             }
-            .luminareRoundingBehavior(bottom: true)
         }
     }
 
@@ -112,7 +107,6 @@ struct AboutSettingsView: View {
             @Bindable var device = SurfaceDialDevice.shared
             return LuminareSection("Debug") {
                 LuminareToggle("Use Dial Simulator", isOn: $device.useSimulator)
-                    .luminareRoundingBehavior(top: true)
                 LuminareToggle(isOn: Binding(
                     get: { ActionRouter.shared.isTestingHUD },
                     set: { DialController.shared.setHUDTesting($0) }
@@ -131,7 +125,6 @@ struct AboutSettingsView: View {
                     }
                     Button("Spatial Preview") { previewSpace = true }
                 }
-                .luminareRoundingBehavior(bottom: true)
             }
             .sheet(isPresented: $previewSpace) { SpatialPreview(selection: ActionRouter.shared.selection) }
         }
@@ -140,7 +133,6 @@ struct AboutSettingsView: View {
     private var creditsSection: some View {
         LuminareSection("Acknowledgements") {
             creditRow("Luminare", detail: "Settings design system", url: "https://github.com/MrKai77/Luminare")
-                .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 

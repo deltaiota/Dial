@@ -84,12 +84,10 @@ struct DeviceSettingsView: View {
                         } action: {
                             device.reconnect()
                         }
-                        .luminareRoundingBehavior(top: true, bottom: true)
                     }
 
                     LuminareSection {
                         LuminareToggle("Reverse direction", isOn: $directionReversed)
-                            .luminareRoundingBehavior(top: true)
                         LuminareSlider(
                             value: $sensitivity,
                             in: 0.1 ... 10,
@@ -120,7 +118,6 @@ struct DeviceSettingsView: View {
 
                         LuminareSectionStack(hasDividers: false) {
                             LuminareToggle("Haptic feedback", isOn: $hapticsEnabled)
-                                .luminareRoundingBehavior(bottom: false)
 
                             LuminareButtonRow {
                                 Button("Test Haptic") {
@@ -131,10 +128,8 @@ struct DeviceSettingsView: View {
                                     hapticsEnabled: hapticsEnabled
                                 ))
                             }
-                            .luminareRoundingBehavior(top: false, bottom: true)
                         }
                         .luminareSectionDisableInnerPadding(true)
-                        .luminareRoundingBehavior(bottom: true)
                     } header: {
                         inputHeader
                     } footer: {

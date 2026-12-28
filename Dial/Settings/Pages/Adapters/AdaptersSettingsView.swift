@@ -125,14 +125,12 @@ struct AdaptersSettingsView: View {
                         Button("Refresh Catalog") { Task { await inventory.refresh() } }
                             .disabled(inventory.refreshing)
                     }
-                    .luminareRoundingBehavior(top: true, bottom: false)
                 } else {
                     LuminareButtonRow {
                         LuminareSearchField("Search adapters…", text: $query)
                         refreshButton
                             .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
                     }
-                    .luminareRoundingBehavior(top: true, bottom: false)
                 }
                 LuminareList(items: .constant(items), selection: $selection, id: \.id) { item in
                     AdapterListRow(item: item.wrappedValue, discover: tab == .discover) {
@@ -161,7 +159,6 @@ struct AdaptersSettingsView: View {
                         Spacer()
                     }
                 }
-                .luminareRoundingBehavior(top: false, bottom: true)
                 .id(tab == .discover ? items.map(\.id) : nil)
                 .luminareListItemHeight(tab == .discover ? 72 : 52)
                 .luminareListFixedHeight(until: .infinity)

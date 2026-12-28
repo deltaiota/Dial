@@ -30,7 +30,6 @@ struct MediaPlayerSettings: View {
                 .labelsHidden()
                 .fixedSize()
             }
-            .luminareRoundingBehavior(top: true, bottom: target == nil)
 
             if let target {
                 LuminareButton {
@@ -59,7 +58,6 @@ struct MediaPlayerSettings: View {
                     }
                 }
                 .disabled(requesting || access == nil || access == .granted)
-                .luminareRoundingBehavior(bottom: true)
             }
         } footer: {
             Group {

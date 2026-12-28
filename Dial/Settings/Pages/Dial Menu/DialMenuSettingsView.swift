@@ -13,7 +13,6 @@ struct DialMenuSettingsView: View {
         LuminareForm {
             LuminareSection("Position") {
                 LuminareToggle("Appear at the cursor", isOn: $appearsAtCursor)
-                    .luminareRoundingBehavior(top: true)
                 LuminareCompose("Action HUD position") {
                     LuminareCompactPicker(selection: $hudPosition) {
                         Text("Bottom Center").tag(HUDPosition.bottom)
@@ -23,7 +22,6 @@ struct DialMenuSettingsView: View {
                     .luminareCompactPickerStyle(.menu)
                     .accessibilityLabel("Action HUD position")
                 }
-                .luminareRoundingBehavior(bottom: true)
             }
 
             LuminareSection("Appearance") {
@@ -36,7 +34,6 @@ struct DialMenuSettingsView: View {
                 } label: {
                     ResettableSliderLabel(title: "Center diameter", resetTitle: "Reset center diameter", setting: _stageSize)
                 }
-                .luminareRoundingBehavior(top: true)
 
                 LuminareSlider(
                     value: $thickness,
@@ -66,10 +63,8 @@ struct DialMenuSettingsView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 72)
                     }
-                    .luminareRoundingBehavior(top: false, bottom: true)
                 }
                 .luminareSectionDisableInnerPadding(true)
-                .luminareRoundingBehavior(bottom: true)
             }
         }
     }

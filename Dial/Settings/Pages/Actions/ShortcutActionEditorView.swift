@@ -26,7 +26,7 @@ struct ShortcutActionEditorView: View {
 
                 if action.isCommand {
                     LuminareSection("Command") {
-                        CommandDismissalPicker(action: $action, top: true, bottom: true)
+                        CommandDismissalPicker(action: $action)
                     }
                 }
             }
@@ -94,7 +94,6 @@ struct ShortcutConfigurationView: View {
                         }
                         .buttonStyle(.luminare)
                         .luminareContentSize(contentMode: .fit, hasFixedHeight: true)
-                        .luminareRoundingBehavior(top: true, bottom: true)
                         .accessibilityLabel("Icon")
                         .accessibilityIdentifier("\(editorPrefix)-editor-icon")
                         .luminarePopover(isPresented: $choosingIcon, arrowEdge: .top, shouldHideAnchor: true) {
@@ -109,7 +108,6 @@ struct ShortcutConfigurationView: View {
                             .frame(width: 190)
                     }
                 }
-                .luminareRoundingBehavior(top: true, bottom: true)
             }
 
             if action.isCommand {
@@ -117,25 +115,24 @@ struct ShortcutConfigurationView: View {
                     "Shortcut",
                     "Hold or tap each modifier, then press the final key. Press Esc to cancel."
                 ) {
-                    shortcutRow("Shortcut", chord: chord(\.press), top: true, bottom: true)
+                    shortcutRow("Shortcut", chord: chord(\.press))
                 }
             } else {
                 LuminareSection(
                     "Dial Shortcuts",
                     "Hold or tap each modifier, then press the final key. Press Esc to cancel."
                 ) {
-                    shortcutRow("Rotate clockwise", chord: chord(\.clockwise), top: true)
+                    shortcutRow("Rotate clockwise", chord: chord(\.clockwise))
                     shortcutRow("Rotate counterclockwise", chord: chord(\.counterclockwise))
                     shortcutRow("Hold and release", chord: chord(\.press))
                     if action.secondaryActionID == nil {
                         shortcutRow("Hold and rotate clockwise", chord: chord(\.pressClockwise))
-                        shortcutRow("Hold and rotate counterclockwise", chord: chord(\.pressCounterclockwise), bottom: true)
+                        shortcutRow("Hold and rotate counterclockwise", chord: chord(\.pressCounterclockwise))
                     } else {
                         shortcutRow("Tap, hold and rotate clockwise", chord: chord(\.pressClockwise))
                         shortcutRow(
                             "Tap, hold and rotate counterclockwise",
-                            chord: chord(\.pressCounterclockwise),
-                            bottom: true
+                            chord: chord(\.pressCounterclockwise)
                         )
                     }
                 }
@@ -163,9 +160,7 @@ struct ShortcutConfigurationView: View {
 
     private func shortcutRow(
         _ title: LocalizedStringKey,
-        chord: Binding<KeyChord?>,
-        top: Bool = false,
-        bottom: Bool = false
+        chord: Binding<KeyChord?>
     ) -> some View {
         LuminareCompose {
             HStack(spacing: 6) {
@@ -187,14 +182,11 @@ struct ShortcutConfigurationView: View {
         } label: {
             Text(title)
         }
-        .luminareRoundingBehavior(top: top, bottom: bottom)
     }
 }
 
 struct CommandDismissalPicker: View {
     @Binding var action: DialAction
-    var top = false
-    var bottom = false
 
     var body: some View {
         LuminareCompose("After running") {
@@ -207,7 +199,6 @@ struct CommandDismissalPicker: View {
             .accessibilityLabel("After running")
             .accessibilityIdentifier("command-dismissal-picker")
         }
-        .luminareRoundingBehavior(top: top, bottom: bottom)
     }
 
     private var dismissal: Binding<DialAdapterCommandDismissal> {
@@ -234,12 +225,9 @@ private struct ShortcutIconGrid: View {
                     Image(systemSymbol: symbol)
                         .font(.system(size: 15, weight: .medium))
                         .frame(width: 32, height: 32)
-                        .background(.tint.opacity(selected ? 0.22 : 0), in: .rect(cornerRadius: 8))
                         .contentShape(.rect)
                 }
-                .buttonStyle(.luminareIcon)
-                .foregroundStyle(selected ? Color.accentColor : .primary)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                .buttonStyle(.luminareIcon(isSelected: selected))
                 .accessibilityIdentifier("shortcut-icon-\(symbol.rawValue)")
             }
         }

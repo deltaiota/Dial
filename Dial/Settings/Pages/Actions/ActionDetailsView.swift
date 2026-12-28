@@ -112,7 +112,6 @@ struct ActionDetailsView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .luminareRoundingBehavior(top: true, bottom: true)
                 .luminareContentSize(hasFixedHeight: true)
             }
             .luminareSectionMaxWidth(.infinity)
@@ -160,7 +159,7 @@ struct ActionDetailsView: View {
     }
 
     private var resetMenu: some View {
-        Menu {
+        LuminareCompactMenu(showsIndicator: false) {
             Button("Reset Input") { action.resetInput() }
                 .disabled(!action.hasCustomInput)
 
@@ -199,9 +198,7 @@ struct ActionDetailsView: View {
             Image(systemSymbol: .arrowCounterclockwise)
                 .frame(width: 32, height: 32)
         }
-        .menuIndicator(.hidden)
         .fixedSize(horizontal: true, vertical: false)
-        .luminareRoundingBehavior(top: true, bottom: true)
         .accessibilityLabel("Restore Defaults")
         .help("Restore Defaults")
     }
@@ -215,7 +212,6 @@ struct ActionDetailsView: View {
         case .brightness:
             LuminareSection {
                 BrightnessTargetPicker(selection: $action.brightnessTarget)
-                    .luminareRoundingBehavior(top: true, bottom: true)
             }
         case .adapter:
             if let adapterMetadata {
@@ -240,10 +236,9 @@ struct ActionDetailsView: View {
 
     private var commandInputSettings: some View {
         LuminareSection {
-            CommandDismissalPicker(action: $action, top: true)
+            CommandDismissalPicker(action: $action)
 
             LuminareToggle("Haptic feedback", isOn: $action.hapticsEnabled)
-                .luminareRoundingBehavior(bottom: true)
         }
     }
 
@@ -257,7 +252,6 @@ struct ActionDetailsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .luminareRoundingBehavior(top: true)
 
             LuminareSlider(
                 "Sensitivity",
@@ -307,7 +301,6 @@ struct ActionDetailsView: View {
             .help("Hold and turn to use the secondary action. Tap, then hold and turn to use the original action instead.")
 
             LuminareToggle("Haptic feedback", isOn: $action.hapticsEnabled)
-                .luminareRoundingBehavior(bottom: true)
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 if let secondary = selectedSecondaryAction {
@@ -317,36 +310,20 @@ struct ActionDetailsView: View {
                 }
 
                 ForEach(presentedInputDescriptions) { input in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Button {
-                            withAnimation(animation) {
-                                if expandedInputDescriptionIDs.contains(input.id) {
-                                    expandedInputDescriptionIDs.remove(input.id)
-                                } else {
-                                    expandedInputDescriptionIDs.insert(input.id)
-                                }
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemSymbol: input.input.symbol)
-                                    .frame(width: 14)
-                                Text(input.title)
-                                    .fontWeight(.medium)
-                                Image(systemSymbol: .chevronRight)
-                                    .font(.caption2.weight(.semibold))
-                                    .rotationEffect(
-                                        .degrees(expandedInputDescriptionIDs.contains(input.id) ? 90 : 0)
-                                    )
-                            }
-                            .contentShape(.rect)
+                    LuminareDisclosure(isExpanded: Binding(
+                        get: { expandedInputDescriptionIDs.contains(input.id) },
+                        set: { expanded in
+                            if expanded { expandedInputDescriptionIDs.insert(input.id) }
+                            else { expandedInputDescriptionIDs.remove(input.id) }
                         }
-                        .buttonStyle(.plain)
-
-                        if expandedInputDescriptionIDs.contains(input.id) {
-                            Text(input.description)
-                                .foregroundStyle(.tertiary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .transition(.opacity.combined(with: .move(edge: .top)))
+                    )) {
+                        Text(input.description)
+                            .foregroundStyle(.tertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemSymbol: input.input.symbol).frame(width: 14)
+                            Text(input.title).fontWeight(.medium)
                         }
                     }
                     .font(.caption)
@@ -464,7 +441,6 @@ struct ActionDetailsView: View {
                 Text(mode.title)
                     .frame(maxWidth: .infinity)
             }
-            .luminareRoundingBehavior(top: true, bottom: true)
         }
 
         LuminareSection("Applications") {
@@ -475,7 +451,6 @@ struct ActionDetailsView: View {
                     .disabled(selectedApplications.isEmpty)
                     .keyboardShortcut(.delete)
             }
-            .luminareRoundingBehavior(top: true)
 
             LuminareList(
                 items: compatibilityBundleIdentifiers,
@@ -497,7 +472,6 @@ struct ActionDetailsView: View {
                 .foregroundStyle(.secondary)
                 .padding()
             }
-            .luminareRoundingBehavior(bottom: true)
             .luminareListFixedHeight(until: .infinity)
         }
 

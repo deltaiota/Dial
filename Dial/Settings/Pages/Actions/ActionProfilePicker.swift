@@ -16,7 +16,7 @@ struct ActionProfilePicker: View {
 
     var body: some View {
         LuminareCompose("Profile") {
-            Menu {
+            LuminareCompactMenu {
                 Toggle("Global", isOn: selected(nil))
                 ForEach(applications) { app in
                     Toggle(isOn: selected(app.id)) {
@@ -48,17 +48,10 @@ struct ActionProfilePicker: View {
                         Text("Global")
                     }
                     Spacer(minLength: 6)
-                    Image(systemSymbol: .chevronUpChevronDown)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 10)
-                .frame(width: 180)
             }
+            .frame(width: 180)
             .accessibilityLabel("Profile")
-            .luminareContentSize(contentMode: .fit, hasFixedHeight: true)
-            .luminareRoundingBehavior(top: true, bottom: true)
-            .luminareMinHeight(26)
         }
         .onChange(of: Set(router.profiles.applications.keys), initial: true) { _, identifiers in
             applications = MockApplicationCatalog.applications(

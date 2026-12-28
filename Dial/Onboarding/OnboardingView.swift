@@ -148,21 +148,18 @@ struct OnboardingView: View {
                 in: 0.1 ... 10,
                 format: .number.precision(.fractionLength(1))
             )
-            .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 
     private var hapticsControl: some View {
         LuminareSection {
             LuminareToggle("Haptic feedback", isOn: $hapticsEnabled)
-                .luminareRoundingBehavior(top: true, bottom: false)
             LuminareButtonRow {
                 Button("Test Haptic") {
                     model.testHaptic()
                 }
                 .disabled(!hapticsEnabled || !model.deviceIsConnected)
             }
-            .luminareRoundingBehavior(top: false, bottom: true)
         }
     }
 
@@ -175,7 +172,6 @@ struct OnboardingView: View {
                     set: { if $0 != model.launchAtLogin { model.activateSelection() } }
                 )
             )
-            .luminareRoundingBehavior(top: true, bottom: true)
         }
     }
 

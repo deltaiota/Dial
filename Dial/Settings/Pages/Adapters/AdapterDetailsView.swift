@@ -51,7 +51,6 @@ struct AdapterDetailsView: View {
                         if adapter.state != .connecting {
                             LuminareSection {
                                 Button("Retry") { Task { await AdapterRegistry.shared.retry(adapter) } }
-                                    .luminareRoundingBehavior(top: true, bottom: true)
                             }
                         }
                     }
@@ -73,7 +72,6 @@ struct AdapterDetailsView: View {
                         if let entry = item.entry {
                             LuminareCompose("Requires") { Text("macOS \(entry.minimumMacOS)+") }
                             Link("Source Code", destination: entry.website)
-                                .luminareRoundingBehavior(top: false, bottom: true)
                         }
                     }
                 }

@@ -14,10 +14,6 @@ struct AdapterActionConfigurationSettings: View {
         LuminareSection("Adapter Settings") {
             ForEach(fields.indices, id: \.self) { index in
                 configurationRow(for: fields[index], value: effectiveValues[fields[index].id])
-                    .luminareRoundingBehavior(
-                        top: index == fields.startIndex,
-                        bottom: index == fields.index(before: fields.endIndex)
-                    )
             }
         }
     }

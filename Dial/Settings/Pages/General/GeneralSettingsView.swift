@@ -18,10 +18,8 @@ struct GeneralSettingsView: View {
                         set: { LaunchAtLogin.isEnabled = $0 }
                     )
                 )
-                .luminareRoundingBehavior(top: true)
 
                 LuminareToggle("Hide menu bar icon", isOn: $hideMenuBarIcon)
-                    .luminareRoundingBehavior(bottom: true)
             }
 
             LuminareSection("Gesture Recognition") {
@@ -32,7 +30,6 @@ struct GeneralSettingsView: View {
                     format: .number.precision(.fractionLength(0)),
                     suffix: Text("ms")
                 )
-                .luminareRoundingBehavior(top: true)
 
                 LuminareSlider(
                     "Double-tap interval",
@@ -41,12 +38,10 @@ struct GeneralSettingsView: View {
                     format: .number.precision(.fractionLength(0)),
                     suffix: Text("ms")
                 )
-                .luminareRoundingBehavior(bottom: true)
             }
 
             LuminareSection("Permissions") {
                 AccessibilityPermissionView()
-                    .luminareRoundingBehavior(top: true, bottom: true)
             }
 
             LuminareSection("Setup") {
@@ -55,7 +50,6 @@ struct GeneralSettingsView: View {
                         OnboardingWindowManager.shared.show()
                     }
                 }
-                .luminareRoundingBehavior(top: true, bottom: true)
             }
         }
     }

@@ -31,7 +31,6 @@ struct AdapterSetupView: View {
                     LuminareSection {
                         if let url = entry.downloadURL {
                             Link("Download", destination: url)
-                                .luminareRoundingBehavior(top: true, bottom: false)
                         }
                         Button { choosingFile = true } label: {
                             if isInstalling {
@@ -41,7 +40,6 @@ struct AdapterSetupView: View {
                             }
                         }
                         .disabled(isInstalling)
-                        .luminareRoundingBehavior(top: entry.downloadURL == nil, bottom: true)
                     }
                     if let failure { errorText(failure).foregroundStyle(.red) }
                 }
@@ -49,7 +47,6 @@ struct AdapterSetupView: View {
                 if item.updateAvailable, let url = entry.downloadURL, let release = entry.release {
                     LuminareSection {
                         Link("Download Version \(release.version)", destination: url)
-                            .luminareRoundingBehavior(top: true, bottom: true)
                     }
                 }
                 if item.client == nil {
@@ -79,11 +76,9 @@ struct AdapterSetupView: View {
                                 }
                             }
                         }
-                        .luminareRoundingBehavior(top: true, bottom: false)
                         Button("Check for Updates…") {
                             checkForUpdates(in: container)
                         }
-                        .luminareRoundingBehavior(top: false, bottom: true)
                     }
                     if openFailed { Text("Couldn’t open the adapter app.").foregroundStyle(.red) }
                 }

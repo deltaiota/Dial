@@ -43,9 +43,7 @@ struct ActionsSettingsView: View {
         LuminareForm {
             LuminareSection {
                 LuminareToggle("Reverse direction for all actions", isOn: $actionsDirectionReversed)
-                    .luminareRoundingBehavior(top: true)
                 ActionProfilePicker(selection: $manager.editingProfileID, router: router)
-                    .luminareRoundingBehavior(bottom: true)
             }
 
             ActionListEditor(profile: profileBinding(for: manager.editingProfileID), previewedActionID: $manager.previewedActionID)
@@ -119,7 +117,6 @@ private struct ActionListEditor: View {
                     .disabled(selectedActions.isEmpty)
                     .keyboardShortcut(.delete)
             }
-            .luminareRoundingBehavior(top: true)
 
             LuminareList(
                 items: $profile.actions,
@@ -154,7 +151,6 @@ private struct ActionListEditor: View {
                 .foregroundStyle(.secondary)
                 .padding()
             }
-            .luminareRoundingBehavior(bottom: true)
             .onChange(of: selectedActions) { _, selection in selectionChanged(selection) }
             .onChange(of: activeActionIDs) { selectionChanged(selectedActions) }
         } footer: {
@@ -265,10 +261,7 @@ private struct ActionSettingsRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Toggle("", isOn: isEnabled)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
+            LuminareCompactToggle(action.name, isOn: isEnabled)
                 .disabled(!canEnable && !isEnabled.wrappedValue)
 
             actionButton
@@ -304,7 +297,6 @@ private struct ActionSettingsRow: View {
             .padding(.horizontal, 4)
         }
         .luminareContentSize(contentMode: .fit, hasFixedHeight: true)
-        .luminareRoundingBehavior(top: true, bottom: true)
         .luminareFilledStates([.hovering, .pressed])
         .luminareBorderedStates(.hovering)
         .luminareMinHeight(24)
@@ -330,6 +322,5 @@ private struct ActionSettingsRow: View {
                 .contentShape(.rect)
         }
         .luminareContentSize(aspectRatio: 1, contentMode: .fit, hasFixedHeight: true)
-        .luminareRoundingBehavior(top: true, bottom: true)
     }
 }

@@ -116,18 +116,20 @@ struct AvailableActionPickerView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if !searching {
-                        customActionButton(
-                            "Create Shortcut…",
-                            symbol: .keyboard,
-                            identifier: "actions-create-shortcut",
-                            action: createShortcut
-                        )
-                        customActionButton(
-                            "Create Command…",
-                            symbol: .boltFill,
-                            identifier: "actions-create-command",
-                            action: createCommand
-                        )
+                        LuminareControlGroup(.vertical, spacing: 8) {
+                            customActionButton(
+                                "Create Shortcut…",
+                                symbol: .keyboard,
+                                identifier: "actions-create-shortcut",
+                                action: createShortcut
+                            )
+                            customActionButton(
+                                "Create Command…",
+                                symbol: .boltFill,
+                                identifier: "actions-create-command",
+                                action: createCommand
+                            )
+                        }
 
                         if !filteredProviders.isEmpty { Divider() }
                     }

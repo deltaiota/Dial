@@ -88,7 +88,7 @@ struct DeviceSettingsView: View {
                     }
 
                     LuminareSection {
-                        DialToggle("Reverse direction", isOn: $directionReversed)
+                        LuminareToggle("Reverse direction", isOn: $directionReversed)
                             .luminareRoundingBehavior(top: true)
                         LuminareSlider(
                             value: $sensitivity,
@@ -119,7 +119,7 @@ struct DeviceSettingsView: View {
                         }
 
                         LuminareSectionStack(hasDividers: false) {
-                            DialToggle("Haptic feedback", isOn: $hapticsEnabled)
+                            LuminareToggle("Haptic feedback", isOn: $hapticsEnabled)
                                 .luminareRoundingBehavior(bottom: false)
 
                             LuminareButtonRow {

@@ -29,7 +29,7 @@ struct ThemeSettingsView: View {
                 }
                 .luminareRoundingBehavior(top: true)
 
-                DialToggle("Gradient", isOn: $usesGradient)
+                LuminareToggle("Gradient", isOn: $usesGradient)
                     .luminareRoundingBehavior(bottom: true)
             }
 

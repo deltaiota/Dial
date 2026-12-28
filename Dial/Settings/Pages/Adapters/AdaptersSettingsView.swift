@@ -181,7 +181,6 @@ struct AdaptersSettingsView: View {
             ExtensionBrowserSheet(isPresented: $isManagingAdapters)
         }
         .luminareModalCornerRadius(20)
-        .luminareModalClosesOnDefocus(false)
     }
 
     private var refreshButton: some View {
@@ -243,7 +242,6 @@ private struct AdapterListRow: View {
         .luminareModal(isPresented: $showingDetails) {
             AdapterDetailsView(item: item, isPresented: $showingDetails, installed: installed)
         }
-        .luminareModalClosesOnDefocus(false)
     }
 
     @ViewBuilder private var discoverStatus: some View {

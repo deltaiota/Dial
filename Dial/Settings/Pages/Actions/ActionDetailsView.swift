@@ -242,14 +242,14 @@ struct ActionDetailsView: View {
         LuminareSection {
             CommandDismissalPicker(action: $action, top: true)
 
-            DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
+            LuminareToggle("Haptic feedback", isOn: $action.hapticsEnabled)
                 .luminareRoundingBehavior(bottom: true)
         }
     }
 
     private var toolInputSettings: some View {
         LuminareSection(footerSpacing: 8) {
-            DialToggle(isOn: $action.directionReversed) {
+            LuminareToggle(isOn: $action.directionReversed) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Reverse direction")
                     Text(rotationDirectionDescription)
@@ -267,7 +267,7 @@ struct ActionDetailsView: View {
             )
 
             if supportsSteppedInput {
-                DialToggle("Custom detents", isOn: customDetentsEnabled)
+                LuminareToggle("Custom detents", isOn: customDetentsEnabled)
 
                 if action.detentsPerRotation != nil {
                     LuminareSlider(
@@ -305,7 +305,7 @@ struct ActionDetailsView: View {
             }
             .help("Hold and turn to use the secondary action. Tap, then hold and turn to use the original action instead.")
 
-            DialToggle("Haptic feedback", isOn: $action.hapticsEnabled)
+            LuminareToggle("Haptic feedback", isOn: $action.hapticsEnabled)
                 .luminareRoundingBehavior(bottom: true)
         } footer: {
             VStack(alignment: .leading, spacing: 8) {

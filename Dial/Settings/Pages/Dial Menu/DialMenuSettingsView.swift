@@ -12,7 +12,7 @@ struct DialMenuSettingsView: View {
     var body: some View {
         LuminareForm {
             LuminareSection("Position") {
-                DialToggle("Appear at the cursor", isOn: $appearsAtCursor)
+                LuminareToggle("Appear at the cursor", isOn: $appearsAtCursor)
                     .luminareRoundingBehavior(top: true)
                 LuminareCompose("Action HUD position") {
                     Picker("Action HUD position", selection: $hudPosition) {

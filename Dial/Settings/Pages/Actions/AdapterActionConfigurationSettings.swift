@@ -29,7 +29,7 @@ struct AdapterActionConfigurationSettings: View {
     ) -> some View {
         switch field.kind {
         case .toggle:
-            DialToggle(isOn: boolValue(value, for: field.id)) {
+            LuminareToggle(isOn: boolValue(value, for: field.id)) {
                 fieldLabel(field)
             }
         case let .number(_, range, step):

@@ -111,9 +111,9 @@ struct AboutSettingsView: View {
         private var debugSection: some View {
             @Bindable var device = SurfaceDialDevice.shared
             return LuminareSection("Debug") {
-                DialToggle("Use Dial Simulator", isOn: $device.useSimulator)
+                LuminareToggle("Use Dial Simulator", isOn: $device.useSimulator)
                     .luminareRoundingBehavior(top: true)
-                DialToggle(isOn: Binding(
+                LuminareToggle(isOn: Binding(
                     get: { ActionRouter.shared.isTestingHUD },
                     set: { DialController.shared.setHUDTesting($0) }
                 )) {

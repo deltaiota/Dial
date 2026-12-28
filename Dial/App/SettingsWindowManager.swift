@@ -19,49 +19,32 @@ final class SettingsWindowManager {
         }
     }
 
-    @ObservationIgnored private var window: LuminareWindow?
-    @ObservationIgnored private var closeObserver: NSObjectProtocol?
+    @ObservationIgnored private lazy var controller = LuminareWindowController(onShow: { window in
+        window.backgroundColor = .white.withAlphaComponent(0.001)
+        WindowEffects.setBackgroundBlur(20, on: window)
+    }) { [unowned self] in
+        SettingsContentView(manager: self).frame(height: 620)
+    }
 
     private init() {}
 
     func show() {
-        let window = window ?? makeWindow()
-        window.showAccessoryWindow()
-        WindowEffects.setBackgroundBlur(20, on: window)
+        controller.show()
     }
+}
 
-    private func makeWindow() -> LuminareWindow {
-        let window = LuminareWindow {
-            SettingsContentView(manager: self)
-                .frame(height: 620)
-        }
-        window.isReleasedWhenClosed = false
-        window.backgroundColor = .white.withAlphaComponent(0.001)
-        self.window = window
-        closeObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification, object: window, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, let observer = self.closeObserver else { return }
-                NotificationCenter.default.removeObserver(observer)
-                self.closeObserver = nil
-                self.window = nil
+#if DEBUG
+    extension NSWindow {
+        func showAccessoryWindow() {
+            if NSApp.isHidden { NSApp.unhide(nil) }
+            if isMiniaturized { deminiaturize(nil) }
+            makeKeyAndOrderFront(nil)
+            guard !NSApp.isActive else { return }
+            if let front = NSWorkspace.shared.frontmostApplication, front != .current {
+                NSRunningApplication.current.activate(from: front)
+            } else {
+                NSApp.activate()
             }
         }
-        return window
     }
-}
-
-extension NSWindow {
-    func showAccessoryWindow() {
-        if NSApp.isHidden { NSApp.unhide(nil) }
-        if isMiniaturized { deminiaturize(nil) }
-        makeKeyAndOrderFront(nil)
-        guard !NSApp.isActive else { return }
-        if let front = NSWorkspace.shared.frontmostApplication, front != .current {
-            NSRunningApplication.current.activate(from: front)
-        } else {
-            NSApp.activate()
-        }
-    }
-}
+#endif

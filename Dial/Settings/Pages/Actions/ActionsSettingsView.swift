@@ -42,7 +42,7 @@ struct ActionsSettingsView: View {
     var body: some View {
         LuminareForm {
             LuminareSection {
-                DialToggle("Reverse direction for all actions", isOn: $actionsDirectionReversed)
+                LuminareToggle("Reverse direction for all actions", isOn: $actionsDirectionReversed)
                     .luminareRoundingBehavior(top: true)
                 ActionProfilePicker(selection: $manager.editingProfileID, router: router)
                     .luminareRoundingBehavior(bottom: true)
@@ -178,7 +178,6 @@ private struct ActionListEditor: View {
             )
             .frame(width: 440, height: 520)
         }
-        .luminareModalClosesOnDefocus(false)
     }
 
     private var availableProviders: [ActionProvider] {
@@ -321,7 +320,6 @@ private struct ActionSettingsRow: View {
             )
             .frame(width: 400, height: 460)
         }
-        .luminareModalClosesOnDefocus(false)
     }
 
     private func moveButton(symbol: SFSymbol, action: @escaping () -> Void) -> some View {

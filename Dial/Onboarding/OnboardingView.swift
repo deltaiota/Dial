@@ -27,6 +27,7 @@ struct OnboardingView: View {
             footer
         }
         .frame(width: 718, height: 448)
+        .luminareTint(overridingWith: ThemeColorController.shared.primary)
         .background(.background)
         .focusable()
         .focused($acceptsKeyboardInput)
@@ -153,7 +154,7 @@ struct OnboardingView: View {
 
     private var hapticsControl: some View {
         LuminareSection {
-            DialToggle("Haptic feedback", isOn: $hapticsEnabled)
+            LuminareToggle("Haptic feedback", isOn: $hapticsEnabled)
                 .luminareRoundingBehavior(top: true, bottom: false)
             LuminareButtonRow {
                 Button("Test Haptic") {
@@ -167,7 +168,7 @@ struct OnboardingView: View {
 
     private var launchAtLoginControl: some View {
         LuminareSection {
-            DialToggle(
+            LuminareToggle(
                 "Launch at login",
                 isOn: Binding(
                     get: { model.launchAtLogin },

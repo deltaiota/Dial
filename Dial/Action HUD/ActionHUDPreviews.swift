@@ -1,6 +1,7 @@
 #if DEBUG
     import Defaults
     import DialAdapterKit
+    import Luminare
     import SFSafeSymbols
     import SwiftUI
     import TranslateKit
@@ -44,16 +45,16 @@
                     }
                 }
                 HStack(spacing: 16) {
-                    Slider(value: Binding(
+                    LuminareSlider("Rotation", value: Binding(
                         get: { model.previewRotation },
                         set: {
                             model.previewRotation = $0
                             model.previewColor.setFraction($0 / 360)
                         }
-                    ), in: 0 ... 360) { Text("Rotation") }
-                    Toggle("Pressed", isOn: $simulatePress)
+                    ), in: 0 ... 360, format: .number.precision(.fractionLength(0)))
+                    LuminareToggle("Pressed", isOn: $simulatePress).fixedSize()
                 }
-                .frame(width: 400)
+                .frame(width: 530)
                 HUDColorControls(selection: $model.previewColor)
                     .onChange(of: model.previewColor.channel) {
                         model.previewRotation = model.previewColor.fraction * 360
@@ -72,7 +73,7 @@
 
         var body: some View {
             HStack(spacing: 16) {
-                Picker("Color space", selection: Binding(
+                LuminareCompactPicker(selection: Binding(
                     get: { selection.current.space },
                     set: { selection.setSpace($0) }
                 )) {
@@ -80,8 +81,10 @@
                         Text(verbatim: space.rawValue).tag(space)
                     }
                 }
-                .frame(width: 200)
-                Picker("Channel", selection: Binding(
+                .luminareCompactPickerStyle(.menu)
+                .accessibilityLabel("Color space")
+                .fixedSize()
+                LuminareCompactPicker(selection: Binding(
                     get: { selection.channel },
                     set: { selection.select($0) }
                 )) {
@@ -89,17 +92,20 @@
                         Text(verbatim: channel.label).tag(channel)
                     }
                 }
+                .luminareCompactPickerStyle(.segmented)
+                .accessibilityLabel("Channel")
                 .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(width: 176)
-                Toggle("Alpha", isOn: Binding(
+                .frame(width: 176, height: 34)
+                LuminareToggle("Alpha", isOn: Binding(
                     get: { selection.allowsAlpha },
                     set: { selection.setAllowsAlpha($0) }
                 ))
-                Toggle("Compare", isOn: Binding(
+                .fixedSize()
+                LuminareToggle("Compare", isOn: Binding(
                     get: { selection.original != nil },
                     set: { selection.compare($0) }
                 ))
+                .fixedSize()
                 .help("Keep the original color in the smaller circle as you turn.")
             }
         }

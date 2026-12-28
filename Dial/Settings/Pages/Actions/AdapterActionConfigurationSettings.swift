@@ -43,11 +43,12 @@ struct AdapterActionConfigurationSettings: View {
             }
         case let .choice(_, options):
             LuminareCompose {
-                Picker("", selection: stringValue(value, for: field.id)) {
+                LuminareCompactPicker(selection: stringValue(value, for: field.id)) {
                     ForEach(options, id: \.self) { option in
                         Text(verbatim: field.label(forChoice: option)).tag(option)
                     }
                 }
+                .luminareCompactPickerStyle(.menu)
                 .labelsHidden()
                 .fixedSize()
                 .accessibilityLabel(Text(field.name))
@@ -56,7 +57,7 @@ struct AdapterActionConfigurationSettings: View {
             }
         case .text:
             LuminareCompose {
-                TextField("", text: stringValue(value, for: field.id))
+                LuminareTextField("", text: Binding(stringValue(value, for: field.id)))
                     .labelsHidden()
                     .frame(width: 180)
                     .accessibilityLabel(Text(field.name))

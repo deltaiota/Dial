@@ -115,8 +115,8 @@
         private var controls: some View {
             @Bindable var model = model
             return HStack(spacing: 12) {
-                Toggle("Dial Menu", isOn: $model.expanded)
-                Toggle("Stylus", isOn: $pen)
+                LuminareToggle("Dial Menu", isOn: $model.expanded).fixedSize()
+                LuminareToggle("Stylus", isOn: $pen).fixedSize()
                 Spacer()
                 LuminareToolbarButtonGroup {
                     Button("Rotate counterclockwise", systemSymbol: .arrowCounterclockwise) { model.step(-1) }

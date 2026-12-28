@@ -168,7 +168,8 @@ struct DeviceSettingsView: View {
                     .foregroundStyle(.secondary)
                     .contentShape(.circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.luminareIcon)
+            .frame(width: 18, height: 18)
             .accessibilityLabel("About rotation modes")
             .luminarePopover(
                 isPresented: $detentInfoIsPresented,

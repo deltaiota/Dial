@@ -181,17 +181,19 @@ struct OnboardingView: View {
 
     private var footer: some View {
         HStack {
-            Button("Skip Setup") {
-                model.skip()
+            Button { model.skip() } label: {
+                Text("Skip Setup").padding(.horizontal, 12)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.luminare)
+            .fixedSize()
 
             Spacer()
 
-            Button(continueTitle) {
-                model.activateSelection()
+            Button { model.activateSelection() } label: {
+                Text(continueTitle).padding(.horizontal, 12)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.luminare(overrideUseMainStyle: true))
+            .fixedSize()
             .keyboardShortcut(.defaultAction)
         }
         .padding(.horizontal, 24)

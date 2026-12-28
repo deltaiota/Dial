@@ -88,7 +88,7 @@
                     Spacer()
                 } else {
                     Button("Record", systemSymbol: .recordCircle) { model.startRecording() }
-                    Picker("Input", selection: $model.selectedSample) {
+                    LuminareCompactPicker(selection: $model.selectedSample) {
                         if !model.recording.frames.isEmpty {
                             Text("Recording · \(model.recording.frames.count) reports")
                                 .tag(nil as DialInputTrace.Sample?)
@@ -98,6 +98,8 @@
                             Text(sample.title).tag(Optional(sample))
                         }
                     }
+                    .luminareCompactPickerStyle(.menu)
+                    .accessibilityLabel("Input")
                     .frame(width: 260)
                     LuminareToolbarButtonGroup {
                         Button("Open…", systemSymbol: .folder, action: openTrace)
@@ -115,6 +117,7 @@
                         .help("Replay the physical input through action switching, holds, and the action menu in the frontmost app.")
                 }
             }
+            .buttonStyle(.luminareToolbarText)
             .frame(height: 36)
             .padding(.horizontal, 16)
             .padding(.vertical, 6)

@@ -8,7 +8,7 @@ struct BrightnessTargetPicker: View {
 
     var body: some View {
         LuminareCompose("Target Display") {
-            Picker("", selection: $selection) {
+            LuminareCompactPicker(selection: $selection) {
                 Text("Under Cursor").tag(BrightnessTarget.underCursor)
                 Text("Main Display").tag(BrightnessTarget.main)
                 Text("Built-in Display").tag(BrightnessTarget.builtIn)
@@ -27,8 +27,10 @@ struct BrightnessTargetPicker: View {
                         .tag(BrightnessTarget.display(uuid))
                 }
             }
+            .luminareCompactPickerStyle(.menu)
+            .accessibilityLabel("Target Display")
             .labelsHidden()
-            .frame(width: 180)
+            .frame(maxWidth: 180, alignment: .trailing)
         }
         .onAppear(perform: refreshDisplays)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in

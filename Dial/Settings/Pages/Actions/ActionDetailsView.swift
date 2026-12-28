@@ -287,7 +287,7 @@ struct ActionDetailsView: View {
             }
 
             LuminareCompose("Secondary action") {
-                Picker("", selection: $action.secondaryActionID) {
+                LuminareCompactPicker(selection: $action.secondaryActionID) {
                     Text("Original hold-and-turn").tag(UUID?.none)
 
                     ForEach(secondaryActions) { secondaryAction in
@@ -298,8 +298,9 @@ struct ActionDetailsView: View {
                         Text("Unavailable — Uses original hold-and-turn").tag(Optional(secondaryActionID))
                     }
                 }
+                .luminareCompactPickerStyle(.menu)
                 .labelsHidden()
-                .frame(width: 180)
+                .frame(maxWidth: 180, alignment: .trailing)
                 .accessibilityLabel("Secondary action")
                 .accessibilityIdentifier("action-secondary-picker")
             }

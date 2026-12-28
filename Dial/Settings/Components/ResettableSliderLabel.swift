@@ -1,4 +1,5 @@
 import Defaults
+import Luminare
 import SFSafeSymbols
 import SwiftUI
 
@@ -16,7 +17,8 @@ struct ResettableSliderLabel: View {
                     .frame(width: 18, height: 18)
                     .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.luminareIcon)
+            .frame(width: 18, height: 18)
             .accessibilityLabel(Text(resetTitle))
             .help(Text(resetTitle))
             .disabled(setting.isDefaultValue)

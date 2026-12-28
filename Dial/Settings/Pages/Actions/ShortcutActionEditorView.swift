@@ -103,8 +103,7 @@ struct ShortcutConfigurationView: View {
                             }
                         }
 
-                        TextField("Name", text: $action.name)
-                            .textFieldStyle(.roundedBorder)
+                        LuminareTextField("Name", text: Binding($action.name))
                             .focused($focusedField, equals: .name)
                             .accessibilityIdentifier("\(editorPrefix)-editor-name")
                             .frame(width: 190)
@@ -180,7 +179,7 @@ struct ShortcutConfigurationView: View {
                         .frame(width: 20, height: 20)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.luminareIcon)
                 .foregroundStyle(.secondary)
                 .disabled(chord.wrappedValue == nil)
                 .accessibilityLabel("Clear shortcut")
@@ -199,12 +198,12 @@ struct CommandDismissalPicker: View {
 
     var body: some View {
         LuminareCompose("After running") {
-            Picker("", selection: dismissal) {
+            LuminareCompactPicker(selection: dismissal) {
                 Text("Keep menu open").tag(DialAdapterCommandDismissal.keepOpen)
                 Text("Close menu").tag(DialAdapterCommandDismissal.dismiss)
             }
+            .luminareCompactPickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 170)
             .accessibilityLabel("After running")
             .accessibilityIdentifier("command-dismissal-picker")
         }
@@ -238,7 +237,7 @@ private struct ShortcutIconGrid: View {
                         .background(.tint.opacity(selected ? 0.22 : 0), in: .rect(cornerRadius: 8))
                         .contentShape(.rect)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.luminareIcon)
                 .foregroundStyle(selected ? Color.accentColor : .primary)
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("shortcut-icon-\(symbol.rawValue)")

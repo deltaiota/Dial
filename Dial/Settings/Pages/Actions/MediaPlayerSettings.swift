@@ -18,13 +18,15 @@ struct MediaPlayerSettings: View {
     var body: some View {
         LuminareSection(footerSpacing: 8) {
             LuminareCompose("Player") {
-                Picker("Player", selection: $destination) {
+                LuminareCompactPicker(selection: $destination) {
                     Text("Automatic").tag(MediaDestination.automatic)
                     Text("Music").tag(MediaDestination.music)
                     Text("QuickTime Player").tag(MediaDestination.quickTime)
                     Divider()
                     Text("Media keys").tag(MediaDestination.systemKeys)
                 }
+                .luminareCompactPickerStyle(.menu)
+                .accessibilityLabel("Player")
                 .labelsHidden()
                 .fixedSize()
             }
